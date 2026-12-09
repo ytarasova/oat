@@ -10,11 +10,11 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # every push to main keeps its own scan
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}  # a scan running on main is never cancelled
 
 jobs:
   build:
-    if: github.event_name == 'pull_request'  # main is only ever what a PR already built
+    if: github.event_name == 'pull_request'  # pushes to main are not rebuilt: main changes only by PR, which nothing enforces yet
     runs-on: macos-26  # pinned: the app needs the iOS 26 SDK, and macos-latest moves
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

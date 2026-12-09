@@ -22,6 +22,7 @@ struct DayView: View {
             Spacer()
 
             TextField("What did you eat?", text: $draft)
+                .font(.subheadline)
                 .padding(.horizontal, Theme.cardPadding)
                 .frame(minHeight: Theme.inputBarHeight)
                 .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))

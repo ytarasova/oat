@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Mirror of the tokens in DESIGN.md, by the same names. Change both together.
+/// Mirror of the DESIGN.md tokens the app uses so far. Each `dark-*` value is the dark half of its adaptive colour.
+/// Change both files together.
 enum Theme {
     static let skyTop = adaptive(light: 0x5E9BD6, dark: 0x3B2F5C)
     static let skyBottom = adaptive(light: 0xDCE9F5, dark: 0x0B0D14)
