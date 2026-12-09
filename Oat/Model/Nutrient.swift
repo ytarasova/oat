@@ -1,7 +1,7 @@
 import Foundation
 
 /// One nutrient Oat can track, as its row in the reference database says. Nothing about it is written in code.
-struct Nutrient: Hashable, Sendable {
+struct Nutrient: Equatable, Sendable {
     enum Kind: String, Sendable { case reach, limit, reference }
     let key: String
     let name: String
@@ -17,7 +17,7 @@ struct Nutrient: Hashable, Sendable {
 }
 
 /// A nutrient shown on the day, with the daily amount it is measured against.
-struct Tracker: Hashable, Sendable {
+struct Tracker: Equatable, Sendable {
     let nutrient: Nutrient
     let target: Double
 

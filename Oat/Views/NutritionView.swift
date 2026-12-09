@@ -97,7 +97,7 @@ struct NutrientRow: View {
         .accessibilityLabel("\(tracker.nutrient.name), \(Self.amountText(tracker, nutrition))")
     }
 
-    /// "12 of 50 g"; "at least 12 of 50 g" when a food had no value; "2,500 mg, 200 over" past a limit.
+    /// "12 of 50" and the unit; "at least" before it when a food had no value; "2,500", the unit and "200 over" past a limit.
     /// Over a limit is said in words, never in red: DESIGN.md, Voice.
     static func amountText(_ tracker: Tracker, _ nutrition: Nutrition) -> String {
         let eaten = nutrition.amount(tracker.nutrient.key), unit = tracker.nutrient.unit
