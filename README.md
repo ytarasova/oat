@@ -16,8 +16,9 @@ xcodegen          # writes Oat.xcodeproj from project.yml
 open Oat.xcodeproj
 ```
 
-Check the design file:
+The checks CI runs:
 
 ```sh
-npx @google/design.md@0.4.0 lint DESIGN.md
+make design       # lint DESIGN.md
+make build        # build for the simulator
 ```
