@@ -3,9 +3,8 @@ import Testing
 
 // The on-device model does not run on CI, so these feed `propose` what a model could return.
 
-private let reader = MealReader(foods: testFoods)
-
 @Test func eachFoodIsTheStoresFirstRowAtTheModelsGrams() throws {
+    let testFoods = try fixtureFoods(), reader = MealReader(foods: testFoods)
     let read = [MealReader.ReadItem(phrase: "a bowl of oats", search: "oat bran", grams: 180, amountStated: false),
                 MealReader.ReadItem(phrase: "milk", search: "milk", grams: 250, amountStated: true)]
     guard case .meal(let meal) = try reader.propose(read, said: "a bowl of oats with milk") else { Issue.record("no meal"); return }
@@ -19,6 +18,7 @@ private let reader = MealReader(foods: testFoods)
 }
 
 @Test func aFoodTheStoreDoesNotFindIsLeftOut() throws {
+    let reader = MealReader(foods: try fixtureFoods())
     #expect(try reader.propose([], said: "") == .nothingFound)
     #expect(try reader.propose([.init(phrase: "asdf", search: "asdf", grams: 100, amountStated: false)], said: "asdf") == .nothingFound)
     let read = [MealReader.ReadItem(phrase: "asdf", search: "asdf", grams: 100, amountStated: false),
@@ -28,6 +28,7 @@ private let reader = MealReader(foods: testFoods)
 }
 
 @Test func anAmountNoOneCouldEatIsRefused() throws {
+    let testFoods = try fixtureFoods(), reader = MealReader(foods: testFoods)
     for grams in [0, -5, .nan, .infinity, testFoods.mostGrams + 1] {
         #expect(try reader.propose([.init(phrase: "honey", search: "honey", grams: grams, amountStated: true)], said: "honey") == .nothingFound, "\(grams) g")
     }

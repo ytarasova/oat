@@ -14,12 +14,18 @@ func dataRows(_ file: URL) throws -> [[String: String]] {
     return lines.dropFirst().map { Dictionary(uniqueKeysWithValues: zip(lines[0], $0 + Array(repeating: "", count: max(0, lines[0].count - $0.count)))) }
 }
 
+private let builtFoods = FileManager.default.fileExists(atPath: fixture("food.sqlite").path) ? FoodStore(path: fixture("food.sqlite").path) : nil
+
 /// The small database `make test` builds from `Fixtures/data`, so these tests do not follow the real food data.
-let testFoods = FoodStore(path: fixture("food.sqlite").path)
+/// Run from Xcode without `make test`, it is missing: the test fails and says so instead of crashing.
+func fixtureFoods() throws -> FoodStore {
+    try #require(builtFoods, "OatTests/Fixtures/food.sqlite is missing: run the tests with make test, which builds it from OatTests/Fixtures/data")
+}
 
 /// A copy of the test database whose search index page is zeroed, removed when `use` returns. The database still
 /// opens and the search statement still compiles; SQLite finds the damage only while stepping through results.
 func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
+    _ = try fixtureFoods()
     let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
     try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
     defer { try? FileManager.default.removeItem(at: copy) }
@@ -38,6 +44,7 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 }
 
 @Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
+    let testFoods = try fixtureFoods()
     let rows = try dataRows(fixture("data/nutrients.tsv"))
     #expect(testFoods.nutrients.map(\.key) == rows.map { $0["key"]! })
     #expect(testFoods.nutrients.map(\.name) == rows.map { $0["name"]! })
@@ -50,6 +57,7 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 }
 
 @Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
+    let testFoods = try fixtureFoods()
     let rows = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/settings.tsv")).map { ($0["key"]!, $0["value"]!) })
     #expect(testFoods.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
@@ -57,11 +65,13 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 }
 
 @Test func findReturnsFoodsHoldingEveryWord() throws {
+    let testFoods = try fixtureFoods()
     #expect(try testFoods.find("Milk, whole", limit: 5).map(\.name) == ["Milk, whole", "Yogurt, plain, whole milk"])
     #expect(try testFoods.find("milk", limit: 1).count == 1)
 }
 
 @Test func findReadsNoSearchSyntax() throws {
+    let testFoods = try fixtureFoods()
     #expect(try testFoods.find("", limit: 5).isEmpty)
     #expect(try testFoods.find("asdf qwer", limit: 5).isEmpty)
     // Quotes, brackets and stars are search syntax in SQLite; read as syntax, these find nothing.
@@ -73,6 +83,7 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 }
 
 @Test func aFoodCarriesItsRowPer100gAndAMissingValueIsAbsent() throws {
+    let testFoods = try fixtureFoods()
     let rows = try dataRows(fixture("data/foods.tsv"))
     for name in ["Oats", "Milk, skim"] {
         let food = try #require(try testFoods.find(name, limit: 5).first { $0.name == name })
