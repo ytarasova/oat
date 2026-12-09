@@ -194,6 +194,13 @@ nutrient, say "at least".
 - **Card**: glass container for one idea: today's numbers, a meal, a
   suggestion.
 - **Big number**: `display` numeral with a `label` unit beside it.
+- **Day arrows**: two chevrons beside the title step a day back or forward;
+  the forward one is faint on today. A past day has no input bar, only
+  "Back to today".
+- **Info button**: `info.circle` in a card's header opens a short popover.
+  Explanations go there, never as a paragraph on the screen.
+- **App icon**: a white bowl on the sky with three grains in the protein,
+  carbs and fibre colours. `make icon` redraws it.
 - **Day order**: the macros card, then the day's meals, then the limits,
   vitamins and minerals. A meal just logged must be in sight without
   scrolling.

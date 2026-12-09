@@ -25,6 +25,8 @@ enum Theme {
     static let barHeight: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.
     static let trackOpacity = 0.18
+    /// The day picker's calendar: seven columns of 44-point days plus its own margins.
+    static let calendarWidth: CGFloat = 320
     /// How faint a button is while it cannot be used.
     static let disabledOpacity = 0.4
     /// How long a removed meal can be brought back.

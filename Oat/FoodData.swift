@@ -20,7 +20,50 @@ struct FoodData: Sendable {
     static let unusualForms: Set<String> = [
         "dried", "dry", "powder", "dehydrated", "concentrate", "babyfood", "mix", "unprepared", "uncooked",
         "flour", "bran", "oil", "juice", "nugget", "substitute", "imitation", "vinegar", "topping", "breaded", "roll", "instant",
+        "herbal", "herb", "diet", "decaffeinated", "ready", "sweetened", "flavored",
     ]
+    /// What a bare everyday word means when the person says no more: "milk" is whole cow's milk, not the
+    /// shortest name in the table (which was sheep milk). Keys are `words` of the phrase joined by spaces;
+    /// values are exact USDA names. The ranking in `search` still supplies the other choices.
+    static let staples: [String: String] = [
+        "milk": "Milk, whole, 3.25% milkfat, with added vitamin D",
+        "tea": "Beverages, tea, black, brewed, prepared with tap water",
+        "coffee": "Beverages, coffee, brewed, prepared with tap water",
+        "rice": "Rice, white, long-grain, regular, enriched, cooked",
+        "white rice": "Rice, white, long-grain, regular, enriched, cooked",
+        "toast": "Bread, white, commercially prepared, toasted",
+        "bread": "Bread, white, commercially prepared (includes soft bread crumbs)",
+        "egg": "Egg, whole, cooked, hard-boiled",
+        "chicken": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+        "chicken breast": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+        "salmon": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+        "pasta": "Pasta, cooked, enriched, without added salt",
+        "sugar": "Sugars, granulated",
+        "burger": "Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled",
+        "beef burger": "Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled",
+        "hamburger": "Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled",
+        "potato": "Potatoes, boiled, cooked without skin, flesh, without salt",
+        "yogurt": "Yogurt, plain, whole milk",
+        "jam": "Jams and preserves",
+        "porridge": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+        "oatmeal": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+    ]
+    /// Words around a food that say nothing about which food it is.
+    static let fillers: Set<String> = ["a", "an", "the", "of", "some", "my", "and", "with"]
+
+    /// The everyday food for a person's own bare words ("a cup of tea", "two eggs"), if they name a staple and nothing more.
+    func staple(for phrase: String, ignoring measures: Set<String>) -> Food? {
+        guard let name = Self.staples[Self.stapleKey(phrase, ignoring: measures)] else { return nil }
+        return foods.first { $0.name == name }
+    }
+
+    /// A phrase down to its food words: "a cup of tea" and "two eggs" become "tea" and "egg".
+    static func stapleKey(_ phrase: String, ignoring measures: Set<String>) -> String {
+        words(phrase).filter { !fillers.contains($0) && !measures.contains($0) }.joined(separator: " ")
+    }
+
+    /// USDA files some foods under a group word first: "Beverages, tea, black, brewed". The food is the second part.
+    static let groupWords: Set<String> = ["beverage", "alcoholic"]
 
     /// Foods for a phrase that names the food first and how it is prepared after a comma: "milk, whole".
     /// Only names holding the phrase's first word are returned. Best first:
@@ -34,13 +77,16 @@ struct FoodData: Sendable {
             .compactMap { entry, name -> (food: Food, rank: [Int])? in
                 guard name.contains(main) else { return nil }
                 let places = food.compactMap { name.firstIndex(of: $0) }
-                let opening = Self.words(String(entry.name.prefix { $0 != "," }))
+                let segments = entry.name.split(separator: ",").map { Self.words(String($0)) }
+                let opening = segments.first { !$0.allSatisfy(Self.groupWords.contains) } ?? []
                 let opensWithFood = opening.allSatisfy(food.contains) ? 0 : 1
+                // USDA marks a regional or traditional food with its people in brackets: "Tea, herbal, brewed, Hohoysi (Hopi)".
+                let regional = entry.name.contains(#/\(([A-Z][a-z]+ ?)+\)/#) ? 1 : 0
                 let prepared = preparation.compactMap { name.firstIndex(of: $0) }
                 let unusual = name.filter { Self.unusualForms.contains($0) && !food.contains($0) && !preparation.contains($0) }.count
                 // USDA writes brand and restaurant names in capitals: "McDONALD'S, french fries".
                 let branded = entry.name.split(separator: " ").contains { $0.filter(\.isUppercase).count > 2 } ? 1 : 0
-                return (entry, [-places.count, opensWithFood, -prepared.count, unusual + branded, (places + prepared).reduce(0, +), name.count, entry.id])
+                return (entry, [-places.count, opensWithFood, -prepared.count, unusual + branded + regional, (places + prepared).reduce(0, +), name.count, entry.id])
             }
             .sorted { $0.rank.lexicographicallyPrecedes($1.rank) }
             .prefix(limit)

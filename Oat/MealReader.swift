@@ -59,17 +59,48 @@ struct MealReader: Sendable {
             You read what a person says they ate and list each food with its weight in grams. \
             List foods only. If the text names no food, list nothing.
             """).respond(to: text, generating: ReadMeal.self, options: GenerationOptions(sampling: .greedy)).content  // greedy: the same text reads the same way every time. This initialiser is the one iOS 26 has.
-        return propose(read.items)
+        return propose(read.items, said: text)
     }
+
+    /// Words that state an amount. Without a digit or one of these in what was typed, every amount is the model's guess.
+    static let measures: Set<String> = [
+        "one", "two", "three", "four", "five", "six", "half", "quarter", "double", "cup", "glass", "bowl", "plate", "slice",
+        "piece", "spoon", "spoonful", "tablespoon", "teaspoon", "handful", "gram", "g", "kg", "ml", "oz", "ounce", "litre", "liter", "pound",
+    ]
+
+    /// A usual serving in grams for a staple, used when the amount is a guess: the model's own guesses ran to
+    /// 250 g of milk and 50 g of sugar in a cup of tea. ponytail: a short hand-made table; a serving-size column
+    /// from USDA's portion file is the upgrade. Changing the model's instructions to say this made it read worse.
+    static let usualGrams: [String: Double] = [
+        "tea": 240, "coffee": 240, "milk": 250, "sugar": 5, "honey": 10, "butter": 10, "jam": 15,
+        "egg": 50, "toast": 30, "bread": 30, "rice": 160, "white rice": 160, "pasta": 140, "yogurt": 170,
+    ]
+    /// What a staple weighs when it goes into a cup of tea or coffee and not into a glass or a bowl.
+    static let gramsInADrink: [String: Double] = ["milk": 30, "sugar": 5, "honey": 5]
+    static let hotDrinks: Set<String> = ["tea", "coffee"]
 
     /// Everything after the model: find each food it named and build the proposal.
     /// A food the table does not hold is left out; a meal with none left is "nothing found".
-    func propose(_ read: [ReadItem]) -> Reading {
+    /// `text` is what the person typed. With it, a food the model added that the text does not name is left out
+    /// ("tea with milk" came back with sugar), and an amount counts as stated only if the text states one.
+    func propose(_ read: [ReadItem], said text: String? = nil) -> Reading {
+        let said = text.map { Set(FoodData.words($0)) }
+        let measures = Set(Self.measures.map { FoodData.words($0)[0] })
+        let statesAnAmount = text.map { $0.contains(where: \.isNumber) || !Set(FoodData.words($0)).isDisjoint(with: measures) } ?? true
         let items = read.compactMap { item -> ProposedItem? in
-            // The model can return any number; one outside a plausible serving is not an amount.
-            let found = foods.search(item.search, limit: Self.otherChoices + 1)
+            if let said, said.isDisjoint(with: FoodData.words(item.phrase) + FoodData.words(item.search)) { return nil }
+            var found = foods.search(item.search, limit: Self.otherChoices + 1)
+            // A bare everyday word gets the everyday food, whatever the model made of it.
+            if let staple = foods.staple(for: item.phrase, ignoring: measures) {
+                found = Array(([staple] + found.filter { $0.id != staple.id }).prefix(Self.otherChoices + 1))
+            }
             guard let best = found.first else { return nil }
-            let proposed = ProposedItem(phrase: item.phrase, food: best, grams: item.grams, amountIsGuess: !item.amountStated, choices: found)
+            let isGuess = !item.amountStated || !statesAnAmount
+            let key = FoodData.stapleKey(item.phrase, ignoring: measures)
+            let inADrink = said.map { !$0.isDisjoint(with: Self.hotDrinks) } ?? false
+            let usual = (inADrink ? Self.gramsInADrink[key] : nil) ?? Self.usualGrams[key]
+            let proposed = ProposedItem(phrase: item.phrase, food: best, grams: isGuess ? usual ?? item.grams : item.grams, amountIsGuess: isGuess, choices: found)
+            // The model can return any number; one outside a plausible serving is not an amount.
             return proposed.hasPlausibleAmount ? proposed : nil
         }
         return items.isEmpty ? .nothingFound : .meal(items)
