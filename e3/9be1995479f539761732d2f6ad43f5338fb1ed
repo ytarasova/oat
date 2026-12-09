@@ -1,0 +1,21 @@
+tools/match.py
+  s_471ec07e777e2e::t_c669230e051f10 1-124
+tools/test_match.py
+  s_471ec07e777e2e::t_282b3b1fa7fb82 1-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e39be1995479f539761732d2f6ad43f5338fb1ed",
+  "prompts": {},
+  "sessions": {
+    "s_471ec07e777e2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_471ec07e777e2e",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
