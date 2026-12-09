@@ -43,6 +43,8 @@ private let store = FoodStore.bundled
     #expect(store.find("(milk", limit: 3).count == 3)
     #expect(store.find("\"milk", limit: 3).count == 3)
     #expect(store.find("milk*", limit: 3).count == 3)
+    // NOT is an operator only in upper case: read as one, this would find oats without bran.
+    #expect(store.find("oats NOT bran", limit: 3).allSatisfy { $0.name.lowercased().contains("bran") })
 }
 
 @Test func aFoodCarriesItsRowPer100gAndAMissingValueIsAbsent() throws {

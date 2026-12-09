@@ -28,12 +28,13 @@ final class FoodStore: @unchecked Sendable {
     /// Foods whose names hold every word given, closest and shortest names first. This is retrieval only:
     /// which of them the person meant is the reader's call.
     func find(_ words: String, limit: Int) -> [Food] {
-        // Each word quoted, so nothing typed is read as search syntax.
-        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.map { "\"\($0)\"" }
+        // Only lower-case letters and digits reach the search: its operators are punctuation or upper-case words,
+        // so nothing typed is read as search syntax.
+        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         guard !terms.isEmpty else { return [] }
         var found: [(id: Int, name: String)] = []
         Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
-                   [terms.joined(separator: " "), limit]) { found.append((Int($0.number(0)), $0.text(1))) }
+                   [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
         return found.map { Food(id: $0.id, name: $0.name, per100g: per100g($0.id)) }
     }
 
