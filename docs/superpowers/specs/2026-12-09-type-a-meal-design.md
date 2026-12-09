@@ -79,12 +79,13 @@ them and never to the model or the database directly.
 
 ### Decisions
 
-- **Database: USDA FoodData Central, the Foundation Foods and SR Legacy
-  sets.** Public domain, about 8,000 foods, and they carry vitamins and
-  minerals, which the branded set mostly lacks. Shipped as one read-only
-  SQLite file with a full-text index on food names, built by a script from
-  the USDA download so the build is repeatable. Branded foods are out of
-  this slice.
+- **Database: USDA FoodData Central, the SR Legacy set.** Public domain,
+  7,793 foods, and it carries vitamins and minerals, which the branded set
+  mostly lacks. Shipped as one tab-separated text file read into memory,
+  built by a script from the USDA download so the build is repeatable. That
+  many rows need no index, and a text file can be read in review. Foundation
+  Foods (a few hundred more foods, in a different shape) and branded foods
+  are out of this slice.
 - **The model returns structure, not prose.** It fills a fixed shape: a list
   of food phrase, amount and unit. It is never asked for a number of
   calories or grams of protein (§IX.2). An amount such as "a bowl" becomes

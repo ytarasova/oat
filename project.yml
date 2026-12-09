@@ -4,10 +4,22 @@ options:
   deploymentTarget:
     iOS: "26.0"
 targets:
+  OatTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [OatTests]
+    dependencies:
+      - target: Oat
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
   Oat:
     type: application
     platform: iOS
     sources: [Oat]
+    scheme:
+      testTargets: [OatTests]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
