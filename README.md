@@ -11,7 +11,7 @@ built yet.
 
 ## Run it
 
-Needs Xcode with the iOS 26 SDK or later.
+Needs Xcode with the iOS 26 SDK or later, and [mise](https://mise.jdx.dev) activated in your shell.
 
 ```sh
 mise install      # xcodegen, at the version in mise.toml
