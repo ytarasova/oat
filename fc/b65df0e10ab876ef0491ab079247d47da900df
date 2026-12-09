@@ -1,0 +1,20 @@
+data/nutrients.tsv
+  h_49e32adfdccd7c 1
+data/settings.tsv
+  h_49e32adfdccd7c 2-4
+tools/build_db.py
+  h_49e32adfdccd7c 45
+tools/build_foods.py
+  h_49e32adfdccd7c 13-15,25,39-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fcb65df0e10ab876ef0491ab079247d47da900df",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
