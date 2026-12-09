@@ -19,7 +19,7 @@ import SwiftData
 /// The person's logged meals. Adding and removing meals is the whole of the log.
 @MainActor struct MealStore {
     /// Held, not only its context: a context whose container is released traps on its next read.
-    let container: ModelContainer
+    private let container: ModelContainer
     private var context: ModelContext { container.mainContext }
 
     init(_ container: ModelContainer) { self.container = container }

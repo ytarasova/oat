@@ -4,7 +4,8 @@ import SwiftUI
 
 @main
 struct OatApp: App {
-    @State private var day = Self.openDay(foods: .bundled) { try ModelContainer(for: Meal.self, Target.self) }
+    // The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
+    @State private var day = Self.openDay(foods: .bundled, store: ModelConfiguration().url)
 
     var body: some Scene {
         WindowGroup {
@@ -29,22 +30,19 @@ struct OatApp: App {
 
     private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
 
-    /// The day screen over the person's store, or what to tell the person when the store cannot be read.
-    @MainActor static func openDay(foods: FoodStore, container: () throws -> ModelContainer) -> Result<DayScreen, CannotOpen> {
-        let store: ModelContainer
+    /// The day screen over the person's store at `store`, or what to tell the person when it cannot be opened.
+    /// Every tracker follows its default in the food database: nothing lets a person set their own yet.
+    @MainActor static func openDay(foods: FoodStore, store: URL) -> Result<DayScreen, CannotOpen> {
         do {
-            store = try container()
+            // A fresh install has no Application Support folder yet; making it touches no file in it.
+            try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
+            let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.target) }
+            return .success(DayScreen(meals: MealStore(container), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")
             return .failure(CannotOpen(message: "Oat could not open your saved meals, so it cannot log new ones. Nothing has been deleted."))
-        }
-        do {
-            let trackers = try TargetStore(store).trackers(for: foods.nutrients)
-            return .success(DayScreen(meals: MealStore(store), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
-        } catch {
-            log.error("The person's targets could not be read: \(error)")
-            return .failure(CannotOpen(message: "Oat could not read your daily targets, so it cannot show your day. Your meals are safe."))
         }
     }
 }
