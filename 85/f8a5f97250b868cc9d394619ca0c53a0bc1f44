@@ -1,0 +1,25 @@
+.claude/loopkit/lessons.md
+  s_2447f56c3b25ce::t_6cf344e5106218 4-43
+CONSTITUTION.md
+  s_2447f56c3b25ce::t_f96aaa8b50cbfc 87-88
+Makefile
+  s_2447f56c3b25ce::t_f851e6940921a4 50-51,59
+OatUITests/DayFlowTests.swift
+  s_2447f56c3b25ce::t_baedc3f2597cf3 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "85f8a5f97250b868cc9d394619ca0c53a0bc1f44",
+  "prompts": {},
+  "sessions": {
+    "s_2447f56c3b25ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2447f56c3b25ce",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
