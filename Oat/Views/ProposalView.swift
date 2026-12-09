@@ -2,29 +2,28 @@ import SwiftUI
 
 /// What Oat read from a typed meal, for the person to correct and confirm. Nothing is logged until "Log meal".
 struct ProposalView: View {
-    let text: String
-    @State var items: [ProposedItem]
-    let log: ([ProposedItem]) -> Void
+    @State var meal: ProposedMeal
+    let trackers: [Tracker]
+    /// The label beside a food's amount.
+    let unit: String
+    let log: (ProposedMeal) -> Void
 
     @Environment(\.dismiss) private var dismiss
-
-    /// A meal can be logged when it has a food and every amount is one a person could have eaten.
-    private var canLog: Bool { !items.isEmpty && items.allSatisfy(\.hasPlausibleAmount) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
                 Text("Is this right?").font(.title2).foregroundStyle(Theme.onSurface)
-                Text(text).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
-                ForEach($items) { $item in
-                    ItemCard(item: $item) { items.removeAll { $0.id == item.id } }
+                Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+                ForEach($meal.items) { $item in
+                    ItemCard(item: $item, unit: unit, plausible: meal.isPlausible(item)) { meal.items.removeAll { $0.id == item.id } }
                 }
-                if items.isEmpty {
+                if meal.items.isEmpty {
                     Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
                 } else {
                     // Without this the bars read as the day's total after logging.
                     Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
-                    NutritionView(nutrition: items.filter(\.hasPlausibleAmount).map(\.nutrition).reduce(Nutrition(), +))
+                    NutritionView(trackers: trackers, nutrition: meal.nutrition)
                 }
             }
             .padding(Theme.screenPadding)
@@ -36,12 +35,12 @@ struct ProposalView: View {
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .glassEffect(in: .capsule)
                     .accessibilityIdentifier("cancel")
-                Button("Log meal") { log(items); dismiss() }
+                Button("Log meal") { log(meal); dismiss() }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .background(Theme.primary, in: .capsule)
                     .foregroundStyle(Theme.onPrimary)
-                    .disabled(!canLog)
-                    .opacity(canLog ? 1 : Theme.disabledOpacity)
+                    .disabled(!meal.canLog)
+                    .opacity(meal.canLog ? 1 : Theme.disabledOpacity)
                     .accessibilityIdentifier("log")
             }
             .font(.subheadline.weight(.medium))
@@ -57,6 +56,8 @@ struct ProposalView: View {
 
 private struct ItemCard: View {
     @Binding var item: ProposedItem
+    let unit: String
+    let plausible: Bool
     let remove: () -> Void
 
     /// Room for four digits at the default text size; grows with the person's text size.
@@ -97,13 +98,13 @@ private struct ItemCard: View {
                     // A tinted box: bare digits did not look like something to tap and change.
                     .padding(Theme.unit)
                     .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
-                    .accessibilityLabel("Grams of \(item.phrase)")
-                    .accessibilityIdentifier("grams")
-                Text("g").font(.subheadline)
+                    .accessibilityLabel("Amount of \(item.phrase)")
+                    .accessibilityIdentifier("amount")
+                Text(unit).font(.subheadline)
             }
             .foregroundStyle(Theme.onSurface)
-            if !item.hasPlausibleAmount {
-                Text("Enter how many grams it was.").font(.caption).foregroundStyle(Theme.onSurface)
+            if !plausible {
+                Text("Enter how much it was.").font(.caption).foregroundStyle(Theme.onSurface)
             } else if item.amountIsGuess {
                 Text("How much was it? This is a guess.").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
             }

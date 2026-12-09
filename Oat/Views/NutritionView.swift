@@ -1,29 +1,34 @@
 import SwiftUI
 
-/// Every tracked nutrient against its daily reference, in the four groups.
-/// Calories are one row among the macros, no larger than the rest.
+/// Every tracker against its daily target, one card per group, in the order the rows give.
+/// No row is larger than the rest.
 struct NutritionView: View {
+    let trackers: [Tracker]
     let nutrition: Nutrition
-    /// The day shows the macros, then its meals, then the rest; a proposed meal shows all four together.
-    var groups = Nutrient.Group.allCases
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var groups: [[Tracker]] {
+        trackers.reduce(into: []) { groups, tracker in
+            if groups.last?.first?.nutrient.group == tracker.nutrient.group { groups[groups.count - 1].append(tracker) } else { groups.append([tracker]) }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            ForEach(groups, id: \.self) { group in
-                // Vitamins and minerals are many and alike, so they sit two to a row, until the text is too large for half a card.
-                let paired = (group == .vitamins || group == .minerals) && !typeSize.isAccessibilitySize
+            ForEach(groups, id: \.first!.nutrient.key) { group in
+                // A group's rows say how many sit side by side; at accessibility sizes there is no room for half a card.
+                let perRow = typeSize.isAccessibilitySize ? 1 : group[0].nutrient.perRow
                 VStack(alignment: .leading, spacing: Theme.unit) {
                     HStack {
-                        Text(group.rawValue).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                        Text(group[0].nutrient.group).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                         Spacer()
-                        // "At least 13 of 100 g" under "Stay under" reads as an instruction unless it can be explained.
-                        if Nutrient.allCases.contains(where: { $0.group == group && nutrition.isAtLeast($0) }) { AtLeastInfo() }
+                        // "At least 13 of 100 g" under a limit reads as an instruction unless it can be explained.
+                        if group.contains(where: { nutrition.isAtLeast($0.nutrient.key) }) { AtLeastInfo() }
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: paired ? 2 : 1), alignment: .leading, spacing: Theme.unit) {
-                        ForEach(Nutrient.allCases.filter { $0.group == group }, id: \.self) {
-                            NutrientRow(nutrient: $0, nutrition: nutrition, stacked: paired || typeSize.isAccessibilitySize)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: perRow), alignment: .leading, spacing: Theme.unit) {
+                        ForEach(group, id: \.nutrient.key) {
+                            NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
                         }
                     }
                 }
@@ -59,14 +64,15 @@ private struct AtLeastInfo: View {
 }
 
 struct NutrientRow: View {
-    let nutrient: Nutrient
+    let tracker: Tracker
     let nutrition: Nutrition
     /// Narrow rows and very large text put the amount under the bar: beside the name it wraps and breaks words.
     let stacked: Bool
 
     var body: some View {
-        let name = Text(nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
-        let amount = Text(Self.amountText(nutrient, nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+        let name = Text(tracker.nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
+        let amount = Text(Self.amountText(tracker, nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+        let colour = Theme.bar(tracker.nutrient.colour)
         VStack(alignment: .leading, spacing: Theme.unit / 2) {
             if stacked {
                 name
@@ -77,41 +83,27 @@ struct NutrientRow: View {
                     amount
                 }
             }
-            bar
+            Capsule().fill(colour.opacity(Theme.trackOpacity))
+                .frame(height: Theme.barHeight)
+                .overlay(alignment: .leading) {
+                    GeometryReader { bar in
+                        Capsule().fill(colour).frame(width: bar.size.width * min(max(tracker.share(of: nutrition), 0), 1))
+                    }
+                }
             if stacked { amount }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityIdentifier("nutrient-\(nutrient.rawValue)")
-        .accessibilityLabel("\(nutrient.name), \(Self.amountText(nutrient, nutrition))")
-    }
-
-    private var bar: some View {
-        Capsule().fill(colour.opacity(Theme.trackOpacity))
-            .frame(height: Theme.barHeight)
-            .overlay(alignment: .leading) {
-                GeometryReader { bar in
-                    Capsule().fill(colour).frame(width: bar.size.width * min(max(nutrition.share(nutrient), 0), 1))
-                }
-            }
-    }
-
-    private var colour: Color {
-        switch nutrient {
-        case .protein: Theme.protein
-        case .carbohydrate: Theme.carbs
-        case .fat: Theme.fat
-        case .fibre: Theme.fibre
-        default: Theme.onSurfaceMuted
-        }
+        .accessibilityIdentifier("nutrient-\(tracker.nutrient.key)")
+        .accessibilityLabel("\(tracker.nutrient.name), \(Self.amountText(tracker, nutrition))")
     }
 
     /// "12 of 50 g"; "at least 12 of 50 g" when a food had no value; "2,500 mg, 200 over" past a limit.
     /// Over a limit is said in words, never in red: DESIGN.md, Voice.
-    static func amountText(_ n: Nutrient, _ nutrition: Nutrition) -> String {
-        let eaten = nutrition.amount(n)
-        let atLeast = nutrition.isAtLeast(n) ? "at least " : ""
-        if nutrition.isOver(n) { return "\(atLeast)\(number(eaten)) \(n.unit), \(number(eaten - n.reference)) over" }
-        return "\(atLeast)\(number(eaten)) of \(number(n.reference)) \(n.unit)"
+    static func amountText(_ tracker: Tracker, _ nutrition: Nutrition) -> String {
+        let eaten = nutrition.amount(tracker.nutrient.key), unit = tracker.nutrient.unit
+        let atLeast = nutrition.isAtLeast(tracker.nutrient.key) ? "at least " : ""
+        if tracker.isOver(nutrition) { return "\(atLeast)\(number(eaten)) \(unit), \(number(eaten - tracker.target)) over" }
+        return "\(atLeast)\(number(eaten)) of \(number(tracker.target)) \(unit)"
     }
 
     private static func number(_ value: Double) -> String {

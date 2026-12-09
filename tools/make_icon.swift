@@ -1,6 +1,6 @@
-// Draws Oat's app icon: the letter O as a ring of four arcs in the macro colours, on a white disc, on the app's sky.
+// Draws Oat's app icon: the letter O as a ring of four arcs in the bar colours, on a white disc, on the app's sky.
 // Usage: swift tools/make_icon.swift <output.png>. `make icon` runs it.
-// The arc colours are DESIGN.md's protein, carbs, fat and fibre, deepened so each stands clear of white.
+// The arc colours are DESIGN.md's green, amber, blue and lilac, deepened so each stands clear of white.
 import CoreGraphics
 import Foundation
 import ImageIO

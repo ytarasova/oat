@@ -35,7 +35,7 @@ final class DayFlowTests: XCTestCase {
         let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
         let before = calories.label
         XCTAssertNotEqual(before, "Calories, 0 of 2,000 kcal")
-        let grams = app.textFields.matching(identifier: "grams").element(boundBy: 1)
+        let grams = app.textFields.matching(identifier: "amount").element(boundBy: 1)
         grams.tap()
         grams.typeText("0")
         XCTAssertNotEqual(calories.label, before, "nutrition did not follow the amount")
