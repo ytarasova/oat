@@ -1,41 +1,17 @@
 import Foundation
 import FoundationModels
 
-/// One food Oat read from a meal, for the person to confirm or change.
-struct ProposedItem: Identifiable, Equatable, Sendable {
-    let id = UUID()
-    /// The person's own words for this food.
-    let phrase: String
-    var food: Food
-    var grams: Double
-    /// True when the text gave no amount and the grams are the model's estimate.
-    let amountIsGuess: Bool
-    /// The foods the person may have meant, best first. Holds `food`.
-    let choices: [Food]
-
-    var others: [Food] { choices.filter { $0 != food } }
-
-    var nutrition: Nutrition { food.nutrition(grams: grams) }
-    /// False for an amount no one could have eaten; the model and the person can both give one.
-    var hasPlausibleAmount: Bool { grams > 0 && grams <= MealReader.mostGrams }
-}
-
 enum Reading: Equatable, Sendable {
-    case meal([ProposedItem])
+    case meal(ProposedMeal)
     case nothingFound
     /// The on-device model cannot run; the text says why and what to do.
     case unavailable(String)
 }
 
 /// Turns what a person typed into a proposed meal. The on-device model reads food names and
-/// amounts; the food and every nutrition number come from `FoodData`.
+/// amounts; the food and every nutrition number come from the food store.
 struct MealReader: Sendable {
-    var foods = FoodData.bundled
-
-    /// How many other foods are offered beside the chosen one.
-    static let otherChoices = 3
-    /// The most one food of one meal can weigh, in grams.
-    static let mostGrams = 5_000.0
+    let foods: FoodStore
 
     @Generable struct ReadMeal {
         @Guide(description: "Every food or drink in the meal. Empty if the text names none.")
@@ -79,31 +55,18 @@ struct MealReader: Sendable {
     static let gramsInADrink: [String: Double] = ["milk": 30, "sugar": 5, "honey": 5]
     static let hotDrinks: Set<String> = ["tea", "coffee"]
 
-    /// Everything after the model: find each food it named and build the proposal.
-    /// A food the table does not hold is left out; a meal with none left is "nothing found".
-    /// `text` is what the person typed. With it, a food the model added that the text does not name is left out
-    /// ("tea with milk" came back with sugar), and an amount counts as stated only if the text states one.
-    func propose(_ read: [ReadItem], said text: String? = nil) -> Reading {
-        let said = text.map { Set(FoodData.words($0)) }
-        let measures = Set(Self.measures.map { FoodData.words($0)[0] })
-        let statesAnAmount = text.map { $0.contains(where: \.isNumber) || !Set(FoodData.words($0)).isDisjoint(with: measures) } ?? true
-        let items = read.compactMap { item -> ProposedItem? in
-            if let said, said.isDisjoint(with: FoodData.words(item.phrase) + FoodData.words(item.search)) { return nil }
-            var found = foods.search(item.search, limit: Self.otherChoices + 1)
-            // A bare everyday word gets the everyday food, whatever the model made of it.
-            if let staple = foods.staple(for: item.phrase, ignoring: measures) {
-                found = Array(([staple] + found.filter { $0.id != staple.id }).prefix(Self.otherChoices + 1))
-            }
-            guard let best = found.first else { return nil }
-            let isGuess = !item.amountStated || !statesAnAmount
-            let key = FoodData.stapleKey(item.phrase, ignoring: measures)
-            let inADrink = said.map { !$0.isDisjoint(with: Self.hotDrinks) } ?? false
-            let usual = (inADrink ? Self.gramsInADrink[key] : nil) ?? Self.usualGrams[key]
-            let proposed = ProposedItem(phrase: item.phrase, food: best, grams: isGuess ? usual ?? item.grams : item.grams, amountIsGuess: isGuess, choices: found)
-            // The model can return any number; one outside a plausible serving is not an amount.
-            return proposed.hasPlausibleAmount ? proposed : nil
+    /// Everything after the model: the first food the store finds for each search, at the model's own grams,
+    /// with the next ones on offer. A food the store does not find, or an amount no one could eat, is left out;
+    /// a meal with nothing left is "nothing found". No rule here judges what the person meant: that is the model's.
+    func propose(_ read: [ReadItem], said text: String) -> Reading {
+        var meal = ProposedMeal(text: text, items: [], mostGrams: Double(foods.setting("most_grams_of_one_food_in_a_meal"))!)
+        let shown = Int(foods.setting("foods_returned_per_search"))!
+        let found = read.compactMap { item in
+            let rows = foods.find(item.search, limit: shown)
+            return rows.first.map { ProposedItem(phrase: item.phrase, food: $0, grams: item.grams, amountIsGuess: !item.amountStated, choices: rows) }
         }
-        return items.isEmpty ? .nothingFound : .meal(items)
+        meal.items = found.filter(meal.isPlausible)
+        return meal.items.isEmpty ? .nothingFound : .meal(meal)
     }
 
     static var unavailableReason: String? {
