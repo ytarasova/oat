@@ -1,0 +1,23 @@
+.github/workflows/ci.yml
+  s_0305ffb1a0ba4d::t_3911fdd1423f71 27-32
+Makefile
+  s_0305ffb1a0ba4d::t_ab2114852b98ca 2,10-27
+README.md
+  s_0305ffb1a0ba4d::t_4425a87b2c5285 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d70d7c546b026711831aae57200c185e55a1feb",
+  "prompts": {},
+  "sessions": {
+    "s_0305ffb1a0ba4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0305ffb1a0ba4d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
