@@ -1,0 +1,29 @@
+Makefile
+  s_8ef81119d6f14a::t_504269446bf92a 33-36,38-39,41-43
+Oat/FoodData.swift
+  s_8ef81119d6f14a::t_fc248e7c0a5eef 25
+Oat/Nutrient.swift
+  s_8ef81119d6f14a::t_4b97292339afb2 4,48
+OatTests/NutritionTests.swift
+  s_8ef81119d6f14a::t_4f366197e9084b 24-27,47-48
+docs/superpowers/specs/2026-12-09-type-a-meal-design.md
+  s_8ef81119d6f14a::t_fb084c61d9e67e 103-104,125
+tools/build_foods.py
+  s_8ef81119d6f14a::t_2a73ab6b49ca7c 41,46,49,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a289bc084aaebe578ec29378404adf63c12b40ae",
+  "prompts": {},
+  "sessions": {
+    "s_8ef81119d6f14a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8ef81119d6f14a",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
