@@ -101,6 +101,12 @@ components:
   macro-bar-fibre:
     backgroundColor: "{colors.fibre}"
     height: 6px
+  nutrient-bar:
+    backgroundColor: "{colors.on-surface-muted}"
+    height: 6px
+  dark-nutrient-bar:
+    backgroundColor: "{colors.dark-on-surface-muted}"
+    height: 6px
   dark-screen:
     backgroundColor: "{colors.dark-sky-bottom}"
     textColor: "{colors.dark-on-surface}"
@@ -123,7 +129,8 @@ components:
 
 Oat is a nutrition tracker you talk to. The screen is a soft sky: a vertical
 gradient with frosted cards floating on it. It should feel light and airy,
-with a lot of empty space, quiet small type and one large number per card.
+with quiet small type. The day is about overall nutrition, so no single
+number leads: calories are one row among the nutrients.
 
 References, both supplied by the owner: the Hark screenshots (light: sky
 blue, white frosted cards, pill navigation) and a dark aurora-glass nutrition
@@ -148,9 +155,10 @@ system setting.
 
 ## Typography
 
-The system font, SF Pro, at light and regular weights. `display` is for the
-single large number on a card (calories left). Everything else is `body` or
-`label`. Use Dynamic Type styles in code so text scales with the user's
+The system font, SF Pro, at light and regular weights. `title` heads a
+screen, `body` names things, `label` carries amounts and captions. `display`
+is kept for a later screen that has one number to show; the day view has
+none. Use Dynamic Type styles in code so text scales with the user's
 setting; the sizes here are the default-size values.
 
 ## Layout
@@ -176,9 +184,10 @@ ease into place. Numbers count to their new value. Respect Reduce Motion.
 
 ## Voice & Content Strategy
 
-Plain words, sentence case, no exclamation marks. Say "calories left", not
-"remaining energy budget". Never scold: over target is shown as a number,
-not as red.
+Plain words, sentence case, no exclamation marks. Say "25 of 50 g", not
+"50% of protein goal achieved". Never scold: over a limit is said in words
+("2,500 mg, 200 over"), not shown in red. When a food has no value for a
+nutrient, say "at least".
 
 ## Components
 
@@ -186,13 +195,18 @@ not as red.
   suggestion.
 - **Big number**: `display` numeral with a `label` unit beside it.
 - **Macro bar**: 6-point pill in the macro's colour on a faint track, with
-  eaten and target in `label` below.
-- **Input bar**: text field with a microphone and a camera button.
+  eaten and reference in `label` beside the name.
+- **Nutrient bar**: the same pill in muted ink, for calories, the limits,
+  vitamins and minerals. Vitamins and minerals sit two to a row with the
+  amount under the bar.
+- **Input bar**: text field with a send button, on a material strip so
+  cards scrolling beneath do not show through. A microphone and a camera
+  button join it later.
 - **Primary button**: the single filled pill on a screen.
 
 ## Do's and Don'ts
 
-- Do keep one large number per card.
+- Do give every nutrient the same weight; none is the headline.
 - Do let the sky show: prefer fewer cards over denser ones.
 - Don't use flat white screens with dense rows and dividers.
 - Don't add a saturated colour outside the four macro colours.

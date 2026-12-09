@@ -14,12 +14,22 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "6.0"
+  OatUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OatUITests]
+    dependencies:
+      - target: Oat
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
   Oat:
     type: application
     platform: iOS
     sources: [Oat]
     scheme:
-      testTargets: [OatTests]
+      testTargets: [OatTests, OatUITests]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
