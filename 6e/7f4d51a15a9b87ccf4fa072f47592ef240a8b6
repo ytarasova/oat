@@ -1,0 +1,21 @@
+Oat/Persistence/FoodStore.swift
+  s_a0d4626bec93c9::t_3712c604d22135 31-33,37
+OatTests/FoodStoreTests.swift
+  s_a0d4626bec93c9::t_b479d4bdc95aa9 46-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6e7f4d51a15a9b87ccf4fa072f47592ef240a8b6",
+  "prompts": {},
+  "sessions": {
+    "s_a0d4626bec93c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a0d4626bec93c9",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
