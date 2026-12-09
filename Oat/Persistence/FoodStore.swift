@@ -9,6 +9,12 @@ final class FoodStore: @unchecked Sendable {
 
     /// In database order, which is the order they are shown in.
     let nutrients: [Nutrient]
+    /// The most one food of one meal may weigh.
+    let mostGrams: Double
+    /// How many foods one search returns.
+    let foodsPerSearch: Int
+    /// The label shown beside a food's amount.
+    let foodUnit: String
     private let db: OpaquePointer
 
     init(path: String) {
@@ -21,6 +27,9 @@ final class FoodStore: @unchecked Sendable {
                                  target: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
         }
         nutrients = read
+        mostGrams = Self.setting(db, path, "most_grams_of_one_food_in_a_meal")
+        foodsPerSearch = Self.setting(db, path, "foods_returned_per_search")
+        foodUnit = Self.setting(db, path, "food_amount_unit")
     }
 
     deinit { sqlite3_close(db) }
@@ -38,11 +47,14 @@ final class FoodStore: @unchecked Sendable {
         return found.map { Food(id: $0.id, name: $0.name, per100g: per100g($0.id)) }
     }
 
-    /// A row of the `setting` table. The build puts every setting the app reads there, so a missing one is a bug.
-    func setting(_ key: String) -> String {
-        var value: String?
-        Self.query(db, "select value from setting where key = ?", [key]) { value = $0.text(0) }
-        guard let value else { preconditionFailure("no setting \(key) in the database") }
+    /// The `setting` row for `key`. Read only while opening: `make data` refuses a database without every setting
+    /// the app reads, so a missing or unreadable one is a broken build and stops the app at once, never mid-meal.
+    private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ path: String, _ key: String) -> Value {
+        var text: String?
+        query(db, "select value from setting where key = ?", [key]) { text = $0.text(0) }
+        guard let text, let value = Value(text) else {
+            preconditionFailure("\(path): setting \(key) is \(text.map { "'\($0)'" } ?? "missing"); rebuild it with make data")
+        }
         return value
     }
 

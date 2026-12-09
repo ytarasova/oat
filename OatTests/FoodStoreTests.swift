@@ -23,10 +23,11 @@ private let store = FoodStore.bundled
     #expect(store.nutrients.map(\.perRow) == rows.map { Int($0["per_row"]!)! })
 }
 
-@Test func aSettingIsItsDataFolderRow() throws {
-    for row in try dataRows("settings.tsv") {
-        #expect(store.setting(row["key"]!) == row["value"]!)
-    }
+@Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
+    let rows = Dictionary(uniqueKeysWithValues: try dataRows("settings.tsv").map { ($0["key"]!, $0["value"]!) })
+    #expect(store.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
+    #expect(store.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
+    #expect(store.foodUnit == rows["food_amount_unit"])
 }
 
 @Test func findReturnsFoodsHoldingEveryWord() {

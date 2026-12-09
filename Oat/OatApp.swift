@@ -26,6 +26,6 @@ struct OatApp: App {
         let foods = FoodStore.bundled
         guard let container = try? ModelContainer(for: Meal.self, Target.self),
               let trackers = try? TargetStore(container).trackers(for: foods.nutrients) else { return nil }
-        return DayScreen(meals: MealStore(container), trackers: trackers, foodUnit: foods.setting("food_amount_unit"), read: MealReader(foods: foods).read)
+        return DayScreen(meals: MealStore(container), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read)
     }
 }

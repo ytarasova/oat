@@ -11,7 +11,7 @@ let meals = CommandLine.arguments.count > 2 ? Array(CommandLine.arguments.dropFi
     "orange juice", "spinach salad with olive oil", "tuna sandwich", "a glass of red wine", "dark chocolate, two squares",
 ]
 let foods = FoodStore(path: CommandLine.arguments[1])
-let unit = foods.setting("food_amount_unit")
+let unit = foods.foodUnit
 let reader = MealReader(foods: foods)
 for meal in meals {
     print("\n\(meal)")

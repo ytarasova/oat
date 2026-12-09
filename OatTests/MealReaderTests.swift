@@ -5,8 +5,8 @@ import Testing
 
 private let foods = FoodStore.bundled
 private let reader = MealReader(foods: foods)
-private let mostGrams = Double(foods.setting("most_grams_of_one_food_in_a_meal"))!
-private let shown = Int(foods.setting("foods_returned_per_search"))!
+private let mostGrams = foods.mostGrams
+private let shown = foods.foodsPerSearch
 
 @Test func eachFoodIsTheStoresFirstRowAtTheModelsGrams() throws {
     let read = [MealReader.ReadItem(phrase: "a bowl of oats", search: "oats, cooked", grams: 180, amountStated: false),

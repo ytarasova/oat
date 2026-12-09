@@ -42,10 +42,9 @@ struct MealReader: Sendable {
     /// with the next ones on offer. A food the store does not find, or an amount no one could eat, is left out;
     /// a meal with nothing left is "nothing found". No rule here judges what the person meant: that is the model's.
     func propose(_ read: [ReadItem], said text: String) -> Reading {
-        var meal = ProposedMeal(text: text, items: [], mostGrams: Double(foods.setting("most_grams_of_one_food_in_a_meal"))!)
-        let shown = Int(foods.setting("foods_returned_per_search"))!
+        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams)
         let found = read.compactMap { item in
-            let rows = foods.find(item.search, limit: shown)
+            let rows = foods.find(item.search, limit: foods.foodsPerSearch)
             return rows.first.map { ProposedItem(phrase: item.phrase, food: $0, grams: item.grams, amountIsGuess: !item.amountStated, choices: rows) }
         }
         meal.items = found.filter(meal.isPlausible)
