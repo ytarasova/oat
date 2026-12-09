@@ -3,8 +3,24 @@
 A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
-Status: one static screen. Logging, voice, photos and Apple Health are not
-built yet.
+Status: you can type a meal, check what Oat read, log it, and see the day's
+nutrition: macros, vitamins, minerals and the three things to stay under.
+Voice, photos, suggestions and Apple Health are not built yet.
+
+## Use it
+
+1. Open Oat. The day starts empty.
+2. Type what you ate in the bar at the bottom, for example "a bowl of oats
+   with milk", and send it.
+3. Oat shows what it read under "Is this right?". Tap a food to pick a
+   different one, change the grams, or remove a food. Nothing is logged yet.
+4. Tap "Log meal". The meal appears under the macros and every nutrient
+   bar moves.
+5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
+
+"At least" before an amount means one of the foods has no value for that
+nutrient in the USDA data, so the true figure may be higher. Typing a meal
+needs Apple Intelligence switched on; Oat says so when it is not.
 
 - What it is for: [intent](docs/superpowers/specs/2026-12-08-oat-intent.md)
 - How it looks: [DESIGN.md](DESIGN.md)
@@ -25,5 +41,6 @@ The checks CI runs, besides a gitleaks secret scan:
 make design       # lint DESIGN.md
 make build        # build for the simulator
 make test         # unit tests, in a simulator
-make shots        # build, launch in a simulator, save the first screen to shots/
+make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
+make match        # by hand, on a Mac with Apple Intelligence: what twenty meals are matched to
 ```

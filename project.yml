@@ -3,6 +3,15 @@ options:
   bundleIdPrefix: app.oat
   deploymentTarget:
     iOS: "26.0"
+# Xcode's recommended settings, set here because Oat.xcodeproj is generated: a change made in Xcode's
+# "Update to recommended settings" dialog is lost at the next `make build`.
+attributes:
+  LastUpgradeCheck: "2720"
+settings:
+  base:
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
 targets:
   OatTests:
     type: bundle.unit-test
@@ -14,12 +23,22 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "6.0"
+  OatUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OatUITests]
+    dependencies:
+      - target: Oat
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
   Oat:
     type: application
     platform: iOS
     sources: [Oat]
     scheme:
-      testTargets: [OatTests]
+      testTargets: [OatTests, OatUITests]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

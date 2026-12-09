@@ -114,6 +114,11 @@ them and never to the model or the database directly.
   changes in the same commit as `Oat/Theme.swift` (§IX.3): the rule "a
   single large number on a card (calories left)" goes, and the macro bar
   component extends to vitamins and minerals without new saturated colours.
+- **The day's meals sit after the macros card and before the other three.**
+  With all four cards first, a meal just logged was two screens down and a
+  first-time walk of the screenshots could not find it (2026-12-09). The
+  macros still lead, so requirement 8 holds; the owner accepts the order or
+  changes it.
 - **Undo holds the deleted meal in memory until the undo bar goes.** The
   bar's duration is a named setting.
 
