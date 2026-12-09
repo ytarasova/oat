@@ -1,6 +1,6 @@
 # Spec: Type a meal, see the day's nutrition
 
-From intent: `docs/superpowers/specs/2026-12-08-oat-intent.md` · Status: draft, 2026-12-09
+From intent: `docs/superpowers/specs/2026-12-08-oat-intent.md` · Status: draft, 2026-12-09; proceeding per Concern 7
 
 The first working slice of Oat. A person types a meal, confirms what Oat
 read, and sees the day's nutrition change. Voice, photo, suggestions, Apple
@@ -33,9 +33,15 @@ Each traces to the intent's asks (A1 to A12) or to the owner's answers of
    how much was eaten today against its daily reference. Calories appear as
    one of those values, with no larger type or higher place than the rest.
    (A12)
-9. The tracked nutrients are protein, carbohydrate, fat, fibre, a set of
-   vitamins and minerals, and calories. The set and the daily reference are
-   in Concerns. (A12)
+9. The tracked nutrients and their daily references are the table under
+   Design, taken from US and Canadian government guidance. The person
+   cannot edit them in this slice. (A12; owner, 2026-12-09)
+9a. A nutrient the guidance says to limit (sodium, saturated fat, sugars) is
+    shown as "stay under", and reads as a problem when over, never as a goal
+    reached. (owner: "Look up what the guidance recommends")
+9b. When a food in the day has no value for a nutrient, the day's figure for
+    that nutrient is shown as "at least" what is known. A missing value is
+    never counted as zero without saying so.
 10. Every nutrition number comes from the bundled food database. The model
     supplies only food names and amounts. (Constitution §IX.2)
 11. Deleting a meal removes it at once and shows an undo for a few seconds.
@@ -102,6 +108,60 @@ them and never to the model or the database directly.
 - **Undo holds the deleted meal in memory until the undo bar goes.** The
   bar's duration is a named setting.
 
+### Tracked nutrients and daily references
+
+Looked up on 2026-12-09 from the FDA Daily Values (21 CFR 101.9), Health
+Canada's Table of Daily Values, the Dietary Guidelines for Americans
+2025-2030 and Canada's Dietary Guidelines. The two countries give the same
+number for every vitamin and mineral below except potassium.
+
+| Group | Nutrient | Daily reference | Kind | Source |
+| --- | --- | --- | --- | --- |
+| Macros | Protein | 50 g | get enough | US (Canada sets none) |
+| Macros | Carbohydrate | 275 g | reference | US (Canada sets none) |
+| Macros | Fat | 75 g | reference | Canada (US: 78 g) |
+| Macros | Fibre | 28 g | get enough | both |
+| Energy | Calories | 2,000 kcal | reference | US |
+| Limits | Sodium | 2,300 mg | stay under | both |
+| Limits | Saturated fat | 20 g | stay under | both |
+| Limits | Sugars (total) | 100 g | stay under | Canada |
+| Vitamins | A | 900 µg RAE | get enough | both |
+| Vitamins | C | 90 mg | get enough | both |
+| Vitamins | D | 20 µg | get enough | both |
+| Vitamins | E | 15 mg | get enough | both |
+| Vitamins | K | 120 µg | get enough | both |
+| Vitamins | B6 | 1.7 mg | get enough | both |
+| Vitamins | B12 | 2.4 µg | get enough | both |
+| Vitamins | Folate | 400 µg DFE | get enough | both |
+| Minerals | Calcium | 1,300 mg | get enough | both |
+| Minerals | Iron | 18 mg | get enough | both |
+| Minerals | Magnesium | 420 mg | get enough | both |
+| Minerals | Potassium | 3,400 mg | get enough | Canada (US: 4,700 mg) |
+| Minerals | Zinc | 11 mg | get enough | both |
+
+Choices made where the two countries differ, each the owner's to reverse:
+
+- **Sugars are total sugars against Canada's 100 g.** The US limit is on
+  added sugars (50 g), and the USDA data has no added-sugars value, only
+  total. Canada's label limit is the only one Oat can compute.
+- **Potassium is Canada's 3,400 mg.** It follows the 2019 revision of the
+  shared US and Canadian reference intakes; the US label still carries the
+  older 4,700 mg.
+- **Fat is Canada's 75 g;** the US says 78 g. Shown as a reference, not a
+  goal or a limit.
+- **Protein and carbohydrate use the US values,** since Canada sets none.
+  The 2025-2030 US guidelines also give protein as 1.2 to 1.6 g per kg of
+  body weight; that needs the person's weight and waits for the Apple
+  Health slice.
+- **The three limits are the ones both countries name:** sodium, saturated
+  fat, sugars. Cholesterol and trans fat are left out; trans fat has no
+  number in either country.
+
+The table is one named set of values in the food data unit (§IV.6).
+
+Both USDA sets say a missing nutrient value is unknown, not zero, and not
+every food has every nutrient. Hence requirement 9b.
+
 ### Tests
 
 The repo has no test target; this slice adds one (§V). Food data and meal
@@ -134,17 +194,17 @@ model step itself is proven on a device (see Proof).
 
 ## Concerns
 
-1. **Which vitamins and minerals.** Owner. Recommended: the ones a US
-   nutrition label can carry and the database has for most foods: vitamins
-   A, C, D, E, K, B6, B12 and folate; calcium, iron, magnesium, potassium,
-   zinc and sodium.
-2. **What "covered" is measured against.** Owner. Recommended: the FDA Daily
-   Values for adults as the default, since targets are set by hand in the
-   intent and nobody will type fourteen of them. Editing references is a
-   later slice.
-3. **Sodium and similar are limits, not goals.** More is not better. Owner:
-   show them the same way, or mark them as "stay under"? Recommended: mark
-   them.
+1. **Settled 2026-12-09:** the vitamin and mineral set (owner: "yes"), the
+   daily references (US and Canadian guidance, no editing), and limits shown
+   as "stay under". The five choices where the countries differ are listed
+   under the table for the owner to reverse.
+2. **How many foods lack vitamin D, vitamin K, folate, magnesium or zinc in
+   the USDA data** is not known. If many do, "at least" will show on most
+   days for those. Claude counts it when the database is built and reports.
+3. **"This is definitely not something that I would call a friendly app"**
+   (owner, 2026-12-09). Not yet clear what it refers to. If it is the look
+   of the current screen, the owner says what feels unfriendly and it
+   becomes a requirement before the day view is built. Owner.
 4. **Model in the simulator.** The on-device model runs in the simulator
    only if this Mac has Apple Intelligence switched on, and never on CI. If
    it is off, requirement 1 is proven on the owner's phone only. Claude
@@ -155,11 +215,14 @@ model step itself is proven on a device (see Proof).
    reports the misses.
 6. **"All newer models"** is still read as iOS 26 or later on iPhones that
    run Apple's on-device model. Owner, carried from the intent.
-7. **The intent is still marked draft.** This spec was written on the
-   owner's "go ahead". Owner marks both accepted, or sends them back.
+7. **Approval.** Asked to approve the intent and this spec, the owner
+   answered "don't care. It has to be done properly, whatever the proper
+   sequence is" (2026-12-09). Read as: go on through plan and build without
+   waiting for a sign-off, with code shipped as stacked PRs and evidence
+   (Constitution §VII.7). The owner can still send either file back.
 8. Carried from the intent, not needed for this slice: a "delete everything"
    action; what is shown when Apple Health refuses; what Oat does with
-   weight and activity; whether pushing to main holds for later work.
+   weight and activity.
 
 ## Out of scope
 
@@ -179,6 +242,8 @@ today, and any TestFlight or App Store step.
 | Nothing found (5) | Type "asdf"; message shown, text still in the field, list unchanged; screenshot | Claude, simulator |
 | Model unavailable (6) | Screenshot of the input bar's message on a simulator without the model | Claude, simulator |
 | Nutrition overview (8, 9) | After two meals the day view shows every tracked nutrient against its reference, calories no larger than the rest; screenshot light and dark | Claude; owner accepts the look |
+| Limits (9a) | Unit test: sodium over 2,300 mg reads as over, not as reached; screenshot of a day over its sodium limit | Claude |
+| Missing values (9b) | Unit test: a day with one food lacking vitamin K reports vitamin K as "at least" | Claude, `make test` |
 | Numbers are the database's (10) | Unit test: a meal's nutrients equal the database rows times grams | Claude, `make test` |
 | Delete and undo (11) | Unit test on the meal log; screenshot of the undo bar | Claude |
 | Offline (13) | Read and log a meal in airplane mode | Owner, on their phone |

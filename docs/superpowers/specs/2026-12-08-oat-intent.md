@@ -159,8 +159,9 @@ step from its `models.md` when the first goal is written.
 
 ## Open questions
 
-- Which vitamins and minerals does Oat track, and against which daily
-  reference is "covered" measured? Owner.
+- Answered 2026-12-09: the tracked vitamins and minerals and their daily
+  references follow US and Canadian government guidance, with no editing for
+  now. The table is in `2026-12-09-type-a-meal-design.md`.
 - Is there a "delete everything" action? Owner.
 - What does the person see when Apple Health refuses a write or a read?
   Owner.
