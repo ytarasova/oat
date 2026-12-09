@@ -1,0 +1,18 @@
+{
+  "owner": "Yana",
+  "plans_dir": "docs/superpowers/plans",
+  "intent_dir": "docs/superpowers/specs",
+  "ends_at": "pr",
+  "orchestrator": "Opus 5.5",
+  "max_parallel": 5,
+  "runner": "make",
+  "bypass": ["npx", "xcodegen", "xcodebuild"],
+  "goal_rules": {},
+  "assurance": ["tests", "coverage", "mutation", "lint", "typecheck", "violations", "security"],
+  "surfaces": { "ui": ["^Oat/"] },
+  "view": "",
+  "rollback_pattern": "",
+  "ban_em_dash": true,
+  "lessons": ".claude/loopkit/lessons.md",
+  "not_code": ["^docs/.*\\.md$", "^README\\.md$"]
+}

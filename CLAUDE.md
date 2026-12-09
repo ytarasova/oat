@@ -1,0 +1,13 @@
+# Oat
+
+Read [CONSTITUTION.md](CONSTITUTION.md) first. It is how work is done here.
+
+Wait for the owner before anything that cannot be taken back, and never touch unasked: the owner's Apple developer account, signing and App Store Connect, any paid service, a real phone, creating a GitHub repo, or another repo.
+
+During a /goal run, state is the newest `docs/superpowers/plans/*-progress.md`; read it before acting.
+
+loopkit 0.14.3 is vendored in `.claude/skills/` (adopt, intent, write-goal, analysis-synthesis, optimize); its settings are `.claude/loopkit.json`. The copy is verbatim from loopkit `ae592874`, less `test_goal_kit.py`, which only runs in the kit's own layout. Run its scripts with Python 3.10 or newer, not `/usr/bin/python3`.
+
+Every gate command goes through `make` (`make design`, `make build`); CI calls the same targets. The required checks are in CONSTITUTION §VII.4.
+
+The UX walk is `.claude/agents/walker.md`, on the `ios-simulator` server in `.mcp.json`. It needs Xcode, a booted simulator and Facebook IDB, and the app installed and launched for it.

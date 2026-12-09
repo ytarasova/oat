@@ -1,0 +1,68 @@
+# {{TITLE}}: master plan
+
+Written {{NOW}} UTC. Kit: {{KIT}}. Ends at: {{ENDS_AT}}. Spec: {{FILL: the spec, the decision doc, or the owner's words}}.
+State lives in [{{DATE}}-{{SLUG}}-progress.md]({{DATE}}-{{SLUG}}-progress.md); the goal text is
+[{{DATE}}-{{SLUG}}-goal.md]({{DATE}}-{{SLUG}}-goal.md). Baselines below were read at the time above. A fact not read from its
+source is marked `(unconfirmed)`, and a step reads it before anything depends on it.
+
+## Asks
+
+Everything the owner asked for, in their words, numbered, each mapped to the use cases that prove it. An ask stated in chat goes
+here the same turn. An ask is built and proven, or dropped by the owner by name and date; never parked.
+
+| Ask | The owner's words | Proven by |
+| --- | --- | --- |
+| A1 | {{FILL: the ask, quoted}} | UC1 |
+
+## Use cases
+
+What a person or system can do when the goal is done, failure cases included. They are the spine of the evidence: every step
+names the use cases it proves, and every changeset's evidence is told by them.
+
+| UC | Who does what, and what they end up with | Surface (ui, service, cli) |
+| --- | --- | --- |
+| UC1 | {{FILL: who does what, and what they end up with}} | {{FILL: ui, service or cli}} |
+
+## Models
+
+Orchestrator: {{FILL: Opus 5.5 or Fable 5.2}}, because {{FILL: the reason, from write-goal's models.md}}. Each step below names its
+subagent's model (haiku, sonnet or opus) and why; reviewers run on at least that model.
+
+## Order
+
+| # | Plan | Delivers | Deletes | Touches |
+| --- | --- | --- | --- | --- |
+| 1 | {{FILL: name; a long plan may live in its own file, linked from its Plan N section}} | {{FILL: what ships}} | {{FILL: what goes, or "nothing"}} | {{FILL: apps, packages or services}} |
+
+Each plan is one PR, stacked on the plan it needs (plan 1 on main); plans that need nothing from each other share a base and run side by side. {{FILL: which plan each one needs, or "Each needs the one before."}}
+
+## Decisions, answered
+
+An unanswered decision stops the run. An answer longer than a row is a decision doc, linked here.
+
+| Decision | Answer the run uses |
+| --- | --- |
+| {{FILL: decision, including each choice found by walking each use case's data through change, sharing, removal and failure}} | {{FILL: answer, and whose it is}} |
+
+## Plan 1: {{FILL: name}}
+
+**Measured facts (each with its source and when it was read, from `date -u`)**
+
+- {{FILL: what runs now and the rollback target (release, revision or commit), when the goal deploys}}
+- {{FILL: every number a gate compares against, with its source and window}}
+
+**Steps**
+
+1. {{FILL: step, with the exact command}} Proves UC1. Model: {{FILL: haiku, sonnet or opus, and why}}.
+
+**Gates**
+
+- **G1 {{FILL: name}}.** {{FILL: threshold}} within {{FILL: window, e.g. "10 min of the deploy completing" or "the last code commit"}}. Baseline: {{FILL: the number, and when it was read}}. Source: {{FILL: the command, dashboard, log or API that reads it}}.
+
+**Failures.** {{FILL: what each likely red means and what the run does about it}}
+
+**Coverage.** {{FILL: the tests that pin the change, or why existing suites cover it}}
+
+**Rollback.** {{FILL: the exact command and target, migrations, data written, any one-way door; or "Revert the PR" when nothing deploys}}
+
+**Human steps.** {{FILL: each one and what it unblocks, or "None expected."}}

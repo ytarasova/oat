@@ -1,0 +1,63 @@
+# {{TITLE}}: progress
+
+Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
+every state change, then committed and pushed.
+
+**Now ({{NOW}} UTC):** the master plan, this file and the goal are written; no step has started.
+
+Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py {{SLUG}} now "<text>"` rewrites
+this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
+`view` stamps the live view's update (when the repo has one), and `watch` stamps each watch pass.
+
+## Waiting on {{OWNER}}
+
+Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
+
+- Nothing yet.
+
+## In flight
+
+Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
+migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
+
+- Nothing.
+
+## What is left
+
+Every step still to come, in order, including the ones after the last task (reviews, lanes, PRs, the report). Each with the
+time left, read again at every state change.
+
+| Step | Waits on | Time left |
+| --- | --- | --- |
+| {{FILL: the first step}} | nothing | {{FILL: e.g. 2h 30m}} |
+
+## Steps
+
+A step is ticked only with its evidence file, `{{PLANS_DIR}}/{{DATE}}-{{SLUG}}-evidence/<plan>.<step>.md`, named on its line in
+parentheses and passing `check-pr.py`: `- [x] Plan 1 step 1: what ({{PLANS_DIR}}/{{DATE}}-{{SLUG}}-evidence/1.1.md)`. Once every
+box is ticked, `{{PLANS_DIR}}/{{DATE}}-{{SLUG}}-evidence/goal.md` gathers every use case's proof, carried forward where its code is unchanged and taken again where it changed, with the goal's release notes and user guide.
+
+- [x] Baselines read (when: the Log)
+- [ ] Plan 1 step 1: {{FILL: what}}
+- [ ] G1 {{FILL: name}}
+
+## Owner corrections
+
+Every correction {{OWNER}} gives during the run, in their words, and the kit change that encodes it so it is never given
+twice (constitution §VI.10): a commit or PR off main, never on a plan branch, shipped the turn it is given. One any repo
+would hit reads "general: <commit or PR>", for a kit session to carry to loopkit.
+
+| When | Their words | Kit change |
+| --- | --- | --- |
+
+## Rulings
+
+Decisions the run made alone: `Ruling: <what>; <why>; <cost if wrong>`.
+
+- None yet.
+
+## Log
+
+Newest last, one line per state change, each with its UTC time.
+
+- {{NOW}} UTC: plan written; {{FILL: the baselines in one line}}.
