@@ -1,0 +1,27 @@
+Oat/Model/Nutrient.swift
+  s_82e52ef64e7011::t_a8dce19610e49a 59-73
+Oat/Model/Nutrition.swift
+  s_82e52ef64e7011::t_8f9367338313a3 22-29
+Oat/Model/Period.swift
+  s_82e52ef64e7011::t_a976bdbd5d3982 1-46
+Oat/Model/PeriodSummary.swift
+  s_82e52ef64e7011::t_2f2b81b7686fc4 1-40
+OatTests/PeriodTests.swift
+  s_82e52ef64e7011::t_6f2f374829bd67 1-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d41860f14fbedddf371d226069d40bc0b156a7d",
+  "prompts": {},
+  "sessions": {
+    "s_82e52ef64e7011": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_82e52ef64e7011",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
