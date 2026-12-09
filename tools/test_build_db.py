@@ -117,7 +117,7 @@ class BuildDb(unittest.TestCase):
 
     def test_a_number_python_reads_but_swift_does_not_fails(self):
         # Python's int and float take spaces, underscores and "inf"; the app's readers do not, and "inf" would lift the limit.
-        for odd in (" 12", "1_000", "inf", "1e3", "+5", "nan"):
+        for odd in (" 12", "1_000", "inf", "1e3", "+5", "nan", "١٢"):  # the last is 12 in Arabic-Indic digits
             with self.subTest(setting=odd):
                 settings = "".join(f"most_grams_of_one_food_in_a_meal\t{odd}\n" if line.startswith("most_grams") else line + "\n" for line in SETTINGS.splitlines())
                 result, _ = build({"settings.tsv": settings})

@@ -24,7 +24,8 @@ SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_pe
 def positive(text, kind):
     """The number `text` holds if it is a positive `kind` (int or float) written in plain digits, else None.
     Python alone would also take " 12", "1_000", "1e3" and "inf", which the app reads differently or not at all."""
-    pattern = r"\d+" if kind is int else r"\d+(\.\d+)?"
+    # [0-9], not \d: \d takes any script's digits, which the app's number readers refuse.
+    pattern = r"[0-9]+" if kind is int else r"[0-9]+(\.[0-9]+)?"
     if text is None or not re.fullmatch(pattern, text):
         return None
     number = kind(text)
