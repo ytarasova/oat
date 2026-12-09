@@ -1,0 +1,44 @@
+# The data folder
+
+Four tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+
+## foods.tsv
+
+One row per food. It comes from USDA FoodData Central, SR Legacy, through `make foods`; do not edit it by hand.
+
+- `id`: USDA's food number.
+- `name`: USDA's description, with the school-food-programme note USDA appends to some names removed.
+- Every other column is a nutrient `key` from `nutrients.tsv`, in the same order: the amount in 100 g of the food, in that nutrient's `unit`. An empty cell means USDA has no value, which is unknown, not zero.
+
+## nutrients.tsv
+
+One row per nutrient Oat can track. Written by hand. The row order is the order on screen. Add a row here and its column in `foods.tsv` to add a nutrient.
+
+- `key`: the short name, the same as the column in `foods.tsv`.
+- `usda_nutrient_id`: USDA's number for the nutrient, used by `make foods` to find its values.
+- `name`: what the person reads.
+- `unit`: `g`, `mg`, `µg` or `kcal`; foods, targets and totals are all in it.
+- `group`: the heading it is listed under.
+- `kind`: how the daily target works.
+  - `reach`: a daily amount to reach.
+  - `limit`: a daily amount to stay under.
+  - `reference`: shown against a daily value, with nothing to meet.
+- `target`: the default daily amount, in `unit`, for every person who has not set their own.
+- `colour`: the name of a colour in `DESIGN.md` (`protein`, `carbs`) for its bar. Empty means the plain bar.
+
+## portions.tsv
+
+One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out.
+
+- `food`: the `id` of the food in `foods.tsv`.
+- `name`: the measure, as a person says it.
+- `grams`: what that measure weighs.
+
+## settings.tsv
+
+Limits built into the app, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings.
+
+- `most_grams_of_one_food_in_a_meal`: the largest amount Oat accepts for one food in one meal. It is an amount a person ate, not a portion size. 5000 g is far past what one person eats at a sitting. The five USDA portions of 5,000 g or more (a whole waxgourd and four whole turkeys) are USDA's own and are not something to eat at one sitting, so the limit does not need to allow them. An amount above the limit is refused: nothing is logged, and the person is asked to say the meal again.
+- `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.
+- `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
+- `reader_model`: the name of the model that reads a meal into foods and amounts.

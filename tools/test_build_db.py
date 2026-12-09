@@ -1,0 +1,90 @@
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
+SETTINGS = "key\tvalue\nfoods_returned_per_search\t12\nreader_model\tsome/model\n"
+PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
+
+
+def build(files):
+    """Write the given data files to a temporary folder and run the build; return (result, database path)."""
+    folder = tempfile.mkdtemp()
+    data = {"nutrients.tsv": NUTRIENTS, "foods.tsv": FOODS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS, **files}
+    for name, text in data.items():
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    out = os.path.join(folder, "out.sqlite")
+    result = subprocess.run([sys.executable, os.path.join(HERE, "build_db.py"), folder, out], capture_output=True, text=True)
+    return result, out
+
+
+def query(files, sql):
+    result, out = build(files)
+    assert result.returncode == 0, result.stderr
+    db = sqlite3.connect(out)
+    try:
+        return db.execute(sql).fetchall()
+    finally:
+        db.close()
+
+
+class BuildDb(unittest.TestCase):
+    def test_changed_target_name_and_unit_reach_the_table(self):
+        changed = NUTRIENTS.replace("Protein\tg\tMacros\treach\t50", "Eiweiss\tmg\tMacros\treach\t60")
+        self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
+
+    def test_added_nutrient_appears_in_file_order(self):
+        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
+        foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
+        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
+        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
+
+    def test_empty_cell_makes_no_row(self):
+        self.assertEqual(query({}, "select food, nutrient from food_nutrient order by food"), [(1, "protein"), (2, "sodium")])
+
+    def test_short_row_means_unknown(self):
+        foods = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\n"
+        self.assertEqual(query({"foods.tsv": foods}, "select nutrient from food_nutrient"), [("protein",)])
+
+    def test_bad_kind_fails(self):
+        result, _ = build({"nutrients.tsv": NUTRIENTS.replace("reach", "goal")})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("protein", result.stderr)
+        self.assertIn("goal", result.stderr)
+
+    def test_settings_become_a_table(self):
+        self.assertEqual(query({}, "select key, value from setting order by key"), [("foods_returned_per_search", "12"), ("reader_model", "some/model")])
+        self.assertEqual(query({}, "select name, type, [notnull], pk from pragma_table_info('setting') order by cid"), [("key", "TEXT", 0, 1), ("value", "TEXT", 1, 0)])
+
+    def test_duplicate_setting_fails(self):
+        result, _ = build({"settings.tsv": SETTINGS + "foods_returned_per_search\t99\n"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("foods_returned_per_search", result.stderr)
+
+    def test_portion_is_in_the_table(self):
+        self.assertEqual(query({}, "select food, name, grams from portion"), [(1, "1 egg", 50.0)])
+
+    def test_search_finds_plural_for_singular(self):
+        self.assertEqual(query({}, "select rowid from food_search where food_search match 'eggs'"), [(1,)])
+
+    def test_rebuild_replaces_the_file(self):
+        _, out = build({})
+        again = subprocess.run([sys.executable, os.path.join(HERE, "build_db.py"), os.path.dirname(out), out], capture_output=True, text=True)
+        self.assertEqual(again.returncode, 0, again.stderr)
+
+    def test_portion_for_unknown_food_fails(self):
+        result, _ = build({"portions.tsv": PORTIONS + "99\t1 cup\t200\n"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("portions.tsv", result.stderr)
+        self.assertIn("99", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,10 +1,14 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design build test match foods shots icon
+.PHONY: design data build test match foods shots icon
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
 
-build:
+# The reference database the app bundles, built from the data folder. It is not committed.
+data:
+	python3 tools/build_db.py data Oat/oat.sqlite
+
+build: data
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -target Oat -sdk iphonesimulator -configuration Debug build CODE_SIGNING_ALLOWED=NO
 
@@ -14,33 +18,34 @@ build:
 find_device = $(shell xcrun simctl list devices available | grep -m1 '$(1)' | grep -oE '[0-9A-F-]{36}')
 DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 
-test:
+test: data
+	python3 -m unittest discover -s tools -p 'test_*.py'
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
 
 # Read twenty meals with the real on-device model and print what each food was matched to.
 # Needs a Mac with Apple Intelligence on, so it is run by hand, not on CI.
-match:
+match: data
 	mkdir -p build
 	swiftc -O Oat/Nutrient.swift Oat/FoodData.swift Oat/MealReader.swift tools/match-check/main.swift -o build/match-check
 	./build/match-check data/foods.tsv
 
-# Rebuild Oat/foods.tsv from the USDA download. The file is committed; run this only to change what it holds.
-FDC = FoodData_Central_sr_legacy_food_csv_2018-04
 # Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
 icon:
 	swift tools/make_icon.swift Oat/Assets.xcassets/AppIcon.appiconset/icon.png
 
+# Rebuild data/foods.tsv and data/portions.tsv from the USDA download. Both are committed; run this only to change what they hold.
+FDC = FoodData_Central_sr_legacy_food_csv_2018-04
 foods:
 	mkdir -p build
 	curl -sSfL -o build/$(FDC).zip https://fdc.nal.usda.gov/fdc-datasets/$(FDC).zip
 	unzip -o -q build/$(FDC).zip -d build
-	python3 tools/build_foods.py build/$(FDC) data/foods.tsv
+	python3 tools/build_foods.py build/$(FDC) data
 
 # Walk the day screen in a simulator (OatUITests) and save a screenshot per step to shots/.
 # The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:
 # where it is missing (CI) the walk saves the empty day, checks the screen says why, and skips the rest.
-shots:
+shots: data
 	xcodegen
 	mkdir -p shots
 	rm -f shots/*.png
