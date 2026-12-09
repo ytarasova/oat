@@ -57,7 +57,8 @@ Foods, nutrients, daily targets, units and limits are rows in `data/` (see
 only the ones above it in this list:
 
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
-- `Persistence`: the food store over `oat.sqlite`, and the meal and target stores over the person's own store.
+- `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store. Every daily
+  target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
 - `Services`: the meal reader.
 - `Screens`: one observable screen model per screen, holding its state and actions.
 - `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal.
