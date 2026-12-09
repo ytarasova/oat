@@ -10,8 +10,10 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     var grams: Double
     /// True when the text gave no amount and the grams are the model's estimate.
     let amountIsGuess: Bool
-    /// Other foods the person may have meant, best first. Does not hold `food`.
-    let others: [Food]
+    /// The foods the person may have meant, best first. Holds `food`.
+    let choices: [Food]
+
+    var others: [Food] { choices.filter { $0 != food } }
 
     var nutrition: Nutrition { food.nutrition(grams: grams) }
 }
@@ -30,13 +32,15 @@ struct MealReader: Sendable {
 
     /// How many other foods are offered beside the chosen one.
     static let otherChoices = 3
+    /// The most one food of one meal can weigh, in grams.
+    static let mostGrams = 5_000.0
 
     @Generable struct ReadMeal {
         @Guide(description: "Every food or drink in the meal. Empty if the text names none.")
         var items: [ReadItem]
     }
 
-    @Generable struct ReadItem: Equatable {
+    @Generable struct ReadItem {
         @Guide(description: "The person's own words for this one food, without the amount")
         var phrase: String
         @Guide(description: "The food as a nutrition table lists it, main word first, then how it is prepared, for example 'milk, whole' or 'egg, whole, boiled' or 'rice, white, cooked'")
@@ -60,10 +64,11 @@ struct MealReader: Sendable {
     /// A food the table does not hold is left out; a meal with none left is "nothing found".
     func propose(_ read: [ReadItem]) -> Reading {
         let items = read.compactMap { item -> ProposedItem? in
-            var found = foods.search(item.search, limit: Self.otherChoices + 1)
-            if found.isEmpty { found = foods.search(item.phrase, limit: Self.otherChoices + 1) }
-            guard item.grams > 0, let best = found.first else { return nil }
-            return ProposedItem(phrase: item.phrase, food: best, grams: item.grams, amountIsGuess: !item.amountStated, others: Array(found.dropFirst()))
+            // The model can return any number; one outside a plausible serving is not an amount.
+            guard item.grams > 0, item.grams <= Self.mostGrams else { return nil }
+            let found = foods.search(item.search, limit: Self.otherChoices + 1)
+            guard let best = found.first else { return nil }
+            return ProposedItem(phrase: item.phrase, food: best, grams: item.grams, amountIsGuess: !item.amountStated, choices: found)
         }
         return items.isEmpty ? .nothingFound : .meal(items)
     }

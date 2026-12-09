@@ -41,6 +41,13 @@ private func first(_ phrase: String) -> String? { FoodData.bundled.search(phrase
 
 @Test func pluralsMatchSingulars() {
     #expect(FoodData.words("Potatoes, apples, berries, eggs") == ["potato", "apple", "berry", "egg"])
+    #expect(FoodData.words("cookie") == FoodData.words("Cookies"))
+    #expect(FoodData.words("cheeses") == FoodData.words("Cheese"))
+    #expect(FoodData.words("jalapeño") == ["jalapeno"])
+}
+
+@Test func brandNamesInCapitalsRankLast() {
+    #expect(first("french fries")?.contains("McDONALD'S") == false)
 }
 
 @Test func aBowlOfOatsWithMilk() {
@@ -71,8 +78,16 @@ private func first(_ phrase: String) -> String? { FoodData.bundled.search(phrase
     #expect(items.map(\.food.name) == ["Bananas, raw"])
 }
 
-@Test func thePersonsWordsAreTriedWhenTheModelsSearchFindsNothing() {
-    let read = [MealReader.ReadItem(phrase: "butter", search: "zzz", grams: 10, amountStated: false)]
-    guard case .meal(let items) = reader.propose(read) else { Issue.record("no meal"); return }
-    #expect(items[0].food.name == "Butter, salted")
+@Test func anImplausibleWeightIsLeftOut() {
+    for grams in [-5, .nan, .infinity, 1e9] {
+        #expect(reader.propose([.init(phrase: "honey", search: "honey", grams: grams, amountStated: true)]) == .nothingFound)
+    }
+}
+
+@Test func pickingAnotherFoodKeepsTheFirstOnOffer() {
+    guard case .meal(var items) = reader.propose([.init(phrase: "milk", search: "milk, whole", grams: 250, amountStated: true)]) else { Issue.record("no meal"); return }
+    let first = items[0].food
+    items[0].food = items[0].others[0]
+    #expect(items[0].others.contains(first))
+    #expect(!items[0].others.contains(items[0].food))
 }

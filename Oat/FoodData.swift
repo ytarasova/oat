@@ -39,7 +39,7 @@ struct FoodData: Sendable {
                 let prepared = preparation.compactMap { name.firstIndex(of: $0) }
                 let unusual = name.filter { Self.unusualForms.contains($0) && !food.contains($0) && !preparation.contains($0) }.count
                 // USDA writes brand and restaurant names in capitals: "McDONALD'S, french fries".
-                let branded = entry.name.split(separator: " ").contains { $0.count > 2 && $0 == $0.uppercased() && $0.contains(where: \.isLetter) } ? 1 : 0
+                let branded = entry.name.split(separator: " ").contains { $0.filter(\.isUppercase).count > 2 } ? 1 : 0
                 return (entry, [-places.count, opensWithFood, -prepared.count, unusual + branded, (places + prepared).reduce(0, +), name.count, entry.id])
             }
             .sorted { $0.rank.lexicographicallyPrecedes($1.rank) }
@@ -47,12 +47,14 @@ struct FoodData: Sendable {
             .map(\.food)
     }
 
-    /// Lower-case words with plural endings cut, so "eggs" finds "Egg, whole".
+    /// Lower-case words without accents and with plural endings cut, so "eggs" finds "Egg, whole"
+    /// and "cookie" finds "Cookies". The cut need not be a real word, only the same for both forms.
     static func words(_ text: String) -> [String] {
-        text.lowercased().split { !$0.isLetter }.map { word in
+        text.folding(options: .diacriticInsensitive, locale: nil).lowercased().split { !$0.isLetter }.map { word in
+            if word.hasSuffix("ie") { return word.dropLast(2) + "y" }
             guard word.count > 3, word.hasSuffix("s") else { return String(word) }
             if word.hasSuffix("ies") { return word.dropLast(3) + "y" }
-            if ["oes", "ses", "xes", "ches", "shes"].contains(where: word.hasSuffix) { return String(word.dropLast(2)) }
+            if ["oes", "sses", "xes", "ches", "shes"].contains(where: word.hasSuffix) { return String(word.dropLast(2)) }
             return String(word.dropLast())
         }
     }
