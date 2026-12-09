@@ -1,0 +1,16 @@
+data/settings.tsv
+  h_49e32adfdccd7c 1-5
+tools/build_db.py
+  h_49e32adfdccd7c 7,14-15,28,36,41-43,47,49,53-62,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f383ba09d86fdfbaf28629be22f39ee6b105ac97",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
