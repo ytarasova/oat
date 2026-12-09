@@ -63,6 +63,10 @@ private struct ItemCard: View {
     /// Room for four digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
 
+    private var chosen: Binding<Int> {
+        Binding(get: { item.food.id }, set: { id in item.food = item.choices.first { $0.id == id } ?? item.food })
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
             HStack(alignment: .center) {
@@ -76,12 +80,15 @@ private struct ItemCard: View {
                     .accessibilityLabel("Remove \(item.phrase)")
             }
             Menu {
-                ForEach(item.choices) { food in
-                    Button(food.name) { item.food = food }
+                // A picker, not buttons: the menu marks the food chosen.
+                Picker("Food", selection: chosen) {
+                    ForEach(item.choices) { Text($0.name).tag($0.id) }
                 }
             } label: {
                 HStack(alignment: .firstTextBaseline) {
+                    // The menu cuts a long name to a few lines and offers no way to show more; the card shows it whole.
                     Text(item.food.name).font(.subheadline).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     if item.choices.count > 1 { Image(systemName: "chevron.up.chevron.down").font(.caption) }
                 }
                 .foregroundStyle(Theme.onSurface)

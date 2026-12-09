@@ -25,10 +25,22 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
         shot("2-is-this-right")
 
-        app.buttons.matching(identifier: "food").firstMatch.tap()
+        let food = app.buttons.matching(identifier: "food").firstMatch
+        food.tap()
         XCTAssertTrue(app.buttons["Oat bran, cooked"].waitForExistence(timeout: 5), "no other foods on offer")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier != %@", "food"))
+        XCTAssertTrue(rows.matching(NSPredicate(format: "label == %@", "Oat bran, cooked")).firstMatch.isSelected, "the menu does not mark the food chosen")
         shot("2b-other-foods")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the menu: closes it, picks nothing
+        // A long name, picked: the card shows it whole, however the menu cuts it.
+        let other = rows.matching(NSPredicate(format: "label BEGINSWITH %@", "Cereals, oats")).firstMatch
+        let otherName = other.label
+        other.tap()
+        XCTAssertTrue(food.waitForExistence(timeout: 5))
+        XCTAssertTrue(food.label.contains(otherName), "the card shows \(food.label), not the food picked")
+        shot("2c-picked")
+        food.tap()  // and back: the rest of the walk needs the first food's missing values for "at least"
+        rows.matching(NSPredicate(format: "label == %@", "Oat bran, cooked")).firstMatch.tap()
+        XCTAssertTrue(food.label.contains("Oat bran, cooked"))
 
         // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
         // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
