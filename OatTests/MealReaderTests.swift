@@ -1,0 +1,78 @@
+import Testing
+@testable import Oat
+
+// The on-device model does not run on CI, so these feed `propose` what the model returned
+// on the owner's Mac for the sentence in each test's name.
+
+private let reader = MealReader()
+
+private func first(_ phrase: String) -> String? { FoodData.bundled.search(phrase, limit: 1).first?.name }
+
+@Test func searchPrefersTheEverydayForm() {
+    #expect(first("milk, whole") == "Milk, whole, 3.25% milkfat, with added vitamin D")
+    #expect(first("egg, whole") == "Egg, whole, raw, fresh")  // not "Egg, whole, dried"
+    #expect(first("walnuts") == "Nuts, walnuts, english")  // not "Oil, walnut"
+    #expect(first("apple") == "Apples, raw, with skin")  // not apple juice
+    #expect(first("red wine") == "Alcoholic beverage, wine, table, red")  // not red wine vinegar
+}
+
+@Test func theFoodOutweighsHowItIsPrepared() {
+    // The model once wrote "butter, spread"; a spread made with butter is not butter.
+    #expect(first("butter, spread") == "Butter, salted")
+    #expect(first("potatoes, boiled") == "Potatoes, boiled, cooked in skin, flesh, with salt")
+}
+
+@Test func searchKeepsAFormThePhraseAsksFor() {
+    #expect(first("olive oil") == "Oil, olive, salad or cooking")
+    #expect(first("orange juice") == "Orange juice, raw")
+}
+
+@Test func searchRanksBrandsBelowPlainFoods() {
+    let found = FoodData.bundled.search("greek yogurt", limit: 4).map(\.name)
+    #expect(found.first == "Yogurt, Greek, plain, nonfat")
+    #expect(!found.contains { $0.contains("CHOBANI") })
+}
+
+@Test func searchNeedsTheMainWord() {
+    // "raw" alone matches hundreds of foods; without almonds in the name none of them is an answer.
+    #expect(first("almonds, raw") == "Nuts, almonds")
+    #expect(FoodData.bundled.search("asdf", limit: 4).isEmpty)
+}
+
+@Test func pluralsMatchSingulars() {
+    #expect(FoodData.words("Potatoes, apples, berries, eggs") == ["potato", "apple", "berry", "egg"])
+}
+
+@Test func aBowlOfOatsWithMilk() {
+    let read = [
+        MealReader.ReadItem(phrase: "a bowl of oats", search: "oats, cooked", grams: 100, amountStated: false),
+        MealReader.ReadItem(phrase: "milk", search: "milk, whole", grams: 250, amountStated: true),
+    ]
+    guard case .meal(let items) = reader.propose(read) else { Issue.record("no meal"); return }
+    #expect(items.map(\.food.name) == ["Oats", "Milk, whole, 3.25% milkfat, with added vitamin D"])
+    #expect(items.map(\.amountIsGuess) == [true, false])
+    // USDA: whole milk is 61 kcal per 100 g, so 250 g is 152.5.
+    #expect(items[1].nutrition.amount(.calories) == 152.5)
+    #expect(items[1].others.count == MealReader.otherChoices)
+    #expect(!items[1].others.contains(items[1].food))
+}
+
+@Test func nothingTheTableHoldsIsNothingFound() {
+    #expect(reader.propose([]) == .nothingFound)
+    #expect(reader.propose([.init(phrase: "asdf", search: "asdf", grams: 100, amountStated: false)]) == .nothingFound)
+}
+
+@Test func anItemWithNoWeightIsLeftOut() {
+    let read = [
+        MealReader.ReadItem(phrase: "honey", search: "honey", grams: 0, amountStated: false),
+        MealReader.ReadItem(phrase: "a banana", search: "banana", grams: 120, amountStated: true),
+    ]
+    guard case .meal(let items) = reader.propose(read) else { Issue.record("no meal"); return }
+    #expect(items.map(\.food.name) == ["Bananas, raw"])
+}
+
+@Test func thePersonsWordsAreTriedWhenTheModelsSearchFindsNothing() {
+    let read = [MealReader.ReadItem(phrase: "butter", search: "zzz", grams: 10, amountStated: false)]
+    guard case .meal(let items) = reader.propose(read) else { Issue.record("no meal"); return }
+    #expect(items[0].food.name == "Butter, salted")
+}
