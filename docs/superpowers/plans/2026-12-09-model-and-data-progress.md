@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 23:32 UTC):** plan 1 step 2 (the layers) in flight
+**Now (2026-12-09 23:50 UTC):** plan 1 step 3 (make nodata) in flight
 
-Watched: 2026-12-09 23:32 UTC
+Watched: 2026-12-09 23:50 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -26,7 +26,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 1 step 2, the layers: branch `data/app-db-s2`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p1s2.md`, opus, 2h
+- Plan 1 step 3, `make nodata`: branch `data/app-db-s3`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s3`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p1s3.md`, sonnet, 40m
 
 ## What is left
 
@@ -35,7 +35,6 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 1 step 2: two reviews, the UX walk, owner read, merge | its implementer | 1h 30m |
 | Plan 1 step 3: `make nodata`, with its review | step 2 | 1h |
 | Plan 1: whole-branch review and PR | step 3 | 1h |
 | Plan 4: overview and trackers in settings, 4 steps, its review and PR | plan 1 | 5h |
@@ -53,7 +52,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 
 - [x] Baselines read (when: the Log)
 - [x] Plan 1 step 1: the reference database and `make data` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.1.md)
-- [ ] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted
+- [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
 - [ ] Plan 1 step 3: `make nodata`
 - [ ] G1 unit tests
 - [ ] G2 no domain data in code
@@ -102,3 +101,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 22:54 UTC: step 1.2 round two built at d2407e2 (19 Python, 41 Swift tests by its report); second review by a fresh opus context: 6 must-fix (four of them defects carried from the older screens, found by fresh opus reviews of #8 and #9) and notes; sent back as round three. Ruling: the must-fix findings on #8 and #9 are fixed in plan 1's PR, which rebuilds both screens, and are named as accepted in #8 and #9; fixing them twice on code about to be replaced buys nothing; main holds four known defects between those merges and plan 1's. #8 and #9 runs on Oat walk: 23 and 27 tests pass, both walks pass, no leaks
 - 2026-12-09 23:18 UTC: step 1.2 round three at 7b32fbd: my rerun 19 Python, 46 Swift tests, the walk, layer greps empty; both opus reviewers: no must-fix left; UX review by a fresh opus context: fails with 2 (the calendar sheet at the largest text, a heading over nothing after a removal); sent back as the last pass with the notes. Ruling: the target store and Target class leave step 1.2 and are built in plan 4 with the settings screen that calls them; nothing calls them now (constitution IV.5); costs one schema addition later, covered by the old-store test. #10 landed by squash; main merged up into meal/day (3e2f14d); #8 and #9 bodies real, check-pr ok, screenshots on the evidence branch fadbe11
 - 2026-12-09 23:32 UTC: #8 landed by squash after a CI fix (the runner's model never answers; on CI the walk stops at the empty day); meal/days merged up, #9's checks running. Step 1.2 last pass at a9dc710 (20 Python, 49 Swift tests by its report): code review by a fresh opus context: 1 open finding (non-ASCII digits in build_db.py); owner read by a fresh sonnet context: 7 objects, 1 ask (the per-100-g divisor in Swift, views that compute, evidence overclaims, README sentence); sent back as a closing pass. Ruling: LoggedItem stays the stored shape of a meal's items and the amount stays named grams; changing the stored shape risks meals already logged; the label a person sees is data
+- 2026-12-09 23:50 UTC: #9 landed by squash: main holds #6 to #10. Step 1.2 final at f833d75 (two last findings fixed by the orchestrator, each with a test; my rerun: 20 Python, 55 Swift tests, the walk with 15 screenshots, design 0 errors, layer greps empty); code review by a fresh opus context: no open finding; UX review by a fresh opus context: passes; owner read by a fresh sonnet context: no object; merged into data/app-db at 2afa6da; main merged up into data/app-db at 85f8a5f with the CI walk fix carried over; step 1.3 dispatched on sonnet
