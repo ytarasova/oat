@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 22:07 UTC):** plan 1 step 2 (the layers) in flight
+**Now (2026-12-09 22:09 UTC):** plan 1 step 2 (the layers) in flight
 
-Watched: 2026-12-09 22:07 UTC
+Watched: 2026-12-09 22:09 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -95,3 +95,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 21:57 UTC: owner's read of the plan, by a fresh opus context: 7 objects, 2 asks; all applied: voice added as plan 5 (A12, UC13, G8), trackers the person can change (UC14), no data reset, limits as data, release notes per PR, PR #10 opened off main with the lessons and the proposed constitution edit
 - 2026-12-09 22:05 UTC: step 1.1 built (040bbb5: 13 Python and 27 Swift tests pass on rerun, 14449 USDA portions); review by a fresh sonnet context: no open finding; owner read by a fresh sonnet context: 5 objects (unclear data file columns and setting names, evidence wording), sent back to the implementer
 - 2026-12-09 22:07 UTC: step 1.1 merged into data/app-db at 716a094 (final commit 4a1ed11: the two small objects of the owner's second read fixed after its line was written; reviewer no open finding at 21942b8; my rerun 13 Python and 27 Swift tests pass); step 1.2 dispatched on opus
+- 2026-12-09 22:09 UTC: owner read of the step 1.2 brief, by a fresh sonnet context: 4 objects (never reset the store, two more layer greps, the unit label as a setting row, the fixture run pinned to Oat walk), 2 asks ruled by the run (make match stays; the memory store is built in plan 3); all sent to the implementer. PR #10 reviewed by a fresh sonnet context, no must-fix; its body passes check-pr locally
