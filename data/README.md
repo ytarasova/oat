@@ -23,7 +23,7 @@ One row per nutrient Oat can track. Written by hand. The row order is the order 
   - `reach`: a daily amount to reach.
   - `limit`: a daily amount to stay under.
   - `reference`: shown against a daily value, with nothing to meet.
-- `target`: the default daily amount, in `unit`, for every person who has not set their own.
+- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero.
 - `colour`: the name of a bar colour in `DESIGN.md` (`green`, `amber`, `blue`, `lilac`) for its bar. Empty, or a name that is not one of these, means the plain bar.
 - `per_row`: how many of the group's nutrients sit side by side on its card, `1` or `2`. Every row of a group gives the same number. At the largest text sizes the app shows one per row whatever this says.
 
@@ -37,7 +37,7 @@ One row per household measure of a food, such as "1 cup" or "1 slice". It comes 
 
 ## settings.tsv
 
-Limits built into the app, the label for food amounts, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings.
+Limits built into the app, the label for food amounts, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings. Every one below must have its row, and the two limits must be numbers above zero (`foods_returned_per_search` a whole one): the build stops on a missing or bad one.
 
 - `most_grams_of_one_food_in_a_meal`: the largest amount Oat accepts for one food in one meal. It is an amount a person ate, not a portion size. 5000 g is far past what one person eats at a sitting. The five USDA portions of 5,000 g or more (a whole waxgourd and four whole turkeys) are USDA's own and are not something to eat at one sitting, so the limit does not need to allow them. An amount above the limit is refused: nothing is logged, and the person is asked to say the meal again.
 - `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.

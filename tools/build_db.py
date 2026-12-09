@@ -12,6 +12,19 @@ import sqlite3
 import sys
 
 KINDS = ("reach", "limit", "reference")
+# Every setting the app reads, and for each limit whether it is a whole number. A missing or bad one would only
+# show as a crash in the app, so the build refuses it here.
+SETTINGS = {"most_grams_of_one_food_in_a_meal": float, "foods_returned_per_search": int, "food_amount_unit": str,
+            "learned_items_sent_to_the_model": str, "reader_model": str}
+
+
+def positive(text, kind):
+    """The number `text` holds if it is a positive `kind` (int or float), else None."""
+    try:
+        number = kind(text)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
 
 
 def rows(path):
@@ -42,6 +55,11 @@ def main(src, out):
     for line, n in enumerate(nutrients, 2):
         if n["kind"] not in KINDS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has kind '{n['kind']}', not reach, limit or reference")
+        # A target of zero makes every share of it meaningless.
+        if positive(n["target"], float) is None:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has target '{n['target']}', not a number above zero")
+        if positive(n["per_row"], int) is None:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has per_row '{n['per_row']}', not a whole number of 1 or more")
         # The app lays out a group's card from its rows; two answers for one card is a typing mistake.
         if per_row.setdefault(n["group"], n["per_row"]) != n["per_row"]:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has per_row {n['per_row']}, but group {n['group']} has {per_row[n['group']]}")
@@ -63,7 +81,12 @@ def main(src, out):
         if s["key"] in seen:
             sys.exit(f"settings.tsv line {line}: key {s['key']} is set twice")
         seen.add(s["key"])
+        if SETTINGS.get(s["key"], str) is not str and positive(s["value"], SETTINGS[s["key"]]) is None:
+            sys.exit(f"settings.tsv line {line}: {s['key']} is '{s['value']}', not a positive {'whole ' if SETTINGS[s['key']] is int else ''}number")
         db.execute("insert into setting values (?, ?)", (s["key"], s["value"]))
+    missing = [key for key in SETTINGS if key not in seen]
+    if missing:
+        sys.exit(f"settings.tsv: no row for {', '.join(missing)}; the app reads every one of them")
     db.execute("insert into food_search (rowid, name) select id, name from food")
     db.commit()
     db.execute("vacuum")
