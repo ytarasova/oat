@@ -1,0 +1,35 @@
+.claude/loopkit/goal.md
+  s_9870b23eb13c98::t_c1a40683a6e885 4
+DESIGN.md
+  s_9870b23eb13c98::t_546fbc1cb1c79a 202-210
+Oat/DayView.swift
+  s_9870b23eb13c98::t_531e1be109b151 4,6-18,20,24-25,31-32,54,74-76,87,98,109,113,117-118,123,126,138,144-145,149,155,163,173,178-179
+Oat/MealLog.swift
+  s_9870b23eb13c98::t_57a9029e4c56b4 27-28,33
+Oat/MealReader.swift
+  s_9870b23eb13c98::t_e7d3fa19aa8dc8 19-20,72-73
+Oat/NutritionView.swift
+  s_9870b23eb13c98::t_4706dee6955bc8 8,13-14,17,19,34,39
+Oat/ProposalView.swift
+  s_9870b23eb13c98::t_d95256c5d0dac5 11-13,25,30,41-42,47-50,60-62,65,71-72,85,89,93,96,100-104
+Oat/Theme.swift
+  s_9870b23eb13c98::t_9dd618748dc75a 28-29
+OatUITests/DayFlowTests.swift
+  s_9870b23eb13c98::t_c056eb5e3ad531 4,9,13,28-42,46,53,73-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "945989c1d82fa2676be77a87c7d100bea80abab3",
+  "prompts": {},
+  "sessions": {
+    "s_9870b23eb13c98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9870b23eb13c98",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
