@@ -1,6 +1,6 @@
 # Intent: Oat, a nutrition tracker you talk to
 
-Author: ytarasova (owner) with Claude. Status: draft, 2026-12-08.
+Author: ytarasova (owner) with Claude. Status: draft, 2026-12-08; owner's answers of 2026-12-09 added.
 Ticket: none yet.
 
 ## Problem
@@ -23,7 +23,12 @@ On an iPhone, a person can:
 - Open the app around a usual meal time and see a one-tap suggestion of what
   they probably ate, learned from their own history. The same suggestion
   appears in a widget. Notifications are off unless the person turns them on.
-- Find their logged nutrition in Apple Health.
+- Find their logged nutrition in Apple Health. Oat also reads weight and
+  activity from Apple Health.
+- When Oat is unsure what a meal was, pick from a few options it offers, or
+  answer a clarifying question.
+- Delete a meal and have it gone at once, from Oat and from Apple Health,
+  with a short chance to undo.
 
 The app looks light and airy in the manner of the two references the owner
 supplied: the Hark screenshots (soft sky gradient, white frosted cards, small
@@ -88,9 +93,10 @@ Assumptions nobody confirmed are under Open questions.
   iPhones that run Apple's on-device model. Older phones are out of scope.
 - Not flat, white, dense and utilitarian in look. This is Claude's reading
   of the apps the owner named to avoid.
-- Found at intake: this Mac has Command Line Tools only, no Xcode, so
-  nothing can be built or run until Xcode is installed. The owner agreed to
-  install it.
+- The voice recording and the photo are discarded once the entry is made;
+  only the text and the numbers are kept (owner, 2026-12-09).
+- Xcode 27.2 is on the owner's Mac since 2026-12-09; CI builds on Xcode
+  26.6. Both must keep building the app.
 
 ## People and their data
 
@@ -100,8 +106,15 @@ entries made from it, and their targets.
 - Sharing: none. It stays on the phone (owner, by accepted recommendation).
   Logged nutrition is written to Apple Health (A8), where the person controls
   which other apps read it.
+- Reading: Oat reads weight and activity from Apple Health (owner,
+  2026-12-09). What it does with them is an open question.
 - Change: the person can correct any entry.
-- Removal and failure were not walked at intake; see Open questions.
+- Removal: a deleted meal is gone at once from Oat and from Apple Health,
+  with a short undo (owner, 2026-12-09).
+- Failure: when Oat is unsure, it offers a few options to pick from and asks
+  a clarifying question (owner: "offer a few options to pick from; and
+  clarify", 2026-12-09).
+- Kept media: none. Recording and photo are discarded after reading.
 
 ## Grants
 
@@ -109,8 +122,10 @@ entries made from it, and their targets.
   repo in github and ship it - public is okay" (2026-12-08).
 - CI: "create a ci/cd" (2026-12-08).
 
-Not granted: merging, anything in the owner's Apple developer account, and
-any later run opening PRs without being asked.
+- Pushing to main: "you can push straight to main" (2026-12-09). Used to
+  land the bootstrap stack and this file's update.
+
+Not granted: anything in the owner's Apple developer account.
 
 ## Proof
 
@@ -139,22 +154,17 @@ step from its `models.md` when the first goal is written.
 
 ## Open questions
 
-- Removal: when a person deletes an entry in Oat, is it also deleted from
-  Apple Health? Is there a "delete everything" action? Owner.
-- Failure: when the app cannot read a meal (speech not understood, photo not
-  recognised, Health write refused), what does the person see, and is their
-  input kept? Owner.
-- Are the voice recording and the photo kept after the entry is made, or
-  discarded? Owner.
+- Is there a "delete everything" action? Owner.
+- What does the person see when Apple Health refuses a write or a read?
+  Owner.
+- What does Oat do with the weight and activity it reads: show them, or
+  adjust the calorie target? Targets are set by hand so far. Owner.
 - "All newer models" is read as iOS 26 or later on iPhones that run Apple's
   on-device model. Not confirmed. Owner.
-- What may a run do without asking: open PRs, merge them? Owner.
-
-- What does "sync with Apple Health" cover beyond writing logged nutrition:
-  should the app also read from Health, and what? Owner.
+- Does "push straight to main" hold for later work, or only for the
+  bootstrap? Owner.
 - Which on-device route gives usable photo recognition on current iOS? To be
-  checked against Apple's current documentation once Xcode is installed.
-  Claude.
+  checked against Apple's current documentation. Claude.
 - What do today's trackers get wrong for the owner? It would sharpen the
   Problem section. Owner.
 - Is "Oat" free on the App Store? Matters only if the app is published.
