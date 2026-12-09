@@ -25,9 +25,10 @@ green, a secret scan, and its evidence in the PR body.
   shape and is left for later.
 - The data ships as a tab-separated file read into memory, not SQLite. 7,793
   rows need no index, and a text file diffs in review.
-- "Unsure" is the model's pick among the shortlist plus the runners-up, not
-  a score margin: the foods offered to the person are the model's first
-  choice and the next few.
+- The model does not pick the food. Tried on twenty meals, its pick from a
+  list was worse than ranking the USDA names by rule, and twice as slow. The
+  model names the food; the food data ranks and takes the first; the next
+  three are always offered.
 
 ## PR 1: food data and nutrition
 
@@ -45,13 +46,12 @@ green, a secret scan, and its evidence in the PR body.
 ## PR 2: meal reader
 
 - `Oat/FoodData.swift`: `search`, a shortlist for a food phrase.
-- `Oat/MealReader.swift`: text to proposed meal. Model step one reads food
-  phrases and grams. Model step two picks a food from each shortlist.
-  Results: a proposed meal, nothing found, or model unavailable with the
-  reason.
+- `Oat/MealReader.swift`: text to proposed meal. The model reads food
+  phrases and grams; `search` finds each food. Results: a proposed meal,
+  nothing found, or model unavailable with the reason.
 - Tests on everything after the model, fed recorded model output.
-- `tools/match-check`: the twenty-meal table for the PR body, run on the
-  owner's Mac.
+- `tools/match-check` and `make match`: the twenty-meal table for the PR
+  body, run on the owner's Mac.
 
 ## PR 3: meal log and the day screen
 

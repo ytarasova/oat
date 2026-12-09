@@ -91,9 +91,17 @@ them and never to the model or the database directly.
   calories or grams of protein (§IX.2). An amount such as "a bowl" becomes
   grams by the model's estimate, which is why the person can change it
   before confirming.
-- **"Unsure" is decided by the food data, not the model.** A phrase whose
-  best match is clearly ahead is chosen outright. A phrase with several
-  close matches gets options. The margin is a named setting (§IV.6).
+- **The food is chosen by the food data, not the model.** The model names
+  the food the way a nutrition table would ("milk, whole"); the food data
+  ranks the USDA names by rule and takes the first. Measured on the owner's
+  Mac: asked to pick from a list, the model chose worse than the rule
+  (buttermilk for milk, mayonnaise for olive oil).
+- **Every item offers the next three foods,** whether or not Oat is unsure.
+  The ranking has no trustworthy measure of its own doubt, and a wrong food
+  must always be one tap from the right one. The count is a named setting
+  (§IV.6).
+- **The amount question is asked when the text gave no amount.** The model
+  reports whether it did.
 - **A logged meal stores its own nutrition.** The numbers are copied onto
   the meal when it is confirmed, so a later database update never changes
   what a past day shows.
@@ -183,7 +191,8 @@ model step itself is proven on a device (see Proof).
   contracts. Model and database stay behind the meal reader and food data.
 - Constitution §IV.3: no protocol for the model "for testing"; tests feed
   recorded output to the code after the model step.
-- Constitution §IV.6: match margin and undo duration are named settings.
+- Constitution §IV.6: the number of other foods offered and the undo
+  duration are named settings.
 - Constitution §II.7: every state has a visible form; requirement 14.
 - Constitution §VIII.4: deletion, failure and kept data were the owner's
   answers of 2026-12-09, not chosen here.

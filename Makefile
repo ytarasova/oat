@@ -1,5 +1,5 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design build test foods shots
+.PHONY: design build test match foods shots
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
@@ -14,6 +14,13 @@ DEVICE = $(shell xcrun simctl list devices available | grep -m1 iPhone | grep -o
 test:
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' test CODE_SIGNING_ALLOWED=NO
+
+# Read twenty meals with the real on-device model and print what each food was matched to.
+# Needs a Mac with Apple Intelligence on, so it is run by hand, not on CI.
+match:
+	mkdir -p build
+	swiftc -O Oat/Nutrient.swift Oat/FoodData.swift Oat/MealReader.swift tools/match-check/main.swift -o build/match-check
+	./build/match-check Oat/foods.tsv
 
 # Rebuild Oat/foods.tsv from the USDA download. The file is committed; run this only to change what it holds.
 FDC = FoodData_Central_sr_legacy_food_csv_2018-04
