@@ -1,0 +1,21 @@
+Oat/Persistence/MealStore.swift
+  s_cd436e71e68a90::t_2d96af63cf7add 21-23,25
+Oat/Persistence/TargetStore.swift
+  s_cd436e71e68a90::t_0184aebff00b64 21-23,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "219fe395ddde76eb3ee5c75736926bc2d57670f8",
+  "prompts": {},
+  "sessions": {
+    "s_cd436e71e68a90": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cd436e71e68a90",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
