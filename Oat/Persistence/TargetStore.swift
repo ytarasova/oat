@@ -18,9 +18,11 @@ import SwiftData
 
 /// The person's own targets over the nutrients' defaults.
 @MainActor struct TargetStore {
-    let context: ModelContext
+    /// Held, not only its context: a context whose container is released traps on its next read.
+    let container: ModelContainer
+    var context: ModelContext { container.mainContext }
 
-    init(_ container: ModelContainer) { context = container.mainContext }
+    init(_ container: ModelContainer) { self.container = container }
 
     /// The trackers to show, in the nutrients' order: each nutrient at the person's own amount, or its default,
     /// left out when the person has hidden it.

@@ -18,9 +18,11 @@ import SwiftData
 
 /// The person's logged meals. Adding and removing meals is the whole of the log.
 @MainActor struct MealStore {
-    let context: ModelContext
+    /// Held, not only its context: a context whose container is released traps on its next read.
+    let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
 
-    init(_ container: ModelContainer) { context = container.mainContext }
+    init(_ container: ModelContainer) { self.container = container }
 
     /// The meals eaten on the day that holds `moment`, newest first.
     func meals(on moment: Date) throws -> [LoggedMeal] {
