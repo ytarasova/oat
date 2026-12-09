@@ -14,7 +14,7 @@ built yet.
 Needs Xcode with the iOS 26 SDK or later.
 
 ```sh
-brew install xcodegen
+mise install      # xcodegen, at the version in mise.toml
 xcodegen          # writes Oat.xcodeproj from project.yml
 open Oat.xcodeproj
 ```
