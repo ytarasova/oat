@@ -100,8 +100,8 @@ them and never to the model or the database directly.
 - **Storage: SwiftData.** One user, one phone, no sync in scope.
 - **Day totals are computed from the day's meals when the day is shown.**
   No stored running total to drift out of step.
-- **The day view's lead is a nutrient overview, grouped: macros, vitamins,
-  minerals.** Each nutrient is a bar of eaten against reference. This
+- **The day view's lead is a nutrient overview, grouped: macros, stay
+  under, vitamins, minerals.** Calories sit with the macros. Each nutrient is a bar of eaten against reference. This
   replaces the "calories left" card on the current screen, and `DESIGN.md`
   changes in the same commit as `Oat/Theme.swift` (§IX.3): the rule "a
   single large number on a card (calories left)" goes, and the macro bar
@@ -122,7 +122,7 @@ number for every vitamin and mineral below except potassium.
 | Macros | Carbohydrate | 275 g | reference | US (Canada sets none) |
 | Macros | Fat | 75 g | reference | Canada (US: 78 g) |
 | Macros | Fibre | 28 g | get enough | both |
-| Energy | Calories | 2,000 kcal | reference | US |
+| Macros | Calories | 2,000 kcal | reference | US |
 | Limits | Sodium | 2,300 mg | stay under | both |
 | Limits | Saturated fat | 20 g | stay under | both |
 | Limits | Sugars (total) | 100 g | stay under | Canada |

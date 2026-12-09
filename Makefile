@@ -30,15 +30,14 @@ SETTLE ?= 8
 shots: build
 	mkdir -p shots
 	rm -f shots/*.png
-	xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}' > shots/.device
-	xcrun simctl bootstatus "$$(cat shots/.device)" -b
-	xcrun simctl install "$$(cat shots/.device)" build/Debug-iphonesimulator/Oat.app
-	xcrun simctl ui "$$(cat shots/.device)" appearance light
-	xcrun simctl launch "$$(cat shots/.device)" app.oat.Oat
+	xcrun simctl bootstatus $(DEVICE) -b
+	xcrun simctl install $(DEVICE) build/Debug-iphonesimulator/Oat.app
+	xcrun simctl ui $(DEVICE) appearance light
+	xcrun simctl launch $(DEVICE) app.oat.Oat
 	sleep $(SETTLE)
-	xcrun simctl io "$$(cat shots/.device)" screenshot shots/day-light.png
-	xcrun simctl ui "$$(cat shots/.device)" appearance dark
+	xcrun simctl io $(DEVICE) screenshot shots/day-light.png
+	xcrun simctl ui $(DEVICE) appearance dark
 	sleep $(SETTLE)
-	xcrun simctl io "$$(cat shots/.device)" screenshot shots/day-dark.png
-	xcrun simctl spawn "$$(cat shots/.device)" launchctl list | grep -q 'UIKitApplication:app.oat.Oat'
-	xcrun simctl shutdown "$$(cat shots/.device)"
+	xcrun simctl io $(DEVICE) screenshot shots/day-dark.png
+	xcrun simctl spawn $(DEVICE) launchctl list | grep 'UIKitApplication:app.oat.Oat' > /dev/null
+	xcrun simctl shutdown $(DEVICE)

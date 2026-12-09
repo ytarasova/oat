@@ -1,7 +1,7 @@
 /// What Oat tracks. Case order is the column order of `foods.tsv` (see `tools/build_foods.py`).
 /// Daily references are the US FDA and Health Canada daily values, looked up 2026-12-09;
 /// where the two differ the choice is recorded in the design spec.
-enum Nutrient: String, CaseIterable, Codable, Sendable {
+enum Nutrient: String, CaseIterable, Sendable {
     case protein, carbohydrate, fat, fibre, calories
     case sodium, saturatedFat, sugars
     case vitaminA, vitaminC, vitaminD, vitaminE, vitaminK, vitaminB6, vitaminB12, folate
@@ -45,7 +45,7 @@ enum Nutrient: String, CaseIterable, Codable, Sendable {
 
 /// Amounts of every nutrient, each with whether some food behind it had no value.
 /// USDA says a missing value is unknown, not zero, so a sum over one is "at least".
-struct Nutrition: Codable, Equatable, Sendable {
+struct Nutrition: Equatable, Sendable {
     private var amounts: [Double]
     private var incomplete: [Bool]
 

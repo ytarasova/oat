@@ -38,19 +38,19 @@ SUFFIX = " (Includes foods for USDA's Food Distribution Program)"
 def main(src, out):
     column = {usda: i for i, (_, usda) in enumerate(NUTRIENTS)}
     values = {}
-    with open(f"{src}/food_nutrient.csv", newline="") as f:
+    with open(f"{src}/food_nutrient.csv", newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             i = column.get(row["nutrient_id"])
             if i is not None:
                 values.setdefault(row["fdc_id"], [""] * len(NUTRIENTS))[i] = row["amount"]
-    with open(f"{src}/food.csv", newline="") as f:
+    with open(f"{src}/food.csv", newline="", encoding="utf-8") as f:
         foods = sorted(csv.DictReader(f), key=lambda r: int(r["fdc_id"]))
     # Plain joins, no quoting: the app splits on tabs, and food names carry quote marks.
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf-8") as f:
         f.write("\t".join(["id", "name"] + [name for name, _ in NUTRIENTS]) + "\n")
         for food in foods:
             name = food["description"].removesuffix(SUFFIX).replace("\t", " ")
-            f.write("\t".join([food["fdc_id"], name] + values[food["fdc_id"]]) + "\n")
+            f.write("\t".join([food["fdc_id"], name] + values.get(food["fdc_id"], [""] * len(NUTRIENTS))) + "\n")
     print(f"{len(foods)} foods")
 
 

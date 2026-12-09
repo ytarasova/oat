@@ -21,9 +21,10 @@ import Testing
 @Test func amountsAreTheDatabaseRowsTimesGrams() {
     let food = FoodData.bundled.foods.first { $0.name == "Bananas, raw" }!
     let eaten = food.nutrition(grams: 50)
-    for (n, per100g) in zip(Nutrient.allCases, food.per100g) {
-        #expect(eaten.amount(n) == (per100g ?? 0) * 50 / 100)
-    }
+    // USDA SR Legacy: raw banana is 89 kcal and 358 mg potassium per 100 g.
+    #expect(eaten.amount(.calories) == 44.5)
+    #expect(eaten.amount(.potassium) == 179)
+    #expect(eaten.share(.potassium) == 179.0 / 3400.0)
 }
 
 @Test func missingValueMakesTheSumAtLeast() {
@@ -43,6 +44,8 @@ import Testing
     values[Nutrient.allCases.firstIndex(of: .protein)!] = 60
     let day = Nutrition(per100g: values, grams: 100)
     #expect(day.isOver(.sodium))
+    values[Nutrient.allCases.firstIndex(of: .sodium)!] = 2300
+    #expect(!Nutrition(per100g: values, grams: 100).isOver(.sodium))  // exactly at the limit is not over
     #expect(!day.isOver(.protein))  // past a "get enough" reference is not a problem
 }
 

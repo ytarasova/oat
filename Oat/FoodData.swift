@@ -22,6 +22,7 @@ struct FoodData: Sendable {
         precondition(header == Nutrient.allCases.map(\.rawValue), "foods.tsv columns do not match Nutrient")
         foods = lines.map { line in
             let cells = line.split(separator: "\t", omittingEmptySubsequences: false)
+            precondition(cells.count == header.count + 2, "foods.tsv row has the wrong number of columns: \(cells[0])")
             return Food(id: Int(cells[0])!, name: String(cells[1]), per100g: cells.dropFirst(2).map { Double($0) })
         }
     }
