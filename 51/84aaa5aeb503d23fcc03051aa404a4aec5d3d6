@@ -1,0 +1,19 @@
+Oat/Persistence/TargetStore.swift
+  s_60ca82a5c44e86::t_0fb7da834f6721 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5184aaa5aeb503d23fcc03051aa404a4aec5d3d6",
+  "prompts": {},
+  "sessions": {
+    "s_60ca82a5c44e86": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_60ca82a5c44e86",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
