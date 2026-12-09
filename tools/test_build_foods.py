@@ -29,8 +29,11 @@ def run():
         f.write(NUTRIENTS)
     result = subprocess.run([sys.executable, os.path.join(HERE, "build_foods.py"), csvs, data], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    read = lambda name: open(os.path.join(data, name), encoding="utf-8").read()
-    return read("foods.tsv"), read("portions.tsv")
+    texts = []
+    for name in ("foods.tsv", "portions.tsv"):
+        with open(os.path.join(data, name), encoding="utf-8") as f:
+            texts.append(f.read())
+    return texts
 
 
 class BuildFoods(unittest.TestCase):

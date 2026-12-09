@@ -70,6 +70,11 @@ class BuildDb(unittest.TestCase):
     def test_search_finds_plural_for_singular(self):
         self.assertEqual(query({}, "select rowid from food_search where food_search match 'eggs'"), [(1,)])
 
+    def test_rebuild_replaces_the_file(self):
+        _, out = build({})
+        again = subprocess.run([sys.executable, os.path.join(HERE, "build_db.py"), os.path.dirname(out), out], capture_output=True, text=True)
+        self.assertEqual(again.returncode, 0, again.stderr)
+
     def test_portion_for_unknown_food_fails(self):
         result, _ = build({"portions.tsv": PORTIONS + "99\t1 cup\t200\n"})
         self.assertNotEqual(result.returncode, 0)
