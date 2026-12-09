@@ -14,7 +14,7 @@ Voice, photos, suggestions and Apple Health are not built yet.
    with milk", and send it.
 3. Oat shows what it read under "Is this right?". Tap a food to pick a
    different one, change the grams, or remove a food. Nothing is logged yet.
-4. Tap "Log meal". The meal appears at the top of the day and every nutrient
+4. Tap "Log meal". The meal appears under the macros and every nutrient
    bar moves.
 5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 
