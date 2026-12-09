@@ -21,8 +21,8 @@ struct Tracker: Equatable, Sendable {
     let nutrient: Nutrient
     let target: Double
 
-    /// Share of the daily target, 1 meaning the whole of it.
-    func share(of nutrition: Nutrition) -> Double { nutrition.amount(nutrient.key) / target }
+    /// Share of the daily target, 1 meaning the whole of it; 0 for a target of zero, which has no share to fill.
+    func share(of nutrition: Nutrition) -> Double { target > 0 ? nutrition.amount(nutrient.key) / target : 0 }
     /// Only a limit can be passed; past a target to reach or a reference is not a problem.
     func isOver(_ nutrition: Nutrition) -> Bool { nutrient.kind == .limit && nutrition.amount(nutrient.key) > target }
 }

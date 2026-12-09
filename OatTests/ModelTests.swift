@@ -36,6 +36,11 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
     #expect(Tracker(nutrient: reach, target: 50).share(of: over) == 1.2)
 }
 
+@Test func aTargetOfZeroIsNoShareNotNaN() {
+    #expect(Tracker(nutrient: reach, target: 0).share(of: both.nutrition(grams: 100)) == 0)
+    #expect(Tracker(nutrient: reach, target: 0).share(of: Nutrition()) == 0)
+}
+
 @Test func aTrackerSaysOverNotReachedAndAtLeast() {
     let day = both.nutrition(grams: 1250) + onlyA.nutrition(grams: 0)
     #expect(NutrientRow.amountText(Tracker(nutrient: limit, target: 2300), day) == "at least 2,500 mg, 200 over")
