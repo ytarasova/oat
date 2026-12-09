@@ -1,0 +1,45 @@
+.github/workflows/ci.yml
+  s_ca1a94ffb66221::t_a20a115bb65514 26
+CLAUDE.md
+  s_ca1a94ffb66221::t_9c7a0c8e0eed2e 11
+DESIGN.md
+  s_ca1a94ffb66221::t_56803c8c51d486 104-109,132-133,158-161,187-190,198-204,209
+Makefile
+  s_ca1a94ffb66221::t_8dc70a5c0783c1 16,33-37,41,43-44
+Oat/DayView.swift
+  s_ca1a94ffb66221::t_48c7ba640cb040 1,4,6-9,11-30,33-44,46-58,60-73,76-107,109-143,147-167
+Oat/MealLog.swift
+  s_ca1a94ffb66221::t_37bd6a5c02fc79 1-45
+Oat/NutritionView.swift
+  s_ca1a94ffb66221::t_8353c6741b1c8d 1-89
+Oat/OatApp.swift
+  s_ca1a94ffb66221::t_9d87c3971a1c54 1,10
+Oat/ProposalView.swift
+  s_ca1a94ffb66221::t_fd788cbd25d31d 1-93
+Oat/Theme.swift
+  s_ca1a94ffb66221::t_68b79876a181f8 10-15,24-29
+OatTests/MealLogTests.swift
+  s_ca1a94ffb66221::t_6b11ec84b9138a 1-77
+OatUITests/DayFlowTests.swift
+  s_ca1a94ffb66221::t_16d657d11474fb 1-63
+README.md
+  s_ca1a94ffb66221::t_b3f33d4ad1ab12 6-23,44-45
+project.yml
+  s_ca1a94ffb66221::t_7a2a5198980ba2 17-26,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "487415f15c3806b60f97fd4b3714206922a45121",
+  "prompts": {},
+  "sessions": {
+    "s_ca1a94ffb66221": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ca1a94ffb66221",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
