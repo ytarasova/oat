@@ -1,0 +1,21 @@
+Makefile
+  s_425a37d194f135::t_a0efd1ecb75f50 35-36,44
+OatUITests/DayFlowTests.swift
+  s_425a37d194f135::t_1ce163c8205212 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "728f635e6ac836057e54d4d5833127de55dc0f9e",
+  "prompts": {},
+  "sessions": {
+    "s_425a37d194f135": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_425a37d194f135",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
