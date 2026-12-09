@@ -1,0 +1,198 @@
+---
+version: "alpha"
+name: "Oat"
+description: "Light, airy, frosted. A sky you log meals onto."
+colors:
+  primary: "#0F1B2D"
+  on-primary: "#FFFFFF"
+  surface: "#F4F8FC"
+  on-surface: "#0F1B2D"
+  on-surface-muted: "#4A5B70"
+  sky-top: "#5E9BD6"
+  sky-bottom: "#DCE9F5"
+  carbs: "#F2B36B"
+  fat: "#7DB6E8"
+  protein: "#A8D672"
+  fibre: "#C3A6E8"
+  dark-surface: "#1A1E2B"
+  dark-on-surface: "#FFFFFF"
+  dark-on-surface-muted: "#B4BBC9"
+  dark-primary: "#FFFFFF"
+  dark-on-primary: "#0F1B2D"
+  dark-sky-top: "#3B2F5C"
+  dark-sky-bottom: "#0B0D14"
+typography:
+  display:
+    fontFamily: "SF Pro"
+    fontSize: 56px
+    fontWeight: "300"
+    lineHeight: 60px
+    letterSpacing: -1px
+  title:
+    fontFamily: "SF Pro"
+    fontSize: 22px
+    fontWeight: "400"
+    lineHeight: 28px
+  body:
+    fontFamily: "SF Pro"
+    fontSize: 15px
+    fontWeight: "400"
+    lineHeight: 20px
+  label:
+    fontFamily: "SF Pro"
+    fontSize: 12px
+    fontWeight: "500"
+    lineHeight: 16px
+rounded:
+  card: 24px
+  control: 16px
+  full: 9999px
+spacing:
+  unit: 8px
+  screen-padding: 20px
+  card-padding: 16px
+  card-gap: 12px
+components:
+  screen:
+    backgroundColor: "{colors.sky-bottom}"
+    textColor: "{colors.on-surface}"
+    padding: "{spacing.screen-padding}"
+  screen-top:
+    backgroundColor: "{colors.sky-top}"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.card-padding}"
+  card-caption:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface-muted}"
+    typography: "{typography.label}"
+  card-title:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.title}"
+  big-number:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.display}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.body}"
+    rounded: "{rounded.full}"
+    height: 44px
+  input-bar:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    height: 48px
+  macro-bar-carbs:
+    backgroundColor: "{colors.carbs}"
+    height: 6px
+  macro-bar-fat:
+    backgroundColor: "{colors.fat}"
+    height: 6px
+  macro-bar-protein:
+    backgroundColor: "{colors.protein}"
+    height: 6px
+  macro-bar-fibre:
+    backgroundColor: "{colors.fibre}"
+    height: 6px
+  dark-screen:
+    backgroundColor: "{colors.dark-sky-bottom}"
+    textColor: "{colors.dark-on-surface}"
+  dark-screen-top:
+    backgroundColor: "{colors.dark-sky-top}"
+  dark-card:
+    backgroundColor: "{colors.dark-surface}"
+    textColor: "{colors.dark-on-surface}"
+    rounded: "{rounded.card}"
+  dark-card-caption:
+    backgroundColor: "{colors.dark-surface}"
+    textColor: "{colors.dark-on-surface-muted}"
+  dark-button-primary:
+    backgroundColor: "{colors.dark-primary}"
+    textColor: "{colors.dark-on-primary}"
+    rounded: "{rounded.full}"
+---
+
+## Overview
+
+Oat is a nutrition tracker you talk to. The screen is a soft sky: a vertical
+gradient with frosted cards floating on it. It should feel light and airy,
+with a lot of empty space, quiet small type and one large number per card.
+
+References, both supplied by the owner: the Hark screenshots (light: sky
+blue, white frosted cards, pill navigation) and a dark aurora-glass nutrition
+concept (dark: glowing gradient behind smoky glass cards).
+
+This file is written for a native SwiftUI app. `px` values are points. The
+tokens are mirrored by hand in `Oat/Theme.swift`; change both together.
+
+## Colors
+
+Light is the unprefixed set; `dark-*` is its counterpart. The app follows the
+system setting.
+
+- The screen background is a gradient from `sky-top` to `sky-bottom`.
+- `surface` is the fallback colour of a card. In the app a card is system
+  glass over the gradient, so it picks up the sky behind it.
+- `primary` is ink: near-black in light, white in dark. It is used for the
+  one filled button on a screen and for text.
+- `carbs`, `fat`, `protein`, `fibre` are the only saturated colours. They
+  mark macro bars and dots, never text or backgrounds of text.
+
+## Typography
+
+The system font, SF Pro, at light and regular weights. `display` is for the
+single large number on a card (calories left). Everything else is `body` or
+`label`. Use Dynamic Type styles in code so text scales with the user's
+setting; the sizes here are the default-size values.
+
+## Layout
+
+An 8-point grid. One column of cards with `screen-padding` at the sides and
+`card-gap` between them. The text and voice input bar is fixed at the bottom
+of the day view, within thumb reach.
+
+## Elevation & Depth
+
+Depth comes from blur and translucency, not from shadows. Two levels only:
+the sky, and glass cards on it. Controls inside a card are flat.
+
+## Shapes
+
+Cards use `rounded.card`. Inputs use `rounded.control`. Buttons, tabs and
+chips are full pills.
+
+## Motion & Micro-interaction
+
+There is one transition, 350 ms ease-out: new entries and updated numbers
+ease into place. Numbers count to their new value. Respect Reduce Motion.
+
+## Voice & Content Strategy
+
+Plain words, sentence case, no exclamation marks. Say "calories left", not
+"remaining energy budget". Never scold: over target is shown as a number,
+not as red.
+
+## Components
+
+- **Card**: glass container for one idea: today's numbers, a meal, a
+  suggestion.
+- **Big number**: `display` numeral with a `label` unit beside it.
+- **Macro bar**: 6-point pill in the macro's colour on a faint track, with
+  eaten and target in `label` below.
+- **Input bar**: text field with a microphone and a camera button.
+- **Primary button**: the single filled pill on a screen.
+
+## Do's and Don'ts
+
+- Do keep one large number per card.
+- Do let the sky show: prefer fewer cards over denser ones.
+- Don't use flat white screens with dense rows and dividers.
+- Don't add a saturated colour outside the four macro colours.
+- Don't put text on a macro colour.
