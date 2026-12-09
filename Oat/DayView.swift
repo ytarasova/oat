@@ -1,15 +1,18 @@
 import SwiftData
 import SwiftUI
 
-/// Today's screen. It holds which day "today" is, so the day is looked up again when the app comes back to the front.
+/// The day screen. It holds which day "today" is, so the day is looked up again when the app comes back to the front,
+/// and how many days back the person has stepped.
 struct DayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var today = Calendar.current.startOfDay(for: .now)
+    @State private var daysBack = 0
 
     var body: some View {
+        let day = Calendar.current.date(byAdding: .day, value: -daysBack, to: today) ?? today
         // ponytail: checked when the app becomes active, not at the stroke of midnight; an app held open across midnight rolls over on its next activation.
-        Day(day: today)
-            .id(today)
+        Day(day: day, daysBack: $daysBack)
+            .id(day)
             .onChange(of: scenePhase) { if scenePhase == .active { today = Calendar.current.startOfDay(for: .now) } }
     }
 }
@@ -28,7 +31,24 @@ private struct Day: View {
 
     private let reader = MealReader()
 
-    init(day: Date) { _meals = Query(Meal.eaten(on: day)) }
+    private let day: Date
+    /// 0 is today. Meals are logged only into today, so a past day has no input bar.
+    @Binding private var daysBack: Int
+    private var isToday: Bool { daysBack == 0 }
+
+    init(day: Date, daysBack: Binding<Int>) {
+        self.day = day
+        _daysBack = daysBack
+        _meals = Query(Meal.eaten(on: day))
+    }
+
+    private var title: String {
+        switch daysBack {
+        case 0: "Today"
+        case 1: "Yesterday"
+        default: day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        }
+    }
 
     struct Proposal: Identifiable {
         let id = UUID()
@@ -46,9 +66,16 @@ private struct Day: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
-                Text("Today").font(.title2).foregroundStyle(Theme.onSurface)
+                HStack {
+                    Text(title).font(.title2).foregroundStyle(Theme.onSurface)
+                    Spacer()
+                    dayButton("Day before", "chevron.left", id: "dayBefore") { daysBack += 1 }
+                    dayButton("Day after", "chevron.right", id: "dayAfter") { daysBack -= 1 }
+                        .disabled(isToday)
+                        .opacity(isToday ? Theme.disabledOpacity : 1)
+                }
                 if meals.isEmpty {
-                    Text("Nothing logged yet. Type what you ate below.")
+                    Text(isToday ? "Nothing logged yet. Type what you ate below." : "Nothing logged that day.")
                         .font(.subheadline).foregroundStyle(Theme.onSurface)
                 }
                 let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)
@@ -70,6 +97,14 @@ private struct Day: View {
                 draft = ""
             }
         }
+    }
+
+    private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(label, systemImage: icon, action: action)
+            .labelStyle(.iconOnly).font(.body.weight(.medium)).foregroundStyle(Theme.onSurface)
+            .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
+            .contentShape(.rect)
+            .accessibilityIdentifier(id)
     }
 
     private var bottomBar: some View {
@@ -97,6 +132,13 @@ private struct Day: View {
                     if !Task.isCancelled { self.removed = nil }
                 }
             }
+            if !isToday {
+                Button("Back to today") { daysBack = 0 }
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                    .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)
+                    .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
+                    .accessibilityIdentifier("backToToday")
+            } else {
             if let message = unavailable ?? notice {
                 Text(message).font(.caption).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,6 +168,7 @@ private struct Day: View {
             .frame(minHeight: Theme.inputBarHeight)
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
             .disabled(reading || unavailable != nil)
+            }
         }
         .padding(.horizontal, Theme.screenPadding)
         .padding(.vertical, Theme.unit)

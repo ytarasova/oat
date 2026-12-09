@@ -51,6 +51,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
         shot("3-logged")
 
+        app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "\"At least\" means")).firstMatch.waitForExistence(timeout: 5), "no explanation of at least")
+        shot("3b-at-least")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
+
         app.textFields["meal"].tap()
         app.textFields["meal"].typeText("asdf qwer")
         app.buttons["sendMeal"].tap()
@@ -59,6 +64,18 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.textFields["meal"].value as? String, "asdf qwer", "the typed text was lost")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "something was logged")
         shot("4-nothing-found")
+
+        // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.
+        XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "tomorrow can be opened")
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Nothing logged that day."].exists)
+        XCTAssertFalse(app.buttons["remove"].exists)
+        XCTAssertFalse(app.textFields["meal"].exists)
+        shot("4b-yesterday")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["remove"].exists)
 
         app.buttons["remove"].tap()
         XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 5))

@@ -17,8 +17,10 @@ Voice, photos, suggestions and Apple Health are not built yet.
 4. Tap "Log meal". The meal appears under the macros and every nutrient
    bar moves.
 5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
+6. To see an earlier day, tap the arrow beside "Today". "Back to today"
+   returns.
 
-"At least" before an amount means one of the foods has no value for that
+"At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
 nutrient in the USDA data, so the true figure may be higher. Typing a meal
 needs Apple Intelligence switched on; Oat says so when it is not.
 

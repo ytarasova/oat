@@ -1,5 +1,5 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design build test match foods shots
+.PHONY: design build test match foods shots icon
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
@@ -24,6 +24,10 @@ match:
 
 # Rebuild Oat/foods.tsv from the USDA download. The file is committed; run this only to change what it holds.
 FDC = FoodData_Central_sr_legacy_food_csv_2018-04
+# Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
+icon:
+	swift tools/make_icon.swift Oat/Assets.xcassets/AppIcon.appiconset/icon.png
+
 foods:
 	mkdir -p build
 	curl -sSfL -o build/$(FDC).zip https://fdc.nal.usda.gov/fdc-datasets/$(FDC).zip
