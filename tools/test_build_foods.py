@@ -6,7 +6,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda\tname\tunit\tgrp\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\niron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\niron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
 FILES = {
     "food.csv": "fdc_id,data_type,description\n2,sr_legacy_food,Oats\n1,sr_legacy_food,\"Egg, whole\"\n",
     "food_nutrient.csv": "id,fdc_id,nutrient_id,amount\n1,1,1003,12.5\n2,2,1089,4.2\n3,2,9999,7\n",

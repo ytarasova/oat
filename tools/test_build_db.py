@@ -7,7 +7,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda\tname\tunit\tgrp\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
 SETTINGS = "key\tvalue\nfind_limit\t12\nreader_model\tsome/model\n"
 PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
