@@ -6,6 +6,9 @@ struct ProposalView: View {
     let trackers: [Tracker]
     /// The label beside a food's amount.
     let unit: String
+    /// What went wrong, such as a save that failed; the sheet stays open with the person's corrections.
+    let message: String?
+    /// Logs the meal; the sheet closes when it is logged.
     let log: (ProposedMeal) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -30,18 +33,25 @@ struct ProposalView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
+            VStack(alignment: .leading, spacing: Theme.unit) {
+            if let message {
+                Text(message).font(.caption).foregroundStyle(Theme.onSurface)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("message")
+            }
             HStack(spacing: Theme.cardGap) {
                 Button("Cancel") { dismiss() }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .glassEffect(in: .capsule)
                     .accessibilityIdentifier("cancel")
-                Button("Log meal") { log(meal); dismiss() }
+                Button("Log meal") { log(meal) }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .background(Theme.primary, in: .capsule)
                     .foregroundStyle(Theme.onPrimary)
                     .disabled(!meal.canLog)
                     .opacity(meal.canLog ? 1 : Theme.disabledOpacity)
                     .accessibilityIdentifier("log")
+            }
             }
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Theme.onSurface)
@@ -98,7 +108,7 @@ private struct ItemCard: View {
             .accessibilityHint("Pick a different food")
             .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
-                TextField("Amount", value: $item.grams, format: .number)
+                TextField("Amount", text: $item.amountText)
                     .keyboardType(.decimalPad)
                     .frame(width: amountWidth)
                     .font(.subheadline.weight(.medium))

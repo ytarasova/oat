@@ -5,19 +5,29 @@ import Testing
 
 private struct Offline: Error {}
 
-/// A clock a test can move.
+/// A clock a test can move. Every date here comes from it, never from the real clock, so no test flips at midnight.
 private final class Clock: @unchecked Sendable {
-    var now = Date.now
+    var now = noon
+    func move(days: Int) { now = Calendar.current.date(byAdding: .day, value: days, to: now)! }
 }
 
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
 
-@MainActor private func screen(clock: Clock = Clock(), store: ModelContainer? = nil,
+@MainActor private func screen(clock: Clock = Clock(), store: ModelContainer? = nil, unavailable: String? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
     let screen = DayScreen(meals: MealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
-                           now: { clock.now }, read: read)
+                           now: { clock.now }, unavailable: { unavailable }, read: read)
     screen.draft = "both"
     return screen
+}
+
+/// A store holding `meals`, opened read-only so every save fails as on a full disk; removed when `use` returns.
+@MainActor private func readOnlyStore(holding meals: [LoggedMeal] = [], _ use: (ModelContainer) async throws -> Void) async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+    let writer = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)))
+    for meal in meals { try writer.log(meal) }
+    try await use(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url, allowsSave: false)))
 }
 
 /// Reads the typed meal and logs what was read, as a person tapping "Log meal" does.
@@ -56,31 +66,33 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(day.dayMeals.count == 1)
 }
 
-@MainActor @Test func aMealNoOneCouldEatIsNotLogged() async throws {
+@MainActor @Test func aMealWithAnAmountNoOneCouldEatOrNoAmountIsNotLogged() async throws {
     let day = try screen()
     await day.send()
     var meal = try #require(day.proposal)
-    meal.items[0].grams = 0
-    day.log(meal)
-    #expect(day.dayMeals.isEmpty)
-    #expect(day.proposal != nil, "the sheet closed on a meal it did not log")
+    for text in ["0", ""] {
+        meal.items[0].amountText = text
+        day.log(meal)
+        #expect(day.dayMeals.isEmpty, "'\(text)' logged")
+        #expect(day.proposal != nil, "the sheet closed on a meal it did not log")
+    }
 }
 
 @MainActor @Test func aMealLoggedAfterMidnightIsInTheDayShown() async throws {
     let clock = Clock()
-    clock.now = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
     let day = try screen(clock: clock)
     await day.send()
-    clock.now = .now  // midnight passed with the app in front
+    clock.move(days: 1)  // midnight passed with the sheet open
     day.log(try #require(day.proposal))
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
+    #expect(day.isToday)
     #expect(day.dayMeals.map(\.text) == ["both"])
 }
 
 @MainActor @Test func aMealLoggedWhileAPastDayIsOpenIsShownInToday() async throws {
     let day = try screen()
     await day.send()
-    day.show(daysBack: 1)  // the arrows work while the meal is read
+    day.showDayBefore()  // the arrows work while the meal is read
     day.log(try #require(day.proposal))
     #expect(day.isToday)
     #expect(day.dayMeals.map(\.text) == ["both"])
@@ -112,21 +124,51 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     let day = try screen()
     try await readAndLog(day)
     day.remove(try #require(day.dayMeals.first))
-    day.show(daysBack: 1)
+    day.showDayBefore()
     #expect(day.removed == nil)
 }
 
-@MainActor @Test func aFailedSaveSaysSoAndShowsNothingUnsaved() async throws {
-    // A store opened read-only: every save fails, as on a full disk.
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
-    _ = try ModelContainer(for: Meal.self, Target.self, configurations: ModelConfiguration(url: url))
-    let readOnly = try ModelContainer(for: Meal.self, Target.self, configurations: ModelConfiguration(url: url, allowsSave: false))
-    let day = try screen(store: readOnly)
-    try await readAndLog(day)
-    #expect(day.notice == "Oat could not save that. Your meals on screen may not be kept.")
-    #expect(day.dayMeals.isEmpty)
-    #expect(day.logged == nil)
-    #expect(day.draft == "both", "the typed meal was cleared though nothing was saved")
+@MainActor @Test func aFailedSaveSaysSoAndKeepsTheCorrectedMealOpen() async throws {
+    try await readOnlyStore { store in
+        let day = try screen(store: store)
+        await day.send()
+        var corrected = try #require(day.proposal)
+        corrected.items[0].amountText = "40"
+        day.log(corrected)
+        #expect(day.notice == "Oat could not save that. Try again.")
+        #expect(day.messages == ["Oat could not save that. Try again."])
+        #expect(day.dayMeals.isEmpty)
+        #expect(day.logged == nil)
+        #expect(day.proposal?.id == corrected.id, "the sheet closed and the corrections were lost")
+        #expect(day.draft == "both", "the typed meal was cleared though nothing was saved")
+        day.log(corrected)  // the sheet still holds the correction, so trying again sends it
+        #expect(day.notice == "Oat could not save that. Try again.")
+    }
+}
+
+@MainActor @Test func aFailedRemoveOnAPastDayIsShownThere() async throws {
+    let clock = Clock()
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: clock.now)!
+    let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, per100g: both.per100g)])
+    try await readOnlyStore(holding: [meal]) { store in
+        let day = try screen(clock: clock, store: store, unavailable: "Turn on Apple Intelligence.")
+        day.showDayBefore()
+        #expect(day.dayMeals == [meal])
+        #expect(day.messages.isEmpty, "why a meal cannot be read shows on a past day, where none is read")
+        day.remove(meal)
+        #expect(day.messages == ["Oat could not save that. Try again."], "a failed remove on a past day shows nothing")
+        #expect(day.dayMeals == [meal])
+    }
+}
+
+@MainActor @Test func anErrorIsNeverHiddenBehindTheReasonAMealCannotBeRead() async throws {
+    let day = try screen(unavailable: "Turn on Apple Intelligence.") { _ in throw Offline() }
+    #expect(day.messages == ["Turn on Apple Intelligence."])
+    await day.send()
+    #expect(day.messages == ["Oat could not read that just now. Try again.", "Turn on Apple Intelligence."])
+    let same = try screen(unavailable: "Turn on Apple Intelligence.") { _ in .unavailable("Turn on Apple Intelligence.") }
+    await same.send()
+    #expect(same.messages == ["Turn on Apple Intelligence."], "the same words twice")
 }
 
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
@@ -147,9 +189,11 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(day.proposal == nil)
 }
 
-@MainActor @Test func anEmptyFieldReadsNothing() async throws {
+@MainActor @Test func anEmptyFieldCannotBeSentAndReadsNothing() async throws {
     let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
+    #expect(day.canSend)
     day.draft = "  "
+    #expect(!day.canSend)
     await day.send()
     #expect(day.notice == nil)
 }
@@ -169,34 +213,67 @@ private actor Reads {
     }
     let first = Task { await day.send() }
     while !day.reading { await Task.yield() }
+    #expect(!day.canSend)
     await day.send()
     await first.value
     #expect(await reads.count == 1)
 }
 
-@MainActor @Test func becomingActiveAfterMidnightMovesToTheNewDay() async throws {
+@MainActor @Test func pastMidnightTodayFollowsAndAPastDayStaysItsDate() async throws {
     let clock = Clock()
-    clock.now = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
     let day = try screen(clock: clock)
     try await readAndLog(day)
-    #expect(day.dayMeals.count == 1)
-    clock.now = .now
-    day.becameActive()
+    clock.move(days: 1)
+    day.checkToday()  // on today: it follows to the new day
+    #expect(day.isToday)
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.dayMeals.isEmpty, "yesterday's meal shows under today")
+
+    day.showDayBefore()
+    let shown = day.day
+    #expect(day.title == "Yesterday")
+    clock.move(days: 1)
+    day.checkToday()  // on a past day: it stays that day, now two days back
+    #expect(day.day == shown)
+    #expect(day.title != "Yesterday")
+    #expect(day.dayMeals.map(\.text) == ["both"])
+}
+
+@MainActor @Test func checkingTodayOnTheSameDayChangesNothing() async throws {
+    let day = try screen()
+    try await readAndLog(day)
+    day.checkToday()  // the app came back to the front the same day
+    #expect(day.logged != nil, "the undo offer went away")
+}
+
+@MainActor @Test func theTitleNamesTheDayAndTheYearWhenItIsNotThisYear() throws {
+    let clock = Clock()
+    clock.now = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 2, hour: 12))!
+    let day = try screen(clock: clock)
+    #expect(day.title == "Today")
+    day.showDayBefore()
+    #expect(day.title == "Yesterday")
+    day.showDayBefore()
+    #expect(day.title.contains("31") && !day.title.contains("2026"))  // 31 December 2025 shows its year
+    #expect(day.title.contains("2025"))
 }
 
 @MainActor @Test func movingByDayShowsThatDaysMealsOnly() async throws {
-    let day = try screen()
+    let clock = Clock()
+    let day = try screen(clock: clock)
     try await readAndLog(day)
-    day.show(daysBack: 1)
+    day.showDayBefore()
     #expect(!day.isToday)
     #expect(day.dayMeals.isEmpty)
     #expect(day.logged == nil, "the undo offer followed to another day")
-    #expect(day.day == Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: .now)))
-    day.show(daysBack: -1)
-    #expect(day.daysBack == 0, "tomorrow opened")
+    #expect(day.day == Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: clock.now)))
+    day.showDayAfter()
+    day.showDayAfter()
+    #expect(day.isToday, "tomorrow opened")
     #expect(day.dayMeals.map(\.text) == ["both"])
-    day.show(Calendar.current.date(byAdding: .day, value: -3, to: .now)!)
-    #expect(day.daysBack == 3)
+    day.show(Calendar.current.date(byAdding: .day, value: -3, to: clock.now)!)
+    #expect(day.day == Calendar.current.date(byAdding: .day, value: -3, to: day.today))
+    #expect(day.title.contains("7") && !day.title.contains("2026"), "a day this year names no year: \(day.title)")
+    day.showToday()
+    #expect(day.isToday)
 }

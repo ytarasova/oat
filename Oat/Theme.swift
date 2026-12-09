@@ -28,7 +28,8 @@ enum Theme {
     static let barHeight: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.
     static let trackOpacity = 0.18
-    /// The day picker's calendar: seven columns of 44-point days plus its own margins.
+    /// The day picker's calendar at the default text sizes: seven columns of 44-point days plus its own margins.
+    /// At accessibility sizes it opens as a sheet and takes the whole width.
     static let calendarWidth: CGFloat = 320
     /// How faint a button is while it cannot be used.
     static let disabledOpacity = 0.4

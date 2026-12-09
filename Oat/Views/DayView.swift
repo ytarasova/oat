@@ -4,34 +4,19 @@ import SwiftUI
 struct DayView: View {
     @Bindable var screen: DayScreen
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
-
-    private var title: String {
-        switch screen.daysBack {
-        case 0: "Today"
-        case 1: "Yesterday"
-        default: screen.day.formatted(.dateTime.weekday(.wide).day().month(.wide))
-        }
-    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
                 HStack {
-                    Text(title).font(.title2).foregroundStyle(Theme.onSurface)
+                    Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface)
                     Spacer()
-                    dayButton("Day before", "chevron.left", id: "dayBefore") { screen.show(daysBack: screen.daysBack + 1) }
+                    dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
                     dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
-                        .popover(isPresented: $pickingDay) {
-                            DatePicker("Day", selection: pickedDay, in: ...screen.today, displayedComponents: .date)
-                                .datePickerStyle(.graphical)
-                                .labelsHidden()
-                                // A graphical calendar has no size of its own; in a popover it was squeezed to a sliver.
-                                .frame(width: Theme.calendarWidth, height: Theme.calendarWidth)
-                                .padding(Theme.unit)
-                                .presentationCompactAdaptation(.popover)
-                        }
-                    dayButton("Day after", "chevron.right", id: "dayAfter") { screen.show(daysBack: screen.daysBack - 1) }
+                        .popover(isPresented: $pickingDay) { calendar }
+                    dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
                         .disabled(screen.isToday)
                         .opacity(screen.isToday ? Theme.disabledOpacity : 1)
                 }
@@ -52,9 +37,26 @@ struct DayView: View {
         .safeAreaInset(edge: .bottom) { bottomBar }
         .background(Theme.sky)
         .sheet(item: $screen.proposal) { proposal in
-            ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit) { screen.log($0) }
+            ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
         }
-        .onChange(of: scenePhase) { if scenePhase == .active { screen.becameActive() } }
+        .onChange(of: scenePhase) { if scenePhase == .active { screen.checkToday() } }
+        // With the app in front at midnight, or after the clock or time zone changes.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in screen.checkToday() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in screen.checkToday() }
+    }
+
+    /// The day picker. A graphical calendar has no size of its own: in a popover it was squeezed to a sliver, so it gets
+    /// one at the default text sizes; at accessibility sizes it opens as a sheet, which gives it the whole width.
+    @ViewBuilder private var calendar: some View {
+        let picker = DatePicker("Day", selection: pickedDay, in: ...screen.today, displayedComponents: .date)
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .padding(Theme.unit)
+        if typeSize.isAccessibilitySize {
+            ScrollView { picker }.presentationCompactAdaptation(.sheet)
+        } else {
+            picker.frame(width: Theme.calendarWidth, height: Theme.calendarWidth).presentationCompactAdaptation(.popover)
+        }
     }
 
     /// The calendar's selection: picking a day closes the calendar and opens that day.
@@ -79,6 +81,8 @@ struct DayView: View {
         .padding(.horizontal, Theme.cardPadding)
         .glassEffect(in: .capsule)
         .task(id: showing) {
+            // The pill appears away from where the person tapped; VoiceOver would not find it otherwise.
+            AccessibilityNotification.Announcement("\(text). Undo is available.").post()
             try? await Task.sleep(for: .seconds(Theme.undoSeconds))
             if !Task.isCancelled { screen.dismissUndo() }
         }
@@ -93,27 +97,26 @@ struct DayView: View {
     }
 
     private var bottomBar: some View {
-        let unavailable = screen.unavailable
-        return VStack(alignment: .leading, spacing: Theme.unit) {
+        VStack(alignment: .leading, spacing: Theme.unit) {
             if let removed = screen.removed {
                 undoPill("Meal removed", showing: removed)
             } else if let logged = screen.logged {
                 // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
                 undoPill("Meal logged", showing: logged)
             }
-            if !screen.isToday {
-                Button("Back to today") { screen.show(daysBack: 0) }
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
-                    .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)
-                    .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-                    .accessibilityIdentifier("backToToday")
-            } else {
-            if let message = unavailable ?? screen.notice {
+            ForEach(screen.messages, id: \.self) { message in
                 Text(message).font(.caption).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
+            if !screen.isToday {
+                Button("Back to today", action: screen.showToday)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                    .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)
+                    .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
+                    .accessibilityIdentifier("backToToday")
+            } else {
             HStack(spacing: Theme.unit) {
                 TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted))
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
@@ -128,14 +131,14 @@ struct DayView: View {
                         .labelStyle(.iconOnly).font(.title2).foregroundStyle(Theme.primary)
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
                         .contentShape(.rect)
-                        .disabled(screen.draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(!screen.canSend)
                         .accessibilityIdentifier("sendMeal")  // not "send": the keyboard's return key answers to that
                 }
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-            .disabled(screen.reading || unavailable != nil)
+            .disabled(screen.reading || screen.unavailable != nil)
             }
         }
         .padding(.horizontal, Theme.screenPadding)
