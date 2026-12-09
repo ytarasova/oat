@@ -10,7 +10,7 @@ struct NutritionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            ForEach(TrackerGroup.of(trackers), id: \.name) { group in
+            ForEach(TrackerGroup.of(trackers), id: \.id) { group in
                 // A group's rows say how many sit side by side; at accessibility sizes there is no room for half a card.
                 let perRow = typeSize.isAccessibilitySize ? 1 : group.perRow
                 VStack(alignment: .leading, spacing: Theme.unit) {

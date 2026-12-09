@@ -89,7 +89,10 @@ struct LoggedItem: Codable, Equatable, Sendable {
         case values = "per100g"
     }
 
-    var nutrition: Nutrition { Nutrition(values: values, per: valuesPer!, grams: grams) }
+    /// With no weight for its values (the meal store always fills one in), every nutrient reads as unknown, never a wrong number.
+    var nutrition: Nutrition {
+        valuesPer.map { Nutrition(values: values, per: $0, grams: grams) } ?? Nutrition(values: [:], per: 1, grams: grams)
+    }
 
     /// "Oats, 80" and the unit, as a logged meal lists it.
     func line(unit: String) -> String { "\(name), \(grams.formatted()) \(unit)" }
