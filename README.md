@@ -10,12 +10,15 @@ Voice, photos, suggestions and Apple Health are not built yet.
 ## Use it
 
 1. Open Oat. The day starts empty.
-2. Type what you ate in the bar at the bottom, for example "a bowl of oats
-   with milk", and send it.
+2. Type what you ate in the bar at the bottom, plainly and food by food,
+   for example "oats and milk", and send it. Matching is poor until the
+   hosted reader lands: longer sentences such as "a bowl of oats with
+   milk" can lose a food.
 3. Oat shows what it read under "Is this right?". Tap a food to pick a
-   different one, change the grams, or remove a food. Nothing is logged yet.
+   different one (the one chosen has a tick), change the amount, or remove
+   a food. Nothing is logged yet, and a cleared amount cannot be logged.
    For now Oat takes the first food the food table finds for each word it
-   reads, so check each one: a better reader comes next.
+   reads, so check each one.
 4. Tap "Log meal". "Meal logged" shows above the bar, the meal appears
    under the nutrient cards, and every nutrient bar moves.
 5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
