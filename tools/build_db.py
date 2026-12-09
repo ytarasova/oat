@@ -8,6 +8,7 @@ setting (the limits, the food amount label and the model's name), and food_searc
 """
 import csv
 import os
+import re
 import sqlite3
 import sys
 
@@ -21,11 +22,12 @@ SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_pe
 
 
 def positive(text, kind):
-    """The number `text` holds if it is a positive `kind` (int or float), else None."""
-    try:
-        number = kind(text)
-    except (TypeError, ValueError):
+    """The number `text` holds if it is a positive `kind` (int or float) written in plain digits, else None.
+    Python alone would also take " 12", "1_000", "1e3" and "inf", which the app reads differently or not at all."""
+    pattern = r"\d+" if kind is int else r"\d+(\.\d+)?"
+    if text is None or not re.fullmatch(pattern, text):
         return None
+    number = kind(text)
     return number if number > 0 else None
 
 
