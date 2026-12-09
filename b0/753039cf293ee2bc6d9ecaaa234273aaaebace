@@ -1,0 +1,25 @@
+.claude/loopkit.json
+  s_6d148af981693a::t_bbb6bca2035c41 17
+.claude/loopkit/goal.md
+  s_6d148af981693a::t_1e67719c5ca6a8 4
+CLAUDE.md
+  s_6d148af981693a::t_e5874a8830b501 9
+CONSTITUTION.md
+  s_6d148af981693a::t_cc49f21bc3dadd 68,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0753039cf293ee2bc6d9ecaaa234273aaaebace",
+  "prompts": {},
+  "sessions": {
+    "s_6d148af981693a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6d148af981693a",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
