@@ -1,0 +1,21 @@
+Oat/Views/ProposalView.swift
+  s_7e52d1b7dcd791::t_397b3104a5bfa6 66-69,83-85,89,91
+OatUITests/DayFlowTests.swift
+  s_7e52d1b7dcd791::t_dc3be94ab56f79 28-29,31-32,34-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2407e2301386a194a65cb6b2439e26207bb1b73",
+  "prompts": {},
+  "sessions": {
+    "s_7e52d1b7dcd791": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7e52d1b7dcd791",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
