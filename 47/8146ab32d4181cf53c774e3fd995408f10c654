@@ -1,0 +1,23 @@
+.gitignore
+  s_4b8e5d700d2993::t_46ca1d7e471a26 7-10
+Oat/DayView.swift
+  s_4b8e5d700d2993::t_0c0cdc8120eefc 6,18,29
+README.md
+  s_4b8e5d700d2993::t_a26b4520f05782 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "478146ab32d4181cf53c774e3fd995408f10c654",
+  "prompts": {},
+  "sessions": {
+    "s_4b8e5d700d2993": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4b8e5d700d2993",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
