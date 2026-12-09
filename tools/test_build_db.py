@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
-SETTINGS = "key\tvalue\nfind_limit\t12\nreader_model\tsome/model\n"
+SETTINGS = "key\tvalue\nfoods_returned_per_search\t12\nreader_model\tsome/model\n"
 PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
 
 
@@ -60,13 +60,13 @@ class BuildDb(unittest.TestCase):
         self.assertIn("goal", result.stderr)
 
     def test_settings_become_a_table(self):
-        self.assertEqual(query({}, "select key, value from setting order by key"), [("find_limit", "12"), ("reader_model", "some/model")])
+        self.assertEqual(query({}, "select key, value from setting order by key"), [("foods_returned_per_search", "12"), ("reader_model", "some/model")])
         self.assertEqual(query({}, "select name, type, [notnull], pk from pragma_table_info('setting') order by cid"), [("key", "TEXT", 0, 1), ("value", "TEXT", 1, 0)])
 
     def test_duplicate_setting_fails(self):
-        result, _ = build({"settings.tsv": SETTINGS + "find_limit\t99\n"})
+        result, _ = build({"settings.tsv": SETTINGS + "foods_returned_per_search\t99\n"})
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("find_limit", result.stderr)
+        self.assertIn("foods_returned_per_search", result.stderr)
 
     def test_portion_is_in_the_table(self):
         self.assertEqual(query({}, "select food, name, grams from portion"), [(1, "1 egg", 50.0)])
