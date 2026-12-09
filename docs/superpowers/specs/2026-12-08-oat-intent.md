@@ -14,8 +14,11 @@ how existing trackers fall short was given (see Open questions).
 
 On an iPhone, a person can:
 
-- Type or say a meal in plain words and get an entry with calories, protein,
-  carbohydrate, fat and fibre, which they can correct.
+- Type or say a meal in plain words and get an entry with its nutrition:
+  protein, carbohydrate, fat, fibre, vitamins and minerals, and calories,
+  which they can correct.
+- See the day as overall nutrition, how well each nutrient is covered.
+  Calories are one number among them, not the headline.
 - Take or pick a photo of a meal and get the same kind of entry, which they
   can correct.
 - Set daily targets for calories and protein by hand and see progress
@@ -64,6 +67,8 @@ In the owner's words, 2026-12-08.
 - A10: a `DESIGN.md` at the repo root in Google's format ("12 - yes"), glass
   and translucent ("13 - yes"), light and dark ("15 - both").
 - A11: the name: "I like oat".
+- A12 (2026-12-09): "calories tracking is not the most important part - it
+  is overall nutrition: proteins, vitamins, carbs, etc".
 
 ## Out of scope and assumptions
 
@@ -72,13 +77,13 @@ inspiration"): streak counter, nutrition score, "calories to burn", macro
 presets.
 
 Out of scope for version 1, by recommendations the owner accepted ("the rest
-is okay"): accounts, a backend, a paywall, micronutrients, a weight-loss
-planner, and sending photos or text to a cloud model.
+is okay"): accounts, a backend, a paywall, a weight-loss planner, and
+sending photos or text to a cloud model. Micronutrients were on this list
+until A12 put vitamins and minerals in scope.
 
 Assumptions the owner accepted the same way: the app is personal first;
-each entry carries calories, protein, carbohydrate, fat and fibre; targets
-are set by hand; suggestions show in the app and a widget, with notifications
-off by default.
+targets are set by hand; suggestions show in the app and a widget, with
+notifications off by default.
 
 Assumptions nobody confirmed are under Open questions.
 
@@ -131,7 +136,7 @@ Not granted: anything in the owner's Apple developer account.
 
 | Item | Verification | Who |
 | --- | --- | --- |
-| Text entry | Typing "a bowl of oats with milk" yields an entry with all five numbers; screenshot kept | Claude, in the simulator |
+| Text entry | Typing "a bowl of oats with milk" yields an entry with macros, vitamins, minerals and calories; screenshot kept | Claude, in the simulator |
 | Voice entry | Saying the same sentence yields the same entry; screen recording kept | Owner, on their phone |
 | Photo entry | A photo of a plated meal yields an editable entry; screenshot kept | Owner, on their phone |
 | Correction | Changing an amount recomputes the numbers; unit test | Claude |
@@ -154,6 +159,8 @@ step from its `models.md` when the first goal is written.
 
 ## Open questions
 
+- Which vitamins and minerals does Oat track, and against which daily
+  reference is "covered" measured? Owner.
 - Is there a "delete everything" action? Owner.
 - What does the person see when Apple Health refuses a write or a read?
   Owner.
