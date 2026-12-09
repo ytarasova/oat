@@ -1,0 +1,29 @@
+Oat/OatApp.swift
+  s_f4efa139c4cb53::t_fc236c44de44ba 29
+Oat/Persistence/FoodStore.swift
+  s_f4efa139c4cb53::t_e44429c5c25232 12-17,30-32,50-57
+Oat/Services/MealReader.swift
+  s_f4efa139c4cb53::t_bddc0f096755b6 45,47
+OatTests/FoodStoreTests.swift
+  s_f4efa139c4cb53::t_13cdd45e867155 26-30
+OatTests/MealReaderTests.swift
+  s_f4efa139c4cb53::t_b43c3ade55f580 8-9
+tools/match-check/main.swift
+  s_f4efa139c4cb53::t_44c2e3e462b21c 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "04637418d595bfa838d4d804c18ccd92e373aeac",
+  "prompts": {},
+  "sessions": {
+    "s_f4efa139c4cb53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f4efa139c4cb53",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
