@@ -49,6 +49,10 @@ class BuildDb(unittest.TestCase):
     def test_empty_cell_makes_no_row(self):
         self.assertEqual(query({}, "select food, nutrient from food_nutrient order by food"), [(1, "protein"), (2, "sodium")])
 
+    def test_short_row_means_unknown(self):
+        foods = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\n"
+        self.assertEqual(query({"foods.tsv": foods}, "select nutrient from food_nutrient"), [("protein",)])
+
     def test_bad_kind_fails(self):
         result, _ = build({"nutrients.tsv": NUTRIENTS.replace("reach", "goal")})
         self.assertNotEqual(result.returncode, 0)

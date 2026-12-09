@@ -49,7 +49,7 @@ def main(src, out):
         ids.add(int(food["id"]))
         db.execute("insert into food values (?, ?)", (int(food["id"]), food["name"]))
         db.executemany("insert into food_nutrient values (?, ?, ?)",
-                       [(int(food["id"]), key, float(food[key])) for key in keys if food[key] != ""])
+                       [(int(food["id"]), key, float(food[key])) for key in keys if food[key]])
     for line, p in enumerate(rows(f"{src}/portions.tsv"), 2):
         if int(p["food"]) not in ids:
             sys.exit(f"portions.tsv line {line}: food {p['food']} is not in foods.tsv")
