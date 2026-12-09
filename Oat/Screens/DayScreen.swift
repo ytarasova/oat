@@ -8,9 +8,11 @@ import Observation
     let foodUnit: String
     private let meals: MealStore
     private let read: @Sendable (String) async throws -> Reading
+    /// The clock; a test sets it to cross midnight.
+    private let now: () -> Date
 
-    /// The start of today, looked up again when the app comes back to the front.
-    private(set) var today = Calendar.current.startOfDay(for: .now)
+    /// The start of today, looked up again when the app comes back to the front and when a meal is logged.
+    private(set) var today: Date
     /// 0 is today. Meals are logged only into today.
     private(set) var daysBack = 0
     private(set) var dayMeals: [LoggedMeal] = []
@@ -24,11 +26,14 @@ import Observation
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
 
-    init(meals: MealStore, trackers: [Tracker], foodUnit: String, read: @escaping @Sendable (String) async throws -> Reading) {
+    init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
+         read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
+        self.now = now
         self.read = read
+        today = Calendar.current.startOfDay(for: now())
         load()
     }
 
@@ -53,7 +58,7 @@ import Observation
 
     // ponytail: checked when the app becomes active, not at the stroke of midnight; an app held open across midnight rolls over on its next activation.
     func becameActive() {
-        today = Calendar.current.startOfDay(for: .now)
+        today = Calendar.current.startOfDay(for: now())
         load()
     }
 
@@ -75,9 +80,15 @@ import Observation
         }
     }
 
+    /// Logs the open proposal, as the person corrected it. A second tap finds no proposal open and logs nothing.
     func log(_ meal: ProposedMeal) {
-        let entry = LoggedMeal(eatenAt: .now, text: meal.text, items: meal.items.map(LoggedItem.init))
+        guard proposal?.id == meal.id, meal.canLog else { return }
         proposal = nil
+        let entry = LoggedMeal(eatenAt: now(), text: meal.text, items: meal.items.map(LoggedItem.init))
+        // The meal is eaten now: after midnight, or with a past day opened while it was read, the screen moves to
+        // today so the meal is in sight under its "Meal logged".
+        today = Calendar.current.startOfDay(for: entry.eatenAt)
+        show(daysBack: 0)
         guard change({ try meals.log(entry) }) else { return }
         draft = ""
         removed = nil
