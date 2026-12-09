@@ -13,10 +13,16 @@ private final class Clock: @unchecked Sendable {
 
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
 
-@MainActor private func screen(clock: Clock = Clock(), store: ModelContainer? = nil, unavailable: String? = nil,
+/// A calendar whose time zone a test can change, as travelling does.
+private final class Zone: @unchecked Sendable {
+    var calendar = Calendar.current
+    func move(to identifier: String) { calendar.timeZone = TimeZone(identifier: identifier)! }
+}
+
+@MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, unavailable: String? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
     let screen = DayScreen(meals: MealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
-                           now: { clock.now }, unavailable: { unavailable }, read: read)
+                           now: { clock.now }, calendar: { zone.calendar }, unavailable: { unavailable }, read: read)
     screen.draft = "both"
     return screen
 }
@@ -237,6 +243,39 @@ private actor Reads {
     #expect(day.day == shown)
     #expect(day.title != "Yesterday")
     #expect(day.dayMeals.map(\.text) == ["both"])
+}
+
+@MainActor @Test func aPastDayStaysItsDateWhenTheTimeZoneChanges() throws {
+    for (from, to) in [("America/New_York", "Asia/Tokyo"), ("Asia/Tokyo", "America/New_York")] {
+        let zone = Zone()
+        zone.move(to: from)
+        let clock = Clock()
+        clock.now = zone.calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
+        let day = try screen(clock: clock, zone: zone)
+        day.showDayBefore()
+        let shown = zone.calendar.dateComponents([.year, .month, .day], from: day.day)
+        zone.move(to: to)
+        day.checkToday()
+        #expect(zone.calendar.dateComponents([.year, .month, .day], from: day.day) == shown, "\(from) to \(to): the day shown moved to another date")
+        #expect(day.day == zone.calendar.startOfDay(for: day.day), "\(from) to \(to): the day does not start at midnight where the person is")
+    }
+}
+
+/// Moving to today clears the screen's undo offers, so a save that fails must not move; that it stays is what keeps
+/// a "Meal removed" offer (a store that cannot save cannot first remove a meal, so the offer itself is not set up here).
+@MainActor @Test func aFailedSaveOnAPastDayStaysThere() async throws {
+    let clock = Clock()
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: clock.now)!
+    try await readOnlyStore { store in
+        let day = try screen(clock: clock, store: store)
+        await day.send()
+        day.showDayBefore()
+        let shown = day.day
+        day.log(try #require(day.proposal))
+        #expect(day.notice == "Oat could not save that. Try again.")
+        #expect(day.day == shown, "the screen moved to today though nothing was logged")
+        #expect(Calendar.current.isDate(day.day, inSameDayAs: yesterday))
+    }
 }
 
 @MainActor @Test func checkingTodayOnTheSameDayChangesNothing() async throws {

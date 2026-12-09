@@ -7,6 +7,14 @@ import Testing
     try ModelContainer(for: Meal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
 }
 
+extension MealStore {
+    /// The meals of the calendar day that holds `moment`, as the day screen asks for them.
+    func meals(on moment: Date) throws -> [LoggedMeal] {
+        let start = Calendar.current.startOfDay(for: moment)
+        return try meals(from: start, to: Calendar.current.date(byAdding: .day, value: 1, to: start)!)
+    }
+}
+
 /// A fixed noon, so no test here depends on when it runs.
 let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
 private let start = Calendar.current.startOfDay(for: noon)

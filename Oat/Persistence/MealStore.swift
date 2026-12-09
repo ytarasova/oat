@@ -24,10 +24,8 @@ import SwiftData
 
     init(_ container: ModelContainer) { self.container = container }
 
-    /// The meals eaten on the day that holds `moment`, newest first.
-    func meals(on moment: Date) throws -> [LoggedMeal] {
-        let start = Calendar.current.startOfDay(for: moment)
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
+    /// The meals eaten from `start` up to, not at, `end`, newest first. Where a day starts is the screen's to say.
+    func meals(from start: Date, to end: Date) throws -> [LoggedMeal] {
         let descriptor = FetchDescriptor<Meal>(predicate: #Predicate { $0.eatenAt >= start && $0.eatenAt < end }, sortBy: [SortDescriptor(\.eatenAt, order: .reverse)])
         return try context.fetch(descriptor).map { LoggedMeal(eatenAt: $0.eatenAt, text: $0.text, items: $0.items) }
     }

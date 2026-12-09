@@ -12,11 +12,15 @@ import Observation
     private let now: () -> Date
     /// Why a meal cannot be read here, if it cannot; a test sets it.
     private let unavailableReason: () -> String?
+    /// The person's calendar and time zone, asked each time: either can change while the app is open.
+    private let calendarNow: () -> Calendar
+    private var calendar: Calendar { calendarNow() }
 
-    /// The start of today, looked up again when the app comes to the front, when the date changes and when a meal is logged.
-    private(set) var today: Date
-    /// The start of the day shown. A date, not a count of days back, so it stays the same day when midnight passes.
-    private(set) var day: Date
+    /// Today's date, looked up again when the app comes to the front, when the date changes and when a meal is logged.
+    private var todayDate: DateComponents
+    /// The date shown: a calendar date, not a count of days back or an instant, so it stays the same day when
+    /// midnight passes or the time zone changes.
+    private var shownDate: DateComponents
     private(set) var dayMeals: [LoggedMeal] = []
     var draft = "" { didSet { notice = nil } }
     private(set) var reading = false
@@ -29,21 +33,26 @@ import Observation
     private(set) var logged: LoggedMeal?
 
     init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         unavailable: @escaping () -> String? = { MealReader.unavailableReason },
+         calendar: @escaping () -> Calendar = { .current }, unavailable: @escaping () -> String? = { MealReader.unavailableReason },
          read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
         self.now = now
+        calendarNow = calendar
         unavailableReason = unavailable
         self.read = read
-        let today = Calendar.current.startOfDay(for: now())
-        self.today = today
-        day = today
+        let today = calendar().dateComponents([.year, .month, .day], from: now())
+        todayDate = today
+        shownDate = today
         load()
     }
 
-    var isToday: Bool { day == today }
+    /// The start of today, in the person's time zone now.
+    var today: Date { calendar.date(from: todayDate)! }
+    /// The start of the day shown, in the person's time zone now.
+    var day: Date { calendar.date(from: shownDate)! }
+    var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     /// Asked each time the screen is drawn: the model can become ready while the screen is open.
     var unavailable: String? { unavailableReason() }
@@ -56,30 +65,31 @@ import Observation
 
     /// "Today", "Yesterday", or the weekday and date, with the year when it is not this year.
     var title: String {
-        switch Calendar.current.dateComponents([.day], from: day, to: today).day {
+        let calendar = calendar
+        switch calendar.dateComponents([.day], from: day, to: today).day {
         case 0: return "Today"
         case 1: return "Yesterday"
         default:
-            let date = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
-            return Calendar.current.isDate(day, equalTo: today, toGranularity: .year) ? day.formatted(date) : day.formatted(date.year())
+            let date = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide)
+            return shownDate.year == todayDate.year ? day.formatted(date) : day.formatted(date.year())
         }
     }
 
-    func showDayBefore() { show(Calendar.current.date(byAdding: .day, value: -1, to: day)!) }
-    func showDayAfter() { show(Calendar.current.date(byAdding: .day, value: 1, to: day)!) }
+    func showDayBefore() { show(calendar.date(byAdding: .day, value: -1, to: day)!) }
+    func showDayAfter() { show(calendar.date(byAdding: .day, value: 1, to: day)!) }
     func showToday() { show(today) }
 
     /// Opens the day that holds `moment`. The future cannot be opened.
     func show(_ moment: Date) {
-        go(to: min(Calendar.current.startOfDay(for: moment), today))
+        go(to: dateOf(min(moment, today)))
         load()
     }
 
-    /// Looks today up again. A person on today follows it to the new day; a past day stays the day it was.
+    /// Looks today up again. A person on today follows it to the new day; a past day stays the date it was.
     func checkToday() {
         let wasToday = isToday
-        today = Calendar.current.startOfDay(for: now())
-        if wasToday && day != today { go(to: today) }
+        todayDate = dateOf(now())
+        if wasToday && shownDate != todayDate { go(to: todayDate) }
         load()
     }
 
@@ -102,17 +112,16 @@ import Observation
     }
 
     /// Logs the open proposal, as the person corrected it. A second tap finds no proposal open and logs nothing;
-    /// a failed save keeps the proposal open with the person's corrections.
+    /// a failed save keeps the proposal open with the person's corrections, and the screen where it was.
     func log(_ meal: ProposedMeal) {
         guard proposal?.id == meal.id, let entry = meal.logged(at: now()) else { return }
-        // The meal is eaten now: after midnight, or with a past day opened while it was read, the screen moves to
-        // today so the meal is in sight under its "Meal logged".
-        today = Calendar.current.startOfDay(for: entry.eatenAt)
-        go(to: today)
         change({ try meals.log(entry) }) {
+            // The meal is eaten now: after midnight, or with a past day opened while it was read, the screen moves
+            // to today so the meal is in sight under its "Meal logged".
+            todayDate = dateOf(entry.eatenAt)
+            go(to: todayDate)
             proposal = nil
             draft = ""
-            removed = nil
             logged = entry
         }
     }
@@ -151,14 +160,18 @@ import Observation
         load()
     }
 
-    private func go(to day: Date) {
-        self.day = day
+    private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }
+
+    private func go(to date: DateComponents) {
+        shownDate = date
         notice = nil
         removed = nil
         logged = nil
     }
 
     private func load() {
-        do { dayMeals = try meals.meals(on: day) } catch { notice = "Oat could not read your meals for this day." }
+        let day = day
+        do { dayMeals = try meals.meals(from: day, to: calendar.date(byAdding: .day, value: 1, to: day)!) }
+        catch { notice = "Oat could not read your meals for this day." }
     }
 }
