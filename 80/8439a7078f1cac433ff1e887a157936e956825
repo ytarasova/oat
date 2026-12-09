@@ -1,0 +1,37 @@
+DESIGN.md
+  s_485bd7518357f3::t_55c9edc2eaa5ae 197-203
+Makefile
+  s_485bd7518357f3::t_549e454bad9527 2,27-30
+Oat/Assets.xcassets/AppIcon.appiconset/Contents.json
+  s_485bd7518357f3::t_980156038cf895 1-6
+Oat/Assets.xcassets/Contents.json
+  s_485bd7518357f3::t_6227d8fdcec58e 1-3
+Oat/DayView.swift
+  s_485bd7518357f3::t_49b721697df654 4-5,9,12,14-15,34-51,69-76,78,102-109,135-141,171
+Oat/NutritionView.swift
+  s_485bd7518357f3::t_114653d0763f73 18-23,38-60
+OatUITests/DayFlowTests.swift
+  s_485bd7518357f3::t_62f16cc7522b73 54-58,68-79
+README.md
+  s_485bd7518357f3::t_6175b6ea4ebfd9 20-21,23
+project.yml
+  s_485bd7518357f3::t_3acb4ba6d43332 45
+tools/make_icon.swift
+  s_485bd7518357f3::t_8f53f8b73e160d 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "808439a7078f1cac433ff1e887a157936e956825",
+  "prompts": {},
+  "sessions": {
+    "s_485bd7518357f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_485bd7518357f3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
