@@ -9,10 +9,13 @@ enum Theme {
     static let onSurfaceMuted = adaptive(light: 0x4A5B70, dark: 0xB4BBC9)
     static let primary = adaptive(light: 0x0F1B2D, dark: 0xFFFFFF)
     static let onPrimary = adaptive(light: 0xFFFFFF, dark: 0x0F1B2D)
-    static let carbs = adaptive(light: 0xF2B36B, dark: 0xF2B36B)
-    static let fat = adaptive(light: 0x7DB6E8, dark: 0x7DB6E8)
-    static let protein = adaptive(light: 0xA8D672, dark: 0xA8D672)
-    static let fibre = adaptive(light: 0xC3A6E8, dark: 0xC3A6E8)
+    /// The bar colours, by the DESIGN.md name the `colour` column of `data/nutrients.tsv` gives.
+    private static let bars: [String: Color] = [
+        "amber": adaptive(light: 0xF2B36B, dark: 0xF2B36B),
+        "blue": adaptive(light: 0x7DB6E8, dark: 0x7DB6E8),
+        "green": adaptive(light: 0xA8D672, dark: 0xA8D672),
+        "lilac": adaptive(light: 0xC3A6E8, dark: 0xC3A6E8),
+    ]
 
     static let unit: CGFloat = 8
     static let cardRadius: CGFloat = 24
@@ -25,7 +28,8 @@ enum Theme {
     static let barHeight: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.
     static let trackOpacity = 0.18
-    /// The day picker's calendar: seven columns of 44-point days plus its own margins.
+    /// The day picker's calendar at the default text sizes: seven columns of 44-point days plus its own margins.
+    /// At accessibility sizes it opens as a sheet and takes the whole width.
     static let calendarWidth: CGFloat = 320
     /// How faint a button is while it cannot be used.
     static let disabledOpacity = 0.4
@@ -33,6 +37,9 @@ enum Theme {
     static let undoSeconds = 5.0
 
     static let sky = LinearGradient(colors: [skyTop, skyBottom], startPoint: .top, endPoint: .bottom)
+
+    /// A named bar colour; an empty or unknown name is the plain bar in muted ink.
+    static func bar(_ name: String) -> Color { bars[name] ?? onSurfaceMuted }
 
     private static func adaptive(light: UInt32, dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })

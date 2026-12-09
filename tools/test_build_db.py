@@ -7,9 +7,10 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tper_row\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
-SETTINGS = "key\tvalue\nfoods_returned_per_search\t12\nreader_model\tsome/model\n"
+SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
+            "grams_the_nutrient_values_are_for\t100\nlearned_items_sent_to_the_model\t50\nreader_model\tsome/model\n")
 PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
 
 
@@ -41,7 +42,7 @@ class BuildDb(unittest.TestCase):
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
 
     def test_added_nutrient_appears_in_file_order(self):
-        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
+        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
         foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
@@ -59,9 +60,81 @@ class BuildDb(unittest.TestCase):
         self.assertIn("protein", result.stderr)
         self.assertIn("goal", result.stderr)
 
+    def test_per_row_reaches_the_table(self):
+        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
+        foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
+        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key, per_row from nutrient order by position"), [("protein", 1), ("sodium", 1), ("iron", 2)])
+
+    def test_a_group_with_two_per_row_values_fails(self):
+        result, _ = build({"nutrients.tsv": NUTRIENTS + "zinc\t1095\tZinc\tmg\tMacros\treach\t11\t\t2\n"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("zinc", result.stderr)
+        self.assertIn("Macros", result.stderr)
+
     def test_settings_become_a_table(self):
-        self.assertEqual(query({}, "select key, value from setting order by key"), [("foods_returned_per_search", "12"), ("reader_model", "some/model")])
+        self.assertEqual(query({}, "select key, value from setting order by key"),
+                         [("food_amount_unit", "g"), ("foods_returned_per_search", "12"), ("grams_the_nutrient_values_are_for", "100"),
+                          ("learned_items_sent_to_the_model", "50"),
+                          ("most_grams_of_one_food_in_a_meal", "5000"), ("reader_model", "some/model")])
         self.assertEqual(query({}, "select name, type, [notnull], pk from pragma_table_info('setting') order by cid"), [("key", "TEXT", 0, 1), ("value", "TEXT", 1, 0)])
+
+    def test_a_missing_setting_fails(self):
+        for key in ("most_grams_of_one_food_in_a_meal", "foods_returned_per_search", "food_amount_unit",
+                    "grams_the_nutrient_values_are_for", "learned_items_sent_to_the_model", "reader_model"):
+            with self.subTest(key=key):
+                settings = "".join(line + "\n" for line in SETTINGS.splitlines() if not line.startswith(key + "\t"))
+                result, _ = build({"settings.tsv": settings})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("settings.tsv", result.stderr)
+                self.assertIn(key, result.stderr)
+                # Says truly who reads it: the app now, or the reader that comes next.
+                self.assertIn("hosted reader" if key in ("learned_items_sent_to_the_model", "reader_model") else "the app reads it", result.stderr)
+
+    def test_a_limit_that_is_not_a_positive_number_fails(self):
+        for key, value in (("most_grams_of_one_food_in_a_meal", "0"), ("most_grams_of_one_food_in_a_meal", "-5"),
+                           ("most_grams_of_one_food_in_a_meal", "lots"), ("foods_returned_per_search", "0"),
+                           ("foods_returned_per_search", "2.5"), ("foods_returned_per_search", "many"),
+                           ("learned_items_sent_to_the_model", "0"), ("learned_items_sent_to_the_model", "1.5"),
+                           ("grams_the_nutrient_values_are_for", "0"), ("grams_the_nutrient_values_are_for", "hundred")):
+            with self.subTest(key=key, value=value):
+                settings = "".join(f"{key}\t{value}\n" if line.startswith(key + "\t") else line + "\n" for line in SETTINGS.splitlines())
+                result, _ = build({"settings.tsv": settings})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("settings.tsv", result.stderr)
+                self.assertIn(key, result.stderr)
+
+    def test_a_per_row_below_one_fails(self):
+        result, _ = build({"nutrients.tsv": NUTRIENTS.replace("green\t1", "green\t0")})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("nutrients.tsv", result.stderr)
+        self.assertIn("protein", result.stderr)
+
+    def test_a_target_not_above_zero_fails(self):
+        for target in ("0", "-1"):
+            with self.subTest(target=target):
+                result, _ = build({"nutrients.tsv": NUTRIENTS.replace("reach\t50", f"reach\t{target}")})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("nutrients.tsv", result.stderr)
+                self.assertIn("protein", result.stderr)
+
+    def test_a_number_python_reads_but_swift_does_not_fails(self):
+        # Python's int and float take spaces, underscores and "inf"; the app's readers do not, and "inf" would lift the limit.
+        for odd in (" 12", "1_000", "inf", "1e3", "+5", "nan", "١٢"):  # the last is 12 in Arabic-Indic digits
+            with self.subTest(setting=odd):
+                settings = "".join(f"most_grams_of_one_food_in_a_meal\t{odd}\n" if line.startswith("most_grams") else line + "\n" for line in SETTINGS.splitlines())
+                result, _ = build({"settings.tsv": settings})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("most_grams_of_one_food_in_a_meal", result.stderr)
+            with self.subTest(target=odd):
+                result, _ = build({"nutrients.tsv": NUTRIENTS.replace("reach\t50", f"reach\t{odd}")})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("protein", result.stderr)
+            with self.subTest(per_row=odd):
+                result, _ = build({"nutrients.tsv": NUTRIENTS.replace("green\t1", f"green\t{odd}")})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("protein", result.stderr)
+        # A decimal part is allowed where a decimal is: a target and the gram limit.
+        self.assertEqual(query({"nutrients.tsv": NUTRIENTS.replace("reach\t50", "reach\t1.7")}, "select target from nutrient where key='protein'"), [(1.7,)])
 
     def test_duplicate_setting_fails(self):
         result, _ = build({"settings.tsv": SETTINGS + "foods_returned_per_search\t99\n"})

@@ -18,8 +18,11 @@ build: data
 find_device = $(shell xcrun simctl list devices available | grep -m1 '$(1)' | grep -oE '[0-9A-F-]{36}')
 DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 
+# The Swift tests of the food store and the reader read a small database built from a fixture data folder,
+# so they do not change when the food data does.
 test: data
 	python3 -m unittest discover -s tools -p 'test_*.py'
+	python3 tools/build_db.py OatTests/Fixtures/data OatTests/Fixtures/food.sqlite
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
 
@@ -27,8 +30,8 @@ test: data
 # Needs a Mac with Apple Intelligence on, so it is run by hand, not on CI.
 match: data
 	mkdir -p build
-	swiftc -O Oat/Nutrient.swift Oat/FoodData.swift Oat/MealReader.swift tools/match-check/main.swift -o build/match-check
-	./build/match-check data/foods.tsv
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/MealReader.swift tools/match-check/main.swift -o build/match-check
+	./build/match-check Oat/oat.sqlite
 
 # Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
 icon:

@@ -10,10 +10,10 @@ colors:
   on-surface-muted: "#4A5B70"
   sky-top: "#5E9BD6"
   sky-bottom: "#DCE9F5"
-  carbs: "#F2B36B"
-  fat: "#7DB6E8"
-  protein: "#A8D672"
-  fibre: "#C3A6E8"
+  amber: "#F2B36B"
+  blue: "#7DB6E8"
+  green: "#A8D672"
+  lilac: "#C3A6E8"
   dark-surface: "#1A1E2B"
   dark-on-surface: "#FFFFFF"
   dark-on-surface-muted: "#B4BBC9"
@@ -89,17 +89,17 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     height: 48px
-  macro-bar-carbs:
-    backgroundColor: "{colors.carbs}"
+  bar-amber:
+    backgroundColor: "{colors.amber}"
     height: 6px
-  macro-bar-fat:
-    backgroundColor: "{colors.fat}"
+  bar-blue:
+    backgroundColor: "{colors.blue}"
     height: 6px
-  macro-bar-protein:
-    backgroundColor: "{colors.protein}"
+  bar-green:
+    backgroundColor: "{colors.green}"
     height: 6px
-  macro-bar-fibre:
-    backgroundColor: "{colors.fibre}"
+  bar-lilac:
+    backgroundColor: "{colors.lilac}"
     height: 6px
   nutrient-bar:
     backgroundColor: "{colors.on-surface-muted}"
@@ -150,8 +150,10 @@ system setting.
   glass over the gradient, so it picks up the sky behind it.
 - `primary` is ink: near-black in light, white in dark. It is used for the
   one filled button on a screen and for text.
-- `carbs`, `fat`, `protein`, `fibre` are the only saturated colours. They
-  mark macro bars and dots, never text or backgrounds of text.
+- `amber`, `blue`, `green`, `lilac` are the bar colours and the only
+  saturated ones. A nutrient's row in `data/nutrients.tsv` names the one its
+  bar uses (today carbs, fat, protein and fibre). They mark bars and dots,
+  never text or backgrounds of text.
 
 ## Typography
 
@@ -197,20 +199,25 @@ nutrient, say "at least".
 - **Day arrows**: two chevrons beside the title step a day back or forward;
   the forward one is faint on today. A past day has no input bar, only
   "Back to today".
+- **Calendar**: the system calendar for picking a day, tinted `primary` so
+  its arrows and chosen day are ink, never system blue. A popover at the
+  default text sizes; at accessibility sizes a sheet on the sky, the
+  calendar in a card, a "Done" button of at least 44 points, and no taller
+  than the calendar.
 - **Info button**: `info.circle` in a card's header opens a short popover.
   Explanations go there, never as a paragraph on the screen.
-- **App icon**: a white bowl on the sky with three grains in the protein,
-  carbs and fibre colours. `make icon` redraws it.
-- **Day order**: the macros card, then the day's meals, then the limits,
-  vitamins and minerals. A meal just logged must be in sight without
-  scrolling.
+- **App icon**: the letter O as a ring of four arcs in the bar colours,
+  deepened, on a white disc on the sky. `make icon` redraws it.
+- **Day order**: the tracker cards, one per group in the order of
+  `data/nutrients.tsv`, then the day's meals. "Meal logged" above the input
+  bar says a meal went in while the meals are out of sight.
 - **Amount field**: digits on a faint tinted box, so they read as something
   to tap and change.
-- **Macro bar**: 6-point pill in the macro's colour on a faint track, with
-  eaten and reference in `label` beside the name.
-- **Nutrient bar**: the same pill in muted ink, for calories, the limits,
-  vitamins and minerals. Vitamins and minerals sit two to a row with the
-  amount under the bar.
+- **Coloured bar**: 6-point pill in a bar colour on a faint track, with
+  eaten and target in `label` beside the name.
+- **Nutrient bar**: the same pill in muted ink, for a nutrient with no bar
+  colour. A group whose rows say two per row (today vitamins and minerals)
+  sits two to a row with the amount under the bar.
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
   "Undo", gone after five seconds.
@@ -218,8 +225,8 @@ nutrient, say "at least".
   Oat could not do. No icon, no colour.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
-- **Large text**: at accessibility sizes, vitamins and minerals go back to
-  one per row and every amount sits under its bar.
+- **Large text**: at accessibility sizes, every group goes back to one per
+  row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
   cards scrolling beneath do not show through. A microphone and a camera
   button join it later.
@@ -230,5 +237,5 @@ nutrient, say "at least".
 - Do give every nutrient the same weight; none is the headline.
 - Do let the sky show: prefer fewer cards over denser ones.
 - Don't use flat white screens with dense rows and dividers.
-- Don't add a saturated colour outside the four macro colours.
-- Don't put text on a macro colour.
+- Don't add a saturated colour outside the four bar colours.
+- Don't put text on a bar colour.
