@@ -47,7 +47,8 @@ foods:
 
 # Walk the day screen in a simulator (OatUITests) and save a screenshot per step to shots/.
 # The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:
-# where it is missing (CI) the walk saves the empty day, checks the screen says why, and skips the rest.
+# where it is missing the walk saves the empty day, checks the screen says why, and skips the rest.
+# On CI (`CI=true`) the walk always stops at the empty day: the runner's model never answers.
 shots: data
 	xcodegen
 	mkdir -p shots
@@ -55,5 +56,5 @@ shots: data
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
-	TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test CODE_SIGNING_ALLOWED=NO
+	TEST_RUNNER_ON_CI=$(CI) TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test CODE_SIGNING_ALLOWED=NO
 	ls shots/*.png
