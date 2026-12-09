@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_49dd15676c3024::t_c83c75909b76c8 41
+Makefile
+  s_49dd15676c3024::t_4a39764c1ae98c 2,7-11,29
+tools/nodata.py
+  s_49dd15676c3024::t_58ad63a897813c 1-194
+tools/test_nodata.py
+  s_49dd15676c3024::t_c195bc600bfe00 1-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b73622fd06fbde97e977b87b8f2e39b940e79e5",
+  "prompts": {},
+  "sessions": {
+    "s_49dd15676c3024": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_49dd15676c3024",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
