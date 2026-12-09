@@ -56,6 +56,21 @@ struct Tracker: Equatable, Sendable {
         return nutrient.kind == .limit && eaten > target ? eaten - target : nil
     }
 
+    /// A reference is shown against a daily value with nothing to meet; a target to reach and a limit have one.
+    var hasTarget: Bool { nutrient.kind != .reference }
+
+    /// Whether the amount meets the target: at or above it for a target to reach, at or below it for a limit.
+    /// An "at least" amount can reach a target when its known part already does, but it is not known to be under
+    /// a limit (the unknown part may push it over), so it never meets one.
+    func isMet(by nutrition: Nutrition) -> Bool {
+        let amount = nutrition.amount(nutrient.key)
+        switch nutrient.kind {
+        case .reach: return amount >= target
+        case .limit: return !nutrition.isAtLeast(nutrient.key) && amount <= target
+        case .reference: return false
+        }
+    }
+
     /// What the day says: "12 of 50" and the unit; "at least" before it when a food had no value; past a limit,
     /// the amount, the unit and how much over. Over a limit is said in words, never in red: DESIGN.md, Voice.
     func text(for nutrition: Nutrition) -> String {
