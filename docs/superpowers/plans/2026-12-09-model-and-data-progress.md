@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 21:57 UTC):** plan 1 step 1 in flight
+**Now (2026-12-09 22:05 UTC):** plan 1 step 1 in flight
 
-Watched: 2026-12-09 21:55 UTC
+Watched: 2026-12-09 22:05 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -94,3 +94,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 21:50 UTC: plan written; baselines on `meal/days` d97c5e4: 27 unit tests passed, the walk passed, 224 lines of domain data in two Swift files, 0 of 4 periods, match 0 of 40 (unconfirmed).
 - 2026-12-09 21:55 UTC: plan branch data/app-db put back to building Swift (92b0df0, 27 tests pass); plan 1 steps 2 to 4 joined as one step by ruling; step 1 dispatched on sonnet
 - 2026-12-09 21:57 UTC: owner's read of the plan, by a fresh opus context: 7 objects, 2 asks; all applied: voice added as plan 5 (A12, UC13, G8), trackers the person can change (UC14), no data reset, limits as data, release notes per PR, PR #10 opened off main with the lessons and the proposed constitution edit
+- 2026-12-09 22:05 UTC: step 1.1 built (040bbb5: 13 Python and 27 Swift tests pass on rerun, 14449 USDA portions); review by a fresh sonnet context: no open finding; owner read by a fresh sonnet context: 5 objects (unclear data file columns and setting names, evidence wording), sent back to the implementer
