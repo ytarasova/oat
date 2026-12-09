@@ -1,0 +1,25 @@
+Oat/Persistence/MealStore.swift
+  s_8d52cddbb262f3::t_c5d6e947330961 27-28
+Oat/Screens/DayScreen.swift
+  s_8d52cddbb262f3::t_72f724f90decef 15-23,36,42,45-47,51-55,68-69,73-74,78-79,84,88,91-92,115,119-122,163-166,173-175
+OatTests/DayScreenTests.swift
+  s_8d52cddbb262f3::t_6ecce01ac08906 16-22,25,248-280
+OatTests/PersonStoreTests.swift
+  s_8d52cddbb262f3::t_0efdaee6527093 10-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1198d421fa16d02fc66b2dcc8cac78faf55f127",
+  "prompts": {},
+  "sessions": {
+    "s_8d52cddbb262f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8d52cddbb262f3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
