@@ -19,5 +19,5 @@ open Oat.xcodeproj
 Check the design file:
 
 ```sh
-npx @google/design.md lint DESIGN.md
+npx @google/design.md@0.4.0 lint DESIGN.md
 ```

@@ -3,6 +3,7 @@ import SwiftUI
 /// The day screen: sky, one card, and the input bar. Placeholder numbers until logging exists.
 struct DayView: View {
     @State private var draft = ""
+    @ScaledMetric(relativeTo: .largeTitle) private var displaySize: CGFloat = 56
 
     var body: some View {
         ZStack {
@@ -14,7 +15,7 @@ struct DayView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Theme.inkMuted)
                     Text("0")
-                        .font(.system(size: 56, weight: .light))
+                        .font(.system(size: displaySize, weight: .light))
                         .foregroundStyle(Theme.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -25,7 +26,7 @@ struct DayView: View {
 
                 TextField("What did you eat?", text: $draft)
                     .padding(.horizontal, Theme.cardPadding)
-                    .frame(height: 48)
+                    .frame(minHeight: 48)
                     .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
             }
             .padding(Theme.screenPadding)
