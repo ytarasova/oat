@@ -1,0 +1,39 @@
+.github/workflows/ci.yml
+  s_99f9c9e158942e::t_7d3c0f135d8885 25
+Makefile
+  s_99f9c9e158942e::t_d983a3c88fe5be 2,11-25
+Oat/FoodData.swift
+  s_99f9c9e158942e::t_254f10eaaa6058 1-28
+Oat/Nutrient.swift
+  s_99f9c9e158942e::t_c1ff323f0b76f5 1-79
+Oat/foods.tsv
+  s_99f9c9e158942e::t_bd56168947d64f 1-7794
+OatTests/NutritionTests.swift
+  s_99f9c9e158942e::t_68f9ebcca97f31 1-51
+README.md
+  s_99f9c9e158942e::t_8961225e5aa953 27
+docs/superpowers/plans/2026-12-09-type-a-meal.md
+  s_99f9c9e158942e::t_45702dcebb1b0b 1-71
+docs/superpowers/specs/2026-12-09-type-a-meal-design.md
+  s_99f9c9e158942e::t_03240b6687b98b 82-88
+project.yml
+  s_99f9c9e158942e::t_77836807fa7c49 7-16,21-22
+tools/build_foods.py
+  s_99f9c9e158942e::t_79ec03bdd89964 1-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1a03100d2b96c894a71460141e29156ed277aabd",
+  "prompts": {},
+  "sessions": {
+    "s_99f9c9e158942e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_99f9c9e158942e",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
