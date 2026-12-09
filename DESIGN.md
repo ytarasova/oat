@@ -130,7 +130,8 @@ blue, white frosted cards, pill navigation) and a dark aurora-glass nutrition
 concept (dark: glowing gradient behind smoky glass cards).
 
 This file is written for a native SwiftUI app. `px` values are points. The
-tokens are mirrored by hand in `Oat/Theme.swift`; change both together.
+tokens the app uses are mirrored by hand in `Oat/Theme.swift`; change both
+together. This file describes the target; `README.md` says what is built.
 
 ## Colors
 

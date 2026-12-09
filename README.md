@@ -3,6 +3,9 @@
 A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
+Status: one static screen. Logging, voice, photos and Apple Health are not
+built yet.
+
 - What it is for: [intent](docs/superpowers/specs/2026-12-08-oat-intent.md)
 - How it looks: [DESIGN.md](DESIGN.md)
 
@@ -16,7 +19,7 @@ xcodegen          # writes Oat.xcodeproj from project.yml
 open Oat.xcodeproj
 ```
 
-The checks CI runs:
+The checks CI runs, besides a gitleaks secret scan:
 
 ```sh
 make design       # lint DESIGN.md
