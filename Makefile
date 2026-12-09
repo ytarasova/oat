@@ -23,7 +23,7 @@ test:
 match:
 	mkdir -p build
 	swiftc -O Oat/Nutrient.swift Oat/FoodData.swift Oat/MealReader.swift tools/match-check/main.swift -o build/match-check
-	./build/match-check Oat/foods.tsv
+	./build/match-check data/foods.tsv
 
 # Rebuild Oat/foods.tsv from the USDA download. The file is committed; run this only to change what it holds.
 FDC = FoodData_Central_sr_legacy_food_csv_2018-04
@@ -35,7 +35,7 @@ foods:
 	mkdir -p build
 	curl -sSfL -o build/$(FDC).zip https://fdc.nal.usda.gov/fdc-datasets/$(FDC).zip
 	unzip -o -q build/$(FDC).zip -d build
-	python3 tools/build_foods.py build/$(FDC) Oat/foods.tsv
+	python3 tools/build_foods.py build/$(FDC) data/foods.tsv
 
 # Walk the day screen in a simulator (OatUITests) and save a screenshot per step to shots/.
 # The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:

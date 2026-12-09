@@ -36,7 +36,7 @@ targets:
   Oat:
     type: application
     platform: iOS
-    sources: [Oat]
+    sources: [Oat, data/foods.tsv]
     scheme:
       testTargets: [OatTests, OatUITests]
     settings:

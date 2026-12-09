@@ -20,33 +20,12 @@ struct FoodData: Sendable {
     static let unusualForms: Set<String> = [
         "dried", "dry", "powder", "dehydrated", "concentrate", "babyfood", "mix", "unprepared", "uncooked",
         "flour", "bran", "oil", "juice", "nugget", "substitute", "imitation", "vinegar", "topping", "breaded", "roll", "instant",
-        "herbal", "herb", "diet", "decaffeinated", "ready", "sweetened", "flavored", "giblet",
+        "herbal", "herb", "diet", "decaffeinated", "ready", "sweetened", "flavored",
     ]
-    /// Foods people eat cooked. "Turkey" is not raw turkey: a raw form of one ranks lower unless the phrase says raw.
-    static let eatenCooked: Set<String> = Set([
-        "beef", "pork", "lamb", "veal", "chicken", "turkey", "duck", "game", "fish", "mollusks", "crustaceans", "sausage",
-        "egg", "potatoes", "pasta", "rice", "beans", "lentils",
-    ].map { words($0)[0] })
     /// What a bare everyday word means when the person says no more: "milk" is whole cow's milk, not the
     /// shortest name in the table (which was sheep milk). Keys are `words` of the phrase joined by spaces;
     /// values are exact USDA names. The ranking in `search` still supplies the other choices.
     static let staples: [String: String] = [
-        // Brand and everyday names the table does not hold as words: nothing in it says "coke".
-        "coke": "Beverages, carbonated, cola, regular",
-        "cola": "Beverages, carbonated, cola, regular",
-        "coca cola": "Beverages, carbonated, cola, regular",
-        "pepsi": "Beverages, carbonated, cola, regular",
-        "diet coke": "Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine",
-        "coke zero": "Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine",
-        "water": "Beverages, water, tap, drinking",
-        "turkey": "Turkey, whole, breast, meat only, cooked, roasted",
-        "ham": "Ham, sliced, regular (approximately 11% fat)",
-        "cheese": "Cheese, cheddar",
-        "tuna": "Fish, tuna, light, canned in water, drained solids",
-        "peanut butter": "Peanut butter, smooth style, with salt",
-        "salt": "Salt, table",
-        "pepper": "Spices, pepper, black",
-        "ketchup": "Catsup",
         "milk": "Milk, whole, 3.25% milkfat, with added vitamin D",
         "tea": "Beverages, tea, black, brewed, prepared with tap water",
         "coffee": "Beverages, coffee, brewed, prepared with tap water",
@@ -104,9 +83,7 @@ struct FoodData: Sendable {
                 // USDA marks a regional or traditional food with its people in brackets: "Tea, herbal, brewed, Hohoysi (Hopi)".
                 let regional = entry.name.contains(#/\(([A-Z][a-z]+ ?)+\)/#) ? 1 : 0
                 let prepared = preparation.compactMap { name.firstIndex(of: $0) }
-                let asked = food + preparation
-                let raw = name.contains("raw") && !asked.contains("raw") && Self.eatenCooked.contains(name[0]) ? 1 : 0
-                let unusual = name.filter { Self.unusualForms.contains($0) && !asked.contains($0) }.count + raw
+                let unusual = name.filter { Self.unusualForms.contains($0) && !food.contains($0) && !preparation.contains($0) }.count
                 // USDA writes brand and restaurant names in capitals: "McDONALD'S, french fries".
                 let branded = entry.name.split(separator: " ").contains { $0.filter(\.isUppercase).count > 2 } ? 1 : 0
                 return (entry, [-places.count, opensWithFood, -prepared.count, unusual + branded + regional, (places + prepared).reduce(0, +), name.count, entry.id])

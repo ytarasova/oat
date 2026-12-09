@@ -10,17 +10,9 @@ let meals = CommandLine.arguments.count > 2 ? Array(CommandLine.arguments.dropFi
     "orange juice", "spinach salad with olive oil", "tuna sandwich", "a glass of red wine", "dark chocolate, two squares",
 ]
 let reader = MealReader(foods: FoodData(tsv: try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)))
-for line in meals {
-    // "tea with milk => no milk" reads the meal, then applies the change.
-    let parts = line.components(separatedBy: " => ")
-    let meal = parts[0]
-    print("\n\(line)")
-    var reading = try await reader.read(meal)
-    for change in parts.dropFirst() {
-        guard case .meal(let items) = reading else { break }
-        reading = try await reader.correct(items, said: meal, with: change)
-    }
-    switch reading {
+for meal in meals {
+    print("\n\(meal)")
+    switch try await reader.read(meal) {
     case .meal(let items):
         for item in items {
             print("  \(item.phrase): \(Int(item.grams)) g\(item.amountIsGuess ? " (guess)" : "") -> \(item.food.name)")
