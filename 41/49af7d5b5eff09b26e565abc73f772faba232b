@@ -1,0 +1,31 @@
+.github/workflows/ci.yml
+  s_1432e716eddd10::t_fa15792fb79338 13,17
+DESIGN.md
+  s_1432e716eddd10::t_95fa6c8b03f657 133-134
+Makefile
+  s_1432e716eddd10::t_69bcd89c4ea656 13,17,19,28
+Oat/DayView.swift
+  s_1432e716eddd10::t_7951d79a478d09 25
+Oat/Theme.swift
+  s_1432e716eddd10::t_0aed27d76d3ec4 3-4
+README.md
+  s_1432e716eddd10::t_8e979b56de64a8 6-8,22
+docs/superpowers/specs/2026-12-08-oat-intent.md
+  s_1432e716eddd10::t_a1790dfa9d14ec 108-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4149af7d5b5eff09b26e565abc73f772faba232b",
+  "prompts": {},
+  "sessions": {
+    "s_1432e716eddd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1432e716eddd10",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
