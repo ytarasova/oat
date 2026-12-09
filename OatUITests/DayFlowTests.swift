@@ -47,6 +47,7 @@ final class DayFlowTests: XCTestCase {
 
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10), "meal not in the day")
+        XCTAssertEqual(app.staticTexts["undoText"].label, "Meal logged", "nothing says the meal went in")
         XCTAssertEqual(app.textFields["meal"].value as? String, "What did you eat?", "field not cleared after logging")
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
         shot("3-logged")
@@ -67,6 +68,10 @@ final class DayFlowTests: XCTestCase {
 
         // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "tomorrow can be opened")
+        app.buttons["pickDay"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar")
+        shot("4a-calendar")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()  // outside the calendar: closes it
         app.buttons["dayBefore"].tap()
         XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Nothing logged that day."].exists)
@@ -79,6 +84,7 @@ final class DayFlowTests: XCTestCase {
 
         app.buttons["remove"].tap()
         XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["undoText"].label, "Meal removed")
         XCTAssertFalse(app.buttons["remove"].exists)
         shot("5-removed")
 

@@ -9,7 +9,10 @@ build:
 	xcodebuild -project Oat.xcodeproj -target Oat -sdk iphonesimulator -configuration Debug build CODE_SIGNING_ALLOWED=NO
 
 # The first available iPhone simulator; looked up only by the targets that use it.
-DEVICE = $(shell xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}')
+# Tests run on a simulator named "Oat walk" when there is one, so they do not uninstall and drive the app
+# in the simulator a person is using. Make it once: xcrun simctl create "Oat walk" "iPhone 18 Pro"
+find_device = $(shell xcrun simctl list devices available | grep -m1 '$(1)' | grep -oE '[0-9A-F-]{36}')
+DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 
 test:
 	xcodegen

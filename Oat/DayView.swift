@@ -28,6 +28,9 @@ private struct Day: View {
     @State private var notice: String?
     @State private var proposal: Proposal?
     @State private var removed: Removed?
+    /// The meal just logged, while its confirmation shows.
+    @State private var logged: Meal?
+    @State private var pickingDay = false
 
     private let reader = MealReader()
 
@@ -70,32 +73,72 @@ private struct Day: View {
                     Text(title).font(.title2).foregroundStyle(Theme.onSurface)
                     Spacer()
                     dayButton("Day before", "chevron.left", id: "dayBefore") { daysBack += 1 }
+                    dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
+                        .popover(isPresented: $pickingDay) {
+                            DatePicker("Day", selection: pickedDay, in: ...today, displayedComponents: .date)
+                                .datePickerStyle(.graphical)
+                                .labelsHidden()
+                                .padding(Theme.unit)
+                                .presentationCompactAdaptation(.popover)
+                        }
                     dayButton("Day after", "chevron.right", id: "dayAfter") { daysBack -= 1 }
                         .disabled(isToday)
                         .opacity(isToday ? Theme.disabledOpacity : 1)
                 }
+                // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
+                NutritionView(nutrition: meals.map(\.nutrition).reduce(Nutrition(), +))
+                Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
                 if meals.isEmpty {
                     Text(isToday ? "Nothing logged yet. Type what you ate below." : "Nothing logged that day.")
                         .font(.subheadline).foregroundStyle(Theme.onSurface)
                 }
-                let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)
-                NutritionView(nutrition: nutrition, groups: [.macros])
-                // The meals sit between the macros and the rest: under all four cards a meal just logged was two screens down, out of sight.
                 ForEach(meals) { meal in
                     MealCard(meal: meal) { remove(meal) }
                 }
-                NutritionView(nutrition: nutrition, groups: Nutrient.Group.allCases.filter { $0 != .macros })
             }
             .padding(Theme.screenPadding)
         }
-        .scrollDismissesKeyboard(.interactively)        .safeAreaInset(edge: .bottom) { bottomBar }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .background(Theme.sky)
         .sheet(item: $proposal) { proposal in
             ProposalView(text: proposal.text, items: proposal.items) { items in
-                context.insert(Meal(text: proposal.text, items: items.map(LoggedItem.init)))
+                let meal = Meal(text: proposal.text, items: items.map(LoggedItem.init))
+                context.insert(meal)
                 save()
                 draft = ""
+                removed = nil
+                logged = meal
             }
+        }
+    }
+
+    private var today: Date { Calendar.current.date(byAdding: .day, value: daysBack, to: day) ?? day }
+
+    /// The calendar's selection: picking a day closes the calendar and opens that day.
+    private var pickedDay: Binding<Date> {
+        Binding(get: { day }, set: { picked in
+            daysBack = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: picked), to: today).day ?? 0
+            pickingDay = false
+        })
+    }
+
+    /// The glass capsule above the input bar that confirms a change and offers to take it back, for `Theme.undoSeconds`.
+    private func undoPill(_ text: String, showing: some Equatable, undo: @escaping () -> Void, expire: @escaping () -> Void) -> some View {
+        HStack {
+            Text(text).foregroundStyle(Theme.onSurface).accessibilityIdentifier("undoText")
+            Spacer()
+            Button("Undo", action: undo)
+                .fontWeight(.medium).foregroundStyle(Theme.onSurface)
+                .frame(minHeight: Theme.buttonHeight)
+                .accessibilityIdentifier("undo")
+        }
+        .font(.subheadline)
+        .padding(.horizontal, Theme.cardPadding)
+        .glassEffect(in: .capsule)
+        .task(id: showing) {
+            try? await Task.sleep(for: .seconds(Theme.undoSeconds))
+            if !Task.isCancelled { expire() }
         }
     }
 
@@ -112,25 +155,18 @@ private struct Day: View {
         let unavailable = MealReader.unavailableReason
         return VStack(alignment: .leading, spacing: Theme.unit) {
             if let removed {
-                HStack {
-                    Text("Meal removed").foregroundStyle(Theme.onSurface)
-                    Spacer()
-                    Button("Undo") {
-                        context.insert(Meal(text: removed.text, items: removed.items, eatenAt: removed.eatenAt))
-                        save()
-                        self.removed = nil
-                    }
-                    .fontWeight(.medium).foregroundStyle(Theme.onSurface)
-                    .frame(minHeight: Theme.buttonHeight)
-                    .accessibilityIdentifier("undo")
-                }
-                .font(.subheadline)
-                .padding(.horizontal, Theme.cardPadding)
-                .glassEffect(in: .capsule)
-                .task(id: removed) {
-                    try? await Task.sleep(for: .seconds(Theme.undoSeconds))
-                    if !Task.isCancelled { self.removed = nil }
-                }
+                undoPill("Meal removed", showing: removed, undo: {
+                    context.insert(Meal(text: removed.text, items: removed.items, eatenAt: removed.eatenAt))
+                    save()
+                    self.removed = nil
+                }, expire: { self.removed = nil })
+            } else if let logged {
+                // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
+                undoPill("Meal logged", showing: logged.persistentModelID, undo: {
+                    context.delete(logged)
+                    save()
+                    self.logged = nil
+                }, expire: { self.logged = nil })
             }
             if !isToday {
                 Button("Back to today") { daysBack = 0 }
@@ -198,6 +234,7 @@ private struct Day: View {
 
     private func remove(_ meal: Meal) {
         notice = nil
+        logged = nil
         removed = Removed(text: meal.text, items: meal.items, eatenAt: meal.eatenAt)
         context.delete(meal)
         save()
