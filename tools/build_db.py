@@ -42,7 +42,7 @@ def main(src, out):
         if n["kind"] not in KINDS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has kind '{n['kind']}', not reach, limit or reference")
     db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
-                   [(n["key"], n["name"], n["unit"], n["grp"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
+                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
     for food in rows(f"{src}/foods.tsv"):

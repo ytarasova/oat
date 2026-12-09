@@ -1,4 +1,4 @@
-key	usda	name	unit	grp	kind	target	colour
+key	usda_nutrient_id	name	unit	group	kind	target	colour
 protein	1003	Protein	g	Macros	reach	50	protein
 carbohydrate	1005	Carbs	g	Macros	reference	275	carbs
 fat	1004	Fat	g	Macros	reference	75	fat

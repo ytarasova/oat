@@ -1,5 +1,5 @@
 key	value
-most_grams_per_food	5000
-find_limit	12
-memory_limit	50
+most_grams_of_one_food_in_a_meal	5000
+foods_returned_per_search	12
+learned_items_sent_to_the_model	50
 reader_model	anthropic/claude-haiku-5.5

@@ -10,7 +10,9 @@ portions.tsv has one row per household measure with a known weight: food id, nam
 import csv
 import sys
 
-SUFFIX = " (Includes foods for USDA's Food Distribution Program)"
+# USDA tags some names with this note about a school-food programme. It says nothing about the food
+# and would clutter every search result and meal line, so Oat drops it.
+SUFFIX =" (Includes foods for USDA's Food Distribution Program)"
 
 
 def read(path, delimiter=","):
@@ -20,7 +22,7 @@ def read(path, delimiter=","):
 
 
 def main(src, data):
-    nutrients = [(n["key"], n["usda"]) for n in read(f"{data}/nutrients.tsv", "\t")]
+    nutrients = [(n["key"], n["usda_nutrient_id"]) for n in read(f"{data}/nutrients.tsv", "\t")]
     column = {usda: i for i, (_, usda) in enumerate(nutrients)}
     values = {}
     for row in read(f"{src}/food_nutrient.csv"):
@@ -34,7 +36,9 @@ def main(src, data):
         for food in foods:
             name = food["description"].removesuffix(SUFFIX).replace("\t", " ")
             f.write("\t".join([food["fdc_id"], name] + values.get(food["fdc_id"], [""] * len(nutrients))) + "\n")
-    # USDA gives either a modifier ("cup") to put after the amount, or a whole description ("1 bowl").
+    # USDA fills in either a modifier ("cup"), which needs its amount in front to read as "0.5 cup",
+    # or a whole description ("1 bowl") that already holds its amount. A row with no weight cannot
+    # be turned into grams, and one with no name cannot be shown to a person, so both are left out.
     portions = 0
     with open(f"{data}/portions.tsv", "w", encoding="utf-8") as f:
         f.write("food\tname\tgrams\n")
