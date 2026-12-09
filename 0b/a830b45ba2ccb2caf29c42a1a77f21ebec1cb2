@@ -1,0 +1,31 @@
+Oat/Persistence/FoodStore.swift
+  s_51af939a97e2ac::t_9f1ef0616dc367 1-73
+OatTests/FoodStoreTests.swift
+  s_51af939a97e2ac::t_cdd507b361ae89 1-54
+data/README.md
+  s_51af939a97e2ac::t_8210a34fddb408 27-28,44
+data/nutrients.tsv
+  s_51af939a97e2ac::t_3f9426fa4f382c 1-22
+data/settings.tsv
+  s_51af939a97e2ac::t_89c3596ab36a88 4
+tools/build_db.py
+  s_51af939a97e2ac::t_c449233c10fd29 31,41,45-49
+tools/test_build_db.py
+  s_51af939a97e2ac::t_f1c4bc56793f38 10,44,62-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ba830b45ba2ccb2caf29c42a1a77f21ebec1cb2",
+  "prompts": {},
+  "sessions": {
+    "s_51af939a97e2ac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_51af939a97e2ac",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
