@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-08-oat-intent.md
+  s_f27ad9ec7eaaf3::t_f2e78790235742 3,26-31,96-99,109-110,112-117,125-128,157-161,164-165,167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b4bf89d067c6c822beaccbfe33babe14e997327d",
+  "prompts": {},
+  "sessions": {
+    "s_f27ad9ec7eaaf3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f27ad9ec7eaaf3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
