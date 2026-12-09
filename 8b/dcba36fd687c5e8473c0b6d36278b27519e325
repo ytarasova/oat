@@ -1,0 +1,21 @@
+docs/superpowers/specs/2026-12-08-oat-intent.md
+  s_5bda1c3628474d::t_c92fee202fc3ac 17-21,70-71,80-82,85-86,139,162-163
+docs/superpowers/specs/2026-12-09-type-a-meal-design.md
+  s_5bda1c3628474d::t_e46ab126f42921 1-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8bdcba36fd687c5e8473c0b6d36278b27519e325",
+  "prompts": {},
+  "sessions": {
+    "s_5bda1c3628474d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5bda1c3628474d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
