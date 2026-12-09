@@ -1,0 +1,23 @@
+Oat/FoodData.swift
+  s_929851c9d9f4d2::t_38567e052b2d3a 42,50-51,53-54,57
+Oat/MealReader.swift
+  s_929851c9d9f4d2::t_e60b32ce2bfc6e 13-16,35-36,43,67-71
+OatTests/MealReaderTests.swift
+  s_929851c9d9f4d2::t_1dcd151b9626f6 44-50,81-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e906e526dc40561b9007ef1d331cecc76f1eada",
+  "prompts": {},
+  "sessions": {
+    "s_929851c9d9f4d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_929851c9d9f4d2",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
