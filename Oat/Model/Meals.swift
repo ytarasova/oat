@@ -22,11 +22,17 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     }
 
     /// The amount the field holds, or nil when it is blank or not a number: what is logged is what is shown.
-    /// The whole text must be the number, in the person's own notation: "2 g" or "2x" is not read as 2.
-    var grams: Double? {
+    var grams: Double? { grams(in: .current) }
+
+    /// The whole text must be the number, in the notation of `locale`: "2 g" or "2x" is not read as 2. A grouping
+    /// separator is refused, not skipped: "2,5" typed in an English locale is no amount, never 25.
+    func grams(in locale: Locale) -> Double? {
+        let text = amountText.trimmingCharacters(in: .whitespaces)
+        if let grouping = locale.groupingSeparator, text.contains(grouping) { return nil }
         let reader = NumberFormatter()
+        reader.locale = locale
         reader.numberStyle = .decimal
-        return reader.number(from: amountText.trimmingCharacters(in: .whitespaces))?.doubleValue
+        return reader.number(from: text)?.doubleValue
     }
     var nutrition: Nutrition { food.nutrition(grams: grams ?? 0) }
 }

@@ -76,6 +76,18 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
     #expect(try #require(meal.logged(at: .now)).items[0].grams == 12.5)
 }
 
+@Test func aDecimalCommaOrPointIsNeverReadAsATenTimesBiggerAmount() {
+    var item = ProposedItem(phrase: "both", food: both, grams: 1, amountIsGuess: false, choices: [both])
+    let readings: [(String, String, Double?)] = [
+        ("en_US", "2.5", 2.5), ("en_US", "2,5", nil), ("en_US", "1,000", nil),
+        ("de_DE", "2,5", 2.5), ("de_DE", "2.5", nil), ("de_DE", "1.000", nil),
+    ]
+    for (locale, text, expected) in readings {
+        item.amountText = text
+        #expect(item.grams(in: Locale(identifier: locale)) == expected, "\(locale) '\(text)'")
+    }
+}
+
 @Test func aLoggedMealKeepsTheProposedNumbers() throws {
     let items = [ProposedItem(phrase: "both", food: both, grams: 150, amountIsGuess: true, choices: [both]),
                  ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false, choices: [onlyA])]
