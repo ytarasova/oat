@@ -1,0 +1,53 @@
+Oat/Model/Meals.swift
+  s_5e6bbdfe55b2f4::t_5e80eb91abccd5 37,39-43,59-61,65-67,74-75,79,81-92,94-95,108-109
+Oat/Model/Nutrient.swift
+  s_5e6bbdfe55b2f4::t_e482becc3c814f 19-40
+Oat/Model/Nutrition.swift
+  s_5e6bbdfe55b2f4::t_5fa80ff1ef1182 7-9,15-17,19-20,33-35,37
+Oat/OatApp.swift
+  s_5e6bbdfe55b2f4::t_de7699d8376373 41
+Oat/Persistence/FoodStore.swift
+  s_5e6bbdfe55b2f4::t_23bd8cad7112c3 4,18-19,43,62,72
+Oat/Persistence/MealStore.swift
+  s_5e6bbdfe55b2f4::t_c4acdfe69eb9af 24-25,27-30,35-42
+Oat/Views/DayView.swift
+  s_5e6bbdfe55b2f4::t_b2c52c9ed8f29c 202
+Oat/Views/NutritionView.swift
+  s_5e6bbdfe55b2f4::t_7d415e51260d59 13,15,18,20-21,24
+Oat/Views/ProposalView.swift
+  s_5e6bbdfe55b2f4::t_8c4aec2247d1ca 22,77
+OatTests/DayScreenTests.swift
+  s_5e6bbdfe55b2f4::t_f5a1fbac300717 24,34,158
+OatTests/Fixtures/data/settings.tsv
+  s_5e6bbdfe55b2f4::t_028748c7aef07e 5
+OatTests/FoodStoreTests.swift
+  s_5e6bbdfe55b2f4::t_a684326124e870 65,86,92-93,95
+OatTests/ModelTests.swift
+  s_5e6bbdfe55b2f4::t_c4c4013f79c7cb 8-9,11,15-48,65-66
+OatTests/PersonStoreTests.swift
+  s_5e6bbdfe55b2f4::t_c728cbea65462b 10-12,24-25,29,42,48-55,57,75,82-85
+data/README.md
+  s_5e6bbdfe55b2f4::t_d653b52ce6b5d0 11,40,45-46
+data/settings.tsv
+  s_5e6bbdfe55b2f4::t_78ba43dac357b7 5
+tools/build_db.py
+  s_5e6bbdfe55b2f4::t_b183715e41959d 21
+tools/test_build_db.py
+  s_5e6bbdfe55b2f4::t_ac01d7d4b74303 13,76-77,83,97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "100e3563c413a85352382c86c1891b2bc09ac012",
+  "prompts": {},
+  "sessions": {
+    "s_5e6bbdfe55b2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5e6bbdfe55b2f4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
