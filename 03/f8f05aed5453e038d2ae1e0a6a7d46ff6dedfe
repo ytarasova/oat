@@ -1,0 +1,19 @@
+project.yml
+  s_86b819f77d6564::t_eb7044f6d4327b 6-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03f8f05aed5453e038d2ae1e0a6a7d46ff6dedfe",
+  "prompts": {},
+  "sessions": {
+    "s_86b819f77d6564": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_86b819f77d6564",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
