@@ -1,0 +1,162 @@
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+
+NUTRIENTS = ("key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tper_row\n"
+             "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\n"
+             "sodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
+             "calories\t1008\tCalories\tkcal\tMacros\treference\t2000\t\t1\n")
+FOODS = "id\tname\tprotein\tsodium\tcalories\n1\tPeanut butter, smooth\t25\t400\t590\n2\tOats\t13\t2\t380\n"
+SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
+            "grams_the_nutrient_values_are_for\t100\nlearned_items_sent_to_the_model\t50\nreader_model\tsome/model\n")
+# A measure word is one that starts 100 or more portion names; "rare" starts one.
+PORTIONS = "food\tname\tgrams\n" + "".join(f"1\t1 {w}\t10\n" for w in ("cup", "tbsp", "slice") for _ in range(100)) + "1\t1 rare\t10\n"
+# The layer rules read type names from these declarations.
+STORE = "import Foundation\nfinal class FoodStore {}\n@MainActor struct MealStore {}\n"
+SERVICE = "import Foundation\nstruct MealReader {}\nenum Reading {}\n"
+CLEAN = {
+    "Oat/Persistence/FoodStore.swift": STORE,
+    "Oat/Services/MealReader.swift": SERVICE,
+    "Oat/Model/Thing.swift": "import Foundation\nstruct Thing { var grams: Double }\n",
+    "Oat/Views/DayView.swift": "import SwiftUI\nstruct DayView: View { var body: some View { Text(\"Hello\").padding(50) } }\n",
+}
+
+
+def check(files):
+    """Write a scratch repo (fixture data plus the given Swift files) and run the check; return the result."""
+    root = tempfile.mkdtemp()
+    data = {"data/nutrients.tsv": NUTRIENTS, "data/foods.tsv": FOODS, "data/settings.tsv": SETTINGS, "data/portions.tsv": PORTIONS, **files}
+    for path, text in data.items():
+        os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+        with open(os.path.join(root, path), "w", encoding="utf-8") as f:
+            f.write(text)
+    return subprocess.run([sys.executable, os.path.join(HERE, "nodata.py"), root], capture_output=True, text=True)
+
+
+def plant(path, line, header="import SwiftUI\n"):
+    return check({**CLEAN, path: header + line + "\n"})
+
+
+class NoData(unittest.TestCase):
+    def assertFinds(self, result, rule):
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(rule, result.stdout)
+
+    def assertPasses(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("Oat/", "".join(l for l in result.stdout.splitlines() if not l.startswith("allowed:")))
+
+    def test_clean_scratch_passes_and_prints_the_three_exceptions(self):
+        result = check(CLEAN)
+        self.assertPasses(result)
+        self.assertEqual(len([l for l in result.stdout.splitlines() if l.startswith("allowed:")]), 3)
+
+    def test_rule1_key_as_identifier(self):
+        self.assertFinds(plant("Oat/Views/A.swift", "let x = amounts.protein"), "name")
+
+    def test_rule1_key_or_name_in_string(self):
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "sodium"'), "name")
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Calories left"'), "name")
+
+    def test_rule1_comment_is_not_code(self):
+        self.assertPasses(plant("Oat/Views/A.swift", "// protein comes from the table"))
+
+    def test_rule2_unit_literal(self):
+        for unit in ("mg", "kcal", "g"):
+            self.assertFinds(plant("Oat/Views/A.swift", f'let x = "{unit}"'), "unit")
+
+    def test_rule2_unit_inside_longer_text_is_fine(self):
+        self.assertPasses(plant("Oat/Views/A.swift", 'let x = "Add a meal"'))
+
+    def test_rule3_group_literal(self):
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Stay under"'), "group")
+
+    def test_rule4_food_name_and_first_part_ignoring_case(self):
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Peanut butter, smooth"'), "food")
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "peanut BUTTER"'), "food")
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Oats"'), "food")
+
+    def test_rule5_limit_in_arithmetic_or_comparison(self):
+        for line in ("if grams > 5000 { return }", "let n = rows.prefix(12)", "let k = x * 50", "let p = a / 100"):
+            self.assertFinds(plant("Oat/Views/A.swift", line), "number")
+
+    def test_rule5_layout_numbers_are_fine(self):
+        for line in (".frame(width: 100)", ".padding(12)", "VStack(spacing: 50) {"):
+            self.assertPasses(plant("Oat/Views/A.swift", line))
+        self.assertPasses(plant("Oat/Theme.swift", "static let cardGap: CGFloat = 12"))
+
+    def test_rule5_number_in_a_string_or_longer_number_is_fine(self):
+        self.assertPasses(plant("Oat/Views/A.swift", 'let x = "Top 12" ; let y = 120 ; let z = 0.5'))
+
+    def test_rule8_default_target_in_arithmetic_comparison_or_assignment(self):
+        for line in ("let goal = 2300", "if kcal > 2000 { }", "let t = x * 2300.0"):
+            self.assertFinds(plant("Oat/Views/A.swift", line), "number")
+
+    def test_rule8_nodata_comment_silences_and_is_printed(self):
+        result = plant("Oat/Views/A.swift", "let alpha = 2300  // nodata: an opacity step, not a target")
+        self.assertPasses(result)
+        self.assertIn("allowed: Oat/Views/A.swift:2: an opacity step, not a target", result.stdout)
+
+    def test_rule8_other_comment_does_not_silence(self):
+        self.assertFinds(plant("Oat/Views/A.swift", "let alpha = 2300  // fine"), "number")
+
+    def test_rule9_measure_word_literal(self):
+        for word in ("cup", "Tbsp", "SLICE"):
+            self.assertFinds(plant("Oat/Views/A.swift", f'let m = "{word}"'), "measure")
+        self.assertPasses(plant("Oat/Views/A.swift", 'let m = "Add a cup"'))
+        self.assertPasses(plant("Oat/Views/A.swift", 'let m = "rare"'))
+
+    def test_rule10_food_name_inside_a_triple_quote_block(self):
+        self.assertFinds(plant("Oat/Views/A.swift", 'let p = """\n    Oats\n    """'), "food")
+        self.assertPasses(plant("Oat/Views/A.swift", 'let p = """\n    Say what you ate\n    """'))
+
+    def test_exception_grams_identifier(self):
+        self.assertPasses(plant("Oat/Model/B.swift", "let grams: Double = 1", header="import Foundation\n"))
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "grams"'), "unit")
+
+    def test_exception_reader_prompt(self):
+        prompt = 'let p = "list each food with its weight in grams"'
+        self.assertPasses(check({**CLEAN, "Oat/Services/MealReader.swift": SERVICE + prompt + "\n"}))
+        self.assertFinds(plant("Oat/Services/Other.swift", prompt, header="import Foundation\n"), "unit")
+
+    def test_exception_bar_colour_names(self):
+        self.assertPasses(check({**CLEAN, "Oat/Theme.swift": 'import SwiftUI\nlet bars = ["green": 1]\n'}))
+        self.assertFinds(plant("Oat/Views/A.swift", 'let c = "green"'), "colour")
+
+    def test_layer_views_import_swiftdata_or_use_query(self):
+        self.assertFinds(plant("Oat/Views/A.swift", "import SwiftData"), "layer")
+        self.assertFinds(plant("Oat/Views/A.swift", "@Query var meals: [Int]"), "layer")
+
+    def test_layer_views_name_a_store_or_service_type(self):
+        for line in ("let s: FoodStore", "var m = MealStore()", "let r: MealReader", "let x: Reading = .a"):
+            self.assertFinds(plant("Oat/Views/A.swift", line), "layer")
+        self.assertPasses(plant("Oat/Views/A.swift", 'Text("Reading your meal") // the Reading type'))
+
+    def test_layer_non_view_folders_do_not_import_swiftui(self):
+        for folder in ("Model", "Persistence", "Services", "Screens"):
+            self.assertFinds(plant(f"Oat/{folder}/A.swift", "let x = 1"), "layer")
+
+    def test_layer_model_does_not_import_swiftdata(self):
+        self.assertFinds(plant("Oat/Model/A.swift", "let x = 1", header="import SwiftData\n"), "layer")
+        self.assertPasses(plant("Oat/Persistence/A.swift", "let x = 1", header="import SwiftData\n"))
+
+    def test_the_repo_itself_is_clean(self):
+        result = subprocess.run([sys.executable, os.path.join(HERE, "nodata.py"), REPO], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_make_test_runs_nodata(self):
+        with open(os.path.join(REPO, "Makefile"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("nodata:", text)
+        test_rule = text.split("\ntest:")[1].split("\n\n")[0]
+        self.assertIn("$(MAKE) nodata", test_rule)
+        self.assertLess(test_rule.index("$(MAKE) nodata"), test_rule.index("xcodebuild"))
+
+
+if __name__ == "__main__":
+    unittest.main()
