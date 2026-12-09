@@ -24,5 +24,6 @@ The checks CI runs, besides a gitleaks secret scan:
 ```sh
 make design       # lint DESIGN.md
 make build        # build for the simulator
+make test         # unit tests, in a simulator
 make shots        # build, launch in a simulator, save the first screen to shots/
 ```

@@ -79,12 +79,13 @@ them and never to the model or the database directly.
 
 ### Decisions
 
-- **Database: USDA FoodData Central, the Foundation Foods and SR Legacy
-  sets.** Public domain, about 8,000 foods, and they carry vitamins and
-  minerals, which the branded set mostly lacks. Shipped as one read-only
-  SQLite file with a full-text index on food names, built by a script from
-  the USDA download so the build is repeatable. Branded foods are out of
-  this slice.
+- **Database: USDA FoodData Central, the SR Legacy set.** Public domain,
+  7,793 foods, and it carries vitamins and minerals, which the branded set
+  mostly lacks. Shipped as one tab-separated text file read into memory,
+  built by a script from the USDA download so the build is repeatable. That
+  many rows need no index, and a text file can be read in review. Foundation
+  Foods (a few hundred more foods, in a different shape) and branded foods
+  are out of this slice.
 - **The model returns structure, not prose.** It fills a fixed shape: a list
   of food phrase, amount and unit. It is never asked for a number of
   calories or grams of protein (§IX.2). An amount such as "a bowl" becomes
@@ -99,8 +100,8 @@ them and never to the model or the database directly.
 - **Storage: SwiftData.** One user, one phone, no sync in scope.
 - **Day totals are computed from the day's meals when the day is shown.**
   No stored running total to drift out of step.
-- **The day view's lead is a nutrient overview, grouped: macros, vitamins,
-  minerals.** Each nutrient is a bar of eaten against reference. This
+- **The day view's lead is a nutrient overview, grouped: macros, stay
+  under, vitamins, minerals.** Calories sit with the macros. Each nutrient is a bar of eaten against reference. This
   replaces the "calories left" card on the current screen, and `DESIGN.md`
   changes in the same commit as `Oat/Theme.swift` (§IX.3): the rule "a
   single large number on a card (calories left)" goes, and the macro bar
@@ -121,7 +122,7 @@ number for every vitamin and mineral below except potassium.
 | Macros | Carbohydrate | 275 g | reference | US (Canada sets none) |
 | Macros | Fat | 75 g | reference | Canada (US: 78 g) |
 | Macros | Fibre | 28 g | get enough | both |
-| Energy | Calories | 2,000 kcal | reference | US |
+| Macros | Calories | 2,000 kcal | reference | US |
 | Limits | Sodium | 2,300 mg | stay under | both |
 | Limits | Saturated fat | 20 g | stay under | both |
 | Limits | Sugars (total) | 100 g | stay under | Canada |
