@@ -1,0 +1,29 @@
+Oat/DayView.swift
+  s_113909dd9fc957::t_4f40f5d7563c22 81-82
+Oat/FoodData.swift
+  s_113909dd9fc957::t_8a91b5522ef23c 23,25-66,80-81,83-84,89
+Oat/MealReader.swift
+  s_113909dd9fc957::t_5d53e4a030353e 62,65-81,84-89,91-96,98-103
+Oat/Theme.swift
+  s_113909dd9fc957::t_8e5cefdd04ce8d 28-29
+OatTests/MealReaderTests.swift
+  s_113909dd9fc957::t_f9b384603c2951 74-75,88-120
+tools/make_icon.swift
+  s_113909dd9fc957::t_269aa61206fdc2 1,3,9-11,16-17,19-21,23-29,31-38,40-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d97c5e40f015b23021af0ea1ab523e010783573a",
+  "prompts": {},
+  "sessions": {
+    "s_113909dd9fc957": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_113909dd9fc957",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
