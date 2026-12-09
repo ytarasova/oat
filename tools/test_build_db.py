@@ -86,11 +86,14 @@ class BuildDb(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("settings.tsv", result.stderr)
                 self.assertIn(key, result.stderr)
+                # Says truly who reads it: the app now, or the reader that comes next.
+                self.assertIn("hosted reader" if key in ("learned_items_sent_to_the_model", "reader_model") else "the app reads it", result.stderr)
 
     def test_a_limit_that_is_not_a_positive_number_fails(self):
         for key, value in (("most_grams_of_one_food_in_a_meal", "0"), ("most_grams_of_one_food_in_a_meal", "-5"),
                            ("most_grams_of_one_food_in_a_meal", "lots"), ("foods_returned_per_search", "0"),
-                           ("foods_returned_per_search", "2.5"), ("foods_returned_per_search", "many")):
+                           ("foods_returned_per_search", "2.5"), ("foods_returned_per_search", "many"),
+                           ("learned_items_sent_to_the_model", "0"), ("learned_items_sent_to_the_model", "1.5")):
             with self.subTest(key=key, value=value):
                 settings = "".join(f"{key}\t{value}\n" if line.startswith(key + "\t") else line + "\n" for line in SETTINGS.splitlines())
                 result, _ = build({"settings.tsv": settings})

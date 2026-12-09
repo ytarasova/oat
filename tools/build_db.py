@@ -12,10 +12,12 @@ import sqlite3
 import sys
 
 KINDS = ("reach", "limit", "reference")
-# Every setting the app reads, and for each limit whether it is a whole number. A missing or bad one would only
-# show as a crash in the app, so the build refuses it here.
-SETTINGS = {"most_grams_of_one_food_in_a_meal": float, "foods_returned_per_search": int, "food_amount_unit": str,
-            "learned_items_sent_to_the_model": str, "reader_model": str}
+# Every setting that must be present: its kind (a positive number, whole or not, or any text) and who reads it.
+# A missing or bad one would only show as a crash once read, so the build refuses it here.
+APP = "the app reads it"
+NEXT = "the hosted reader that comes next reads it"
+SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_per_search": (int, APP), "food_amount_unit": (str, APP),
+            "learned_items_sent_to_the_model": (int, NEXT), "reader_model": (str, NEXT)}
 
 
 def positive(text, kind):
@@ -81,12 +83,13 @@ def main(src, out):
         if s["key"] in seen:
             sys.exit(f"settings.tsv line {line}: key {s['key']} is set twice")
         seen.add(s["key"])
-        if SETTINGS.get(s["key"], str) is not str and positive(s["value"], SETTINGS[s["key"]]) is None:
-            sys.exit(f"settings.tsv line {line}: {s['key']} is '{s['value']}', not a positive {'whole ' if SETTINGS[s['key']] is int else ''}number")
+        kind, reader = SETTINGS.get(s["key"], (str, None))
+        if kind is not str and positive(s["value"], kind) is None:
+            sys.exit(f"settings.tsv line {line}: {s['key']} is '{s['value']}', not a positive {'whole ' if kind is int else ''}number ({reader})")
         db.execute("insert into setting values (?, ?)", (s["key"], s["value"]))
-    missing = [key for key in SETTINGS if key not in seen]
-    if missing:
-        sys.exit(f"settings.tsv: no row for {', '.join(missing)}; the app reads every one of them")
+    for key, (_, reader) in SETTINGS.items():
+        if key not in seen:
+            sys.exit(f"settings.tsv: no row for {key}; {reader}")
     db.execute("insert into food_search (rowid, name) select id, name from food")
     db.commit()
     db.execute("vacuum")
