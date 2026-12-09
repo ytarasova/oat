@@ -95,10 +95,8 @@ An unanswered decision stops the run. An answer longer than a row is a decision 
 **Steps**
 
 1. Finish the reference database: `make data` runs `tools/build_db.py data Oat/oat.sqlite`; `make build`, `make test` and `make shots` depend on it; `tools/build_foods.py` reads its nutrient list from `data/nutrients.tsv` and also writes `data/portions.tsv`. Proves UC9. Model: sonnet, a specified script and Makefile change.
-2. The Model layer: plain values (Food, Nutrient, Portion, Nutrition, Tracker, proposed and logged meals) in `Oat/Model`, with tests of sums, "at least" and averages. Proves UC9. Model: sonnet, specified types.
-3. The Persistence layer in `Oat/Persistence`: the food store over the database, and the meal, target and memory stores over the person's store, each behind a protocol a test can replace. Targets are made from the nutrients' defaults on first launch. Proves UC9. Model: opus, data integrity and a schema.
-4. Move the day screen onto a screen model and the stores; delete the nutrient enum and every word list. The on-device reader stays for this plan only, stripped of its rules. Proves UC9, UC10. Model: opus, a change across modules.
-5. `make nodata`: a script that fails on domain data in `Oat/**/*.swift` (a quoted food name from the table, a unit, a nutrient key, a gram figure) and on a file under `Oat/Views` that imports the store or names a service. Wire it into `make test`. Proves UC10. Model: sonnet, a specified check.
+2. The layers, as one change because the new values take the names of the old ones and the app cannot build with both: the Model layer (plain values Food, Nutrient, Portion, Nutrition, Tracker, proposed and logged meals in `Oat/Model`, with tests of sums, "at least" and averages); the Persistence layer in `Oat/Persistence` (the food store over the database, and the meal, target and memory stores over the person's store, each one a test can replace; targets made from the nutrients' defaults on first launch); the day screen moved onto a screen model and the stores; the nutrient enum and every word list deleted, in their own commit. The on-device reader stays for this plan only, stripped of its rules. Proves UC9, UC10. Model: opus, a change across modules with a schema.
+3. `make nodata`: a script that fails on domain data in `Oat/**/*.swift` (a quoted food name from the table, a unit, a nutrient key, a gram figure) and on a file under `Oat/Views` that imports the store or names a service. Wire it into `make test`. Proves UC10. Model: sonnet, a specified check.
 
 **Gates**
 
