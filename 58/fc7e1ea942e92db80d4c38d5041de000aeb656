@@ -1,0 +1,27 @@
+OatTests/ModelTests.swift
+  s_4827e9124c8bd1::t_c28e98f7699510 39-45
+OatTests/PersonStoreTests.swift
+  s_4827e9124c8bd1::t_3b8b12d64ef0c2 67-83
+README.md
+  s_4827e9124c8bd1::t_daf8a2e73c1221 17-20,38,52-63
+data/README.md
+  s_4827e9124c8bd1::t_4b094cfcb88016 40
+tools/build_db.py
+  s_4827e9124c8bd1::t_e8ef304222180c 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "58fc7e1ea942e92db80d4c38d5041de000aeb656",
+  "prompts": {},
+  "sessions": {
+    "s_4827e9124c8bd1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4827e9124c8bd1",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
