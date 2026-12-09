@@ -84,8 +84,8 @@ This file sets principles. Its examples show a rule; they do not limit it. If a 
 
 Each clause is a constraint the owner set at intake (`docs/superpowers/specs/2026-12-08-oat-intent.md`).
 
-1. **What a person eats stays on their phone.** Meal text, voice and photos are never sent to a server or a cloud model. Changing this is the owner's choice (§VIII.4).
-2. **The model reads the meal; the database gives the numbers.** The on-device model turns words or a photo into foods and amounts. Calories and macros come from the bundled food database, never from the model's memory.
+1. **Only the words of a meal leave the phone, and only to read them.** The text of a meal, the meal waiting to be approved, and what the person has taught Oat go to the hosted model that reads them, with no name, account or device id, and to providers that do not keep or train on them. Voice is turned to text on the phone. Photos, logged meals and everything else stay on the phone. Widening this is the owner's choice (§VIII.4).
+2. **The model reads the meal; the database gives the numbers.** The model turns words into foods and amounts and never decides by rules in code. Every nutrition number comes from the app's food database, never from the model's memory.
 3. **`DESIGN.md` holds the visual rules.** `Oat/Theme.swift` mirrors its tokens; change both in the same commit, and keep `make design` clean.
 
 ## How to use this
