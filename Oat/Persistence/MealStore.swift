@@ -21,13 +21,25 @@ import SwiftData
     /// Held, not only its context: a context whose container is released traps on its next read.
     private let container: ModelContainer
     private var context: ModelContext { container.mainContext }
+    /// The grams the nutrient values of a meal logged before that weight was stored are for: the database's setting.
+    private let valuesPerOfEarlierMeals: Double
 
-    init(_ container: ModelContainer) { self.container = container }
+    init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double) {
+        self.container = container
+        self.valuesPerOfEarlierMeals = valuesPerOfEarlierMeals
+    }
 
     /// The meals eaten from `start` up to, not at, `end`, newest first. Where a day starts is the screen's to say.
     func meals(from start: Date, to end: Date) throws -> [LoggedMeal] {
         let descriptor = FetchDescriptor<Meal>(predicate: #Predicate { $0.eatenAt >= start && $0.eatenAt < end }, sortBy: [SortDescriptor(\.eatenAt, order: .reverse)])
-        return try context.fetch(descriptor).map { LoggedMeal(eatenAt: $0.eatenAt, text: $0.text, items: $0.items) }
+        return try context.fetch(descriptor).map { meal in
+            let items = meal.items.map { item in
+                var item = item
+                item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
+                return item
+            }
+            return LoggedMeal(eatenAt: meal.eatenAt, text: meal.text, items: items)
+        }
     }
 
     func log(_ meal: LoggedMeal) throws {

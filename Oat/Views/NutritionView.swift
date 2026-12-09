@@ -8,26 +8,20 @@ struct NutritionView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var groups: [[Tracker]] {
-        trackers.reduce(into: []) { groups, tracker in
-            if groups.last?.first?.nutrient.group == tracker.nutrient.group { groups[groups.count - 1].append(tracker) } else { groups.append([tracker]) }
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            ForEach(groups, id: \.first!.nutrient.key) { group in
+            ForEach(TrackerGroup.of(trackers), id: \.name) { group in
                 // A group's rows say how many sit side by side; at accessibility sizes there is no room for half a card.
-                let perRow = typeSize.isAccessibilitySize ? 1 : group[0].nutrient.perRow
+                let perRow = typeSize.isAccessibilitySize ? 1 : group.perRow
                 VStack(alignment: .leading, spacing: Theme.unit) {
                     HStack {
-                        Text(group[0].nutrient.group).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                        Text(group.name).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                         Spacer()
-                        // "At least 13 of 100 g" under a limit reads as an instruction unless it can be explained.
-                        if group.contains(where: { nutrition.isAtLeast($0.nutrient.key) }) { AtLeastInfo() }
+                        // An "at least" amount under a limit reads as an instruction unless it can be explained.
+                        if group.hasAtLeast(in: nutrition) { AtLeastInfo() }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: perRow), alignment: .leading, spacing: Theme.unit) {
-                        ForEach(group, id: \.nutrient.key) {
+                        ForEach(group.trackers, id: \.nutrient.key) {
                             NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
                         }
                     }

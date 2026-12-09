@@ -18,6 +18,7 @@ KINDS = ("reach", "limit", "reference")
 APP = "the app reads it"
 NEXT = "the hosted reader that comes next reads it"
 SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_per_search": (int, APP), "food_amount_unit": (str, APP),
+            "grams_the_nutrient_values_are_for": (float, APP),
             "learned_items_sent_to_the_model": (int, NEXT), "reader_model": (str, NEXT)}
 
 

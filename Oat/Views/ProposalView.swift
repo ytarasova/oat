@@ -19,7 +19,7 @@ struct ProposalView: View {
                 Text("Is this right?").font(.title2).foregroundStyle(Theme.onSurface)
                 Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
                 ForEach($meal.items) { $item in
-                    ItemCard(item: $item, unit: unit, plausible: meal.isPlausible(item)) { meal.items.removeAll { $0.id == item.id } }
+                    ItemCard(item: $item, unit: unit, plausible: meal.isPlausible(item)) { meal.remove(item.id) }
                 }
                 if meal.items.isEmpty {
                     Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
@@ -74,7 +74,7 @@ private struct ItemCard: View {
     @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
 
     private var chosen: Binding<Int> {
-        Binding(get: { item.food.id }, set: { id in item.food = item.choices.first { $0.id == id } ?? item.food })
+        Binding(get: { item.food.id }, set: { item.choose($0) })
     }
 
     var body: some View {

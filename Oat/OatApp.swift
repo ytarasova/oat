@@ -38,7 +38,7 @@ struct OatApp: App {
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
             let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
             let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.target) }
-            return .success(DayScreen(meals: MealStore(container), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
+            return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPer), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")

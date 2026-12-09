@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// The reference database: foods, their nutrients per 100 g, the nutrients Oat can track and the app's settings.
+/// The reference database: foods, the nutrients in them, the nutrients Oat can track and the app's settings.
 /// Built from the `data` folder by `make data` and opened read-only.
 // Unchecked: the connection is opened serialized, so SQLite itself makes it safe to share between tasks.
 final class FoodStore: @unchecked Sendable {
@@ -15,6 +15,8 @@ final class FoodStore: @unchecked Sendable {
     let foodsPerSearch: Int
     /// The label shown beside a food's amount.
     let foodUnit: String
+    /// The grams of food each food's nutrient values are for.
+    let valuesPer: Double
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -38,6 +40,7 @@ final class FoodStore: @unchecked Sendable {
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             foodUnit = try Self.setting(db, "food_amount_unit")
+            valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }
@@ -56,7 +59,7 @@ final class FoodStore: @unchecked Sendable {
         var found: [(id: Int, name: String)] = []
         try Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
                        [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
-        return try found.map { Food(id: $0.id, name: $0.name, per100g: try per100g($0.id)) }
+        return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
     }
 
     private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ key: String) throws -> Value {
@@ -66,7 +69,7 @@ final class FoodStore: @unchecked Sendable {
         return value
     }
 
-    private func per100g(_ food: Int) throws -> [String: Double] {
+    private func values(_ food: Int) throws -> [String: Double] {
         var values: [String: Double] = [:]
         try Self.query(db, "select nutrient, amount from food_nutrient where food = ?", [food]) { values[$0.text(0)] = $0.number(1) }
         return values

@@ -5,13 +5,47 @@ import Testing
 // Made-up nutrients and foods: these test the rules, not the data.
 let reach = Nutrient(key: "a", name: "A", unit: "g", group: "One", kind: .reach, target: 50, colour: "", perRow: 1)
 let limit = Nutrient(key: "b", name: "B", unit: "mg", group: "Two", kind: .limit, target: 2300, colour: "", perRow: 1)
-let both = Food(id: 1, name: "Both", per100g: ["a": 10, "b": 200])
-let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
+let both = Food(id: 1, name: "Both", values: ["a": 10, "b": 200], valuesPer: 100)
+let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 
-@Test func amountsAreThePer100gRowsTimesGrams() {
+@Test func amountsAreTheRowValuesScaledByTheGramsEaten() {
     let eaten = both.nutrition(grams: 50)
     #expect(eaten.amount("a") == 5)
     #expect(eaten.amount("b") == 100)
+    // The weight the values are for is the food's own, from the data: values for 50 g count double per gram.
+    let per50 = Food(id: 5, name: "Per 50", values: ["a": 10], valuesPer: 50)
+    #expect(per50.nutrition(grams: 50).amount("a") == 10)
+    #expect(per50.nutrition(grams: 100).amount("a") == 20)
+}
+
+@Test func trackersGroupIntoCardsInTheirRowsOrder() {
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, target: 5, colour: "", perRow: 1)
+    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: other, target: 5), Tracker(nutrient: limit, target: 2300)])
+    #expect(groups.map(\.name) == ["One", "Two"])
+    #expect(groups.map { $0.trackers.map(\.nutrient.key) } == [["a", "c"], ["b"]])
+    #expect(groups.map(\.perRow) == [1, 1])
+    let day = onlyA.nutrition(grams: 100)  // a value for "a" only
+    #expect(groups[0].hasAtLeast(in: day))  // no "c"
+    #expect(groups[1].hasAtLeast(in: day))  // no "b"
+    #expect(!groups[0].hasAtLeast(in: Food(id: 6, name: "A and C", values: ["a": 1, "c": 1], valuesPer: 100).nutrition(grams: 1)))
+}
+
+@Test func choosingAnotherFoodAndRemovingAFoodChangeOnlyThatItem() {
+    let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both, onlyA])
+    var meal = ProposedMeal(text: "both and a", items: [item, ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false, choices: [onlyA])], mostGrams: 5000)
+    meal.items[0].choose(onlyA.id)
+    #expect(meal.items[0].food == onlyA)
+    meal.items[0].choose(99)  // not on offer
+    #expect(meal.items[0].food == onlyA)
+    meal.remove(meal.items[1].id)
+    #expect(meal.items.map(\.phrase) == ["both"])
+}
+
+@Test func aLoggedMealListsEachFoodWithItsAmount() throws {
+    let meal = try #require(ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 250, amountIsGuess: false, choices: [both]),
+                                                               ProposedItem(phrase: "a", food: onlyA, grams: 12.5, amountIsGuess: false, choices: [onlyA])],
+                                         mostGrams: 5000).logged(at: noon))
+    #expect(meal.lines(unit: "u") == "Both, 250 u\nOnly a, \(12.5.formatted()) u")
 }
 
 @Test func aSumAddsEachNutrient() {
@@ -28,8 +62,8 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
 }
 
 @Test func overALimitIsOverNotReached() {
-    let over = Food(id: 3, name: "Over", per100g: ["a": 60, "b": 2400]).nutrition(grams: 100)
-    let at = Food(id: 4, name: "At", per100g: ["b": 2300]).nutrition(grams: 100)
+    let over = Food(id: 3, name: "Over", values: ["a": 60, "b": 2400], valuesPer: 100).nutrition(grams: 100)
+    let at = Food(id: 4, name: "At", values: ["b": 2300], valuesPer: 100).nutrition(grams: 100)
     #expect(Tracker(nutrient: limit, target: 2300).over(over) == 100)
     #expect(Tracker(nutrient: limit, target: 2300).over(at) == nil)  // exactly at the limit is not over
     #expect(Tracker(nutrient: reach, target: 50).over(over) == nil)  // past a target to reach is not a problem

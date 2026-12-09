@@ -21,7 +21,7 @@ private final class Zone: @unchecked Sendable {
 
 @MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, unavailable: String? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
-    let screen = DayScreen(meals: MealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
+    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, unavailable: { unavailable }, read: read)
     screen.draft = "both"
     return screen
@@ -31,7 +31,7 @@ private final class Zone: @unchecked Sendable {
 @MainActor private func readOnlyStore(holding meals: [LoggedMeal] = [], _ use: (ModelContainer) async throws -> Void) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let writer = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)))
+    let writer = mealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)))
     for meal in meals { try writer.log(meal) }
     try await use(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url, allowsSave: false)))
 }
@@ -155,7 +155,7 @@ private final class Zone: @unchecked Sendable {
 @MainActor @Test func aFailedRemoveOnAPastDayIsShownThere() async throws {
     let clock = Clock()
     let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: clock.now)!
-    let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, per100g: both.per100g)])
+    let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     try await readOnlyStore(holding: [meal]) { store in
         let day = try screen(clock: clock, store: store, unavailable: "Turn on Apple Intelligence.")
         day.showDayBefore()

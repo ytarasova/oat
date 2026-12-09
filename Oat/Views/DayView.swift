@@ -199,7 +199,7 @@ private struct MealCard: View {
                     .accessibilityIdentifier("remove")
             }
             Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurface)
-            Text(meal.items.map { "\($0.name), \($0.grams.formatted()) \(unit)" }.joined(separator: "\n"))
+            Text(meal.lines(unit: unit))
                 .font(.caption).foregroundStyle(Theme.onSurfaceMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

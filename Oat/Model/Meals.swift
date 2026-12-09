@@ -34,7 +34,13 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
         reader.numberStyle = .decimal
         return reader.number(from: text)?.doubleValue
     }
+
     var nutrition: Nutrition { food.nutrition(grams: grams ?? 0) }
+
+    /// Takes another of the foods on offer; an id not among them changes nothing.
+    mutating func choose(_ foodID: Food.ID) {
+        if let chosen = choices.first(where: { $0.id == foodID }) { food = chosen }
+    }
 }
 
 /// A meal read from what the person typed, not logged until they say so.
@@ -50,25 +56,43 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     var canLog: Bool { !items.isEmpty && items.allSatisfy(isPlausible) }
     var nutrition: Nutrition { items.filter(isPlausible).map(\.nutrition).reduce(Nutrition(), +) }
 
+    /// Takes a food out of the meal before it is logged.
+    mutating func remove(_ itemID: ProposedItem.ID) { items.removeAll { $0.id == itemID } }
+
     /// The meal as it is logged at `moment`, with each food's numbers copied; nil while it cannot be logged.
     func logged(at moment: Date) -> LoggedMeal? {
         guard canLog else { return nil }
-        let items = items.compactMap { item in item.grams.map { LoggedItem(name: item.food.name, grams: $0, per100g: item.food.per100g) } }
+        let items = items.compactMap { item in
+            item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer) }
+        }
         return LoggedMeal(eatenAt: moment, text: text, items: items)
     }
 }
 
 /// One food of a logged meal. Its nutrition is copied here when the meal is logged,
 /// so a later change to the food data never changes what a past day shows.
-/// Stored inside the person's meals: its fields are the stored shape and keep their names.
+/// It is also the stored shape of a meal's foods (the meal store keeps a list of these with each meal), so its fields
+/// and their stored names stay as they are: renaming one would leave meals already logged unreadable.
 struct LoggedItem: Codable, Equatable, Sendable {
     var name: String
     var grams: Double
-    /// Per 100 g, by nutrient key. A nutrient USDA had no value for is absent,
+    /// By nutrient key. A nutrient USDA had no value for is absent,
     /// and one added to Oat after this meal was logged is absent too: both read as unknown.
-    var per100g: [String: Double]
+    var values: [String: Double]
+    /// The grams of food `values` are for. Meals logged before it was stored decode without it; the meal store fills it
+    /// in from the database's setting as it reads them, so no item reaches the screen without it.
+    var valuesPer: Double?
 
-    var nutrition: Nutrition { Nutrition(per100g: per100g, grams: grams) }
+    private enum CodingKeys: String, CodingKey {
+        case name, grams, valuesPer
+        // The stored name from before the weight was a setting; kept so earlier meals still decode.
+        case values = "per100g"
+    }
+
+    var nutrition: Nutrition { Nutrition(values: values, per: valuesPer!, grams: grams) }
+
+    /// "Oats, 80" and the unit, as a logged meal lists it.
+    func line(unit: String) -> String { "\(name), \(grams.formatted()) \(unit)" }
 }
 
 /// A meal the person confirmed.
@@ -81,4 +105,6 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
     // ponytail: two meals logged in the same instant would share an id; a stored id is the upgrade if that ever happens.
     var id: Date { eatenAt }
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
+    /// Each food on its own line, as the meal's card shows them.
+    func lines(unit: String) -> String { items.map { $0.line(unit: unit) }.joined(separator: "\n") }
 }

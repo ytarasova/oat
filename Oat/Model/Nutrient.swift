@@ -16,6 +16,28 @@ struct Nutrient: Equatable, Sendable {
     let perRow: Int
 }
 
+/// The trackers of one group, one card on the day, in the order the rows give.
+struct TrackerGroup: Equatable, Sendable {
+    let trackers: [Tracker]
+    var name: String { trackers[0].nutrient.group }
+    /// How many trackers sit side by side on the card.
+    var perRow: Int { trackers[0].nutrient.perRow }
+
+    /// Whether any amount on the card is "at least", which the card then explains.
+    func hasAtLeast(in nutrition: Nutrition) -> Bool { trackers.contains { nutrition.isAtLeast($0.nutrient.key) } }
+
+    /// Neighbouring trackers of the same group, one card each.
+    static func of(_ trackers: [Tracker]) -> [TrackerGroup] {
+        trackers.reduce(into: []) { groups, tracker in
+            if groups.last?.name == tracker.nutrient.group {
+                groups[groups.count - 1] = TrackerGroup(trackers: groups[groups.count - 1].trackers + [tracker])
+            } else {
+                groups.append(TrackerGroup(trackers: [tracker]))
+            }
+        }
+    }
+}
+
 /// A nutrient shown on the day, with the daily amount it is measured against.
 struct Tracker: Equatable, Sendable {
     let nutrient: Nutrient

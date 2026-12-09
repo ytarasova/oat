@@ -62,6 +62,7 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     #expect(testFoods.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
     #expect(testFoods.foodUnit == rows["food_amount_unit"])
+    #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
 }
 
 @Test func findReturnsFoodsHoldingEveryWord() throws {
@@ -82,15 +83,16 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     #expect(try testFoods.find("beef OR dry", limit: 3).map(\.name) == ["Salami, dry or hard, pork, beef", "Soup, beef broth or bouillon, dry"])
 }
 
-@Test func aFoodCarriesItsRowPer100gAndAMissingValueIsAbsent() throws {
+@Test func aFoodCarriesItsRowValuesAndAMissingValueIsAbsent() throws {
     let testFoods = try fixtureFoods()
     let rows = try dataRows(fixture("data/foods.tsv"))
     for name in ["Oats", "Milk, skim"] {
         let food = try #require(try testFoods.find(name, limit: 5).first { $0.name == name })
         let row = try #require(rows.first { $0["id"] == String(food.id) })
-        #expect(food.per100g == Dictionary(uniqueKeysWithValues: testFoods.nutrients.compactMap { n in Double(row[n.key]!).map { (n.key, $0) } }))
+        #expect(food.valuesPer == testFoods.valuesPer)
+        #expect(food.values == Dictionary(uniqueKeysWithValues: testFoods.nutrients.compactMap { n in Double(row[n.key]!).map { (n.key, $0) } }))
     }
-    #expect(try testFoods.find("Milk, skim", limit: 1).first?.per100g["iron"] == nil, "the fixture's skim milk has no iron value")
+    #expect(try testFoods.find("Milk, skim", limit: 1).first?.values["iron"] == nil, "the fixture's skim milk has no iron value")
 }
 
 @Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {

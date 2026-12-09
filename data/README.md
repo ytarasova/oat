@@ -8,7 +8,7 @@ One row per food. It comes from USDA FoodData Central, SR Legacy, through `make 
 
 - `id`: USDA's food number.
 - `name`: USDA's description, with the school-food-programme note USDA appends to some names removed.
-- Every other column is a nutrient `key` from `nutrients.tsv`, in the same order: the amount in 100 g of the food, in that nutrient's `unit`. An empty cell means USDA has no value, which is unknown, not zero.
+- Every other column is a nutrient `key` from `nutrients.tsv`, in the same order: the amount in the weight the `grams_the_nutrient_values_are_for` setting names (100 g, as USDA gives them), in that nutrient's `unit`. An empty cell means USDA has no value, which is unknown, not zero.
 
 ## nutrients.tsv
 
@@ -37,10 +37,12 @@ One row per household measure of a food, such as "1 cup" or "1 slice". It comes 
 
 ## settings.tsv
 
-Limits built into the app, the label for food amounts, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings. Every one below must have its row, and the two limits must be numbers above zero (`foods_returned_per_search` a whole one): the build stops on a missing or bad one.
+Limits built into the app, the label for food amounts, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings. Every one below must have its row, and every number must be above zero, written in plain digits (a whole number where it counts something): the build stops on a missing or bad one.
 
 - `most_grams_of_one_food_in_a_meal`: the largest amount Oat accepts for one food in one meal. It is an amount a person ate, not a portion size. 5000 g is far past what one person eats at a sitting. The five USDA portions of 5,000 g or more (a whole waxgourd and four whole turkeys) are USDA's own and are not something to eat at one sitting, so the limit does not need to allow them. An amount above the limit is refused: nothing is logged, and the person is asked to say the meal again.
 - `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.
 - `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal.
+- `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs.
+- `learned_items_sent_to_the_model` and `reader_model` are not read by the app yet: the hosted reader that comes in the next plan reads them. The build still requires both.
 - `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
 - `reader_model`: the name of the model that reads a meal into foods and amounts.
