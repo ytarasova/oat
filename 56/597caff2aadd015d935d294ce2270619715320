@@ -1,0 +1,25 @@
+docs/superpowers/plans/2026-12-09-model-and-data-goal.md
+  s_4bf04dfb08bb00::t_98f30010b866c0 1-10
+docs/superpowers/plans/2026-12-09-model-and-data-master.md
+  s_4bf04dfb08bb00::t_a45ec742e7da73 1-196
+docs/superpowers/plans/2026-12-09-model-and-data-progress.md
+  s_4bf04dfb08bb00::t_662cb5bfd13adb 1-78
+docs/superpowers/specs/2026-12-09-model-and-data-design.md
+  s_4bf04dfb08bb00::t_b2bd53ff61b275 1-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56597caff2aadd015d935d294ce2270619715320",
+  "prompts": {},
+  "sessions": {
+    "s_4bf04dfb08bb00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4bf04dfb08bb00",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
