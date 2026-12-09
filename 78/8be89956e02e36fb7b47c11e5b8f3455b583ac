@@ -1,0 +1,83 @@
+.claude/agents/walker.md
+  s_8ed3c9cd94088a::t_10c42e8c84428d 1-47
+.claude/loopkit.json
+  s_8ed3c9cd94088a::t_2e42e2bf7d41f8 1-18
+.claude/loopkit/goal.md
+  s_8ed3c9cd94088a::t_fb4ff6d9b5ef52 1-10
+.claude/loopkit/lessons.md
+  s_8ed3c9cd94088a::t_22744b20c967be 1-3
+.claude/skills/adopt/CONSTITUTION.md
+  s_8ed3c9cd94088a::t_6c7f03938f1eec 1-93
+.claude/skills/adopt/SKILL.md
+  s_8ed3c9cd94088a::t_b891d6d39e9b99 1-168
+.claude/skills/adopt/rollout.md
+  s_8ed3c9cd94088a::t_1d99f1390645b4 1-55
+.claude/skills/analysis-synthesis/SKILL.md
+  s_8ed3c9cd94088a::t_39d6eb6f199779 1-133
+.claude/skills/intent/SKILL.md
+  s_8ed3c9cd94088a::t_ec302ab7972935 1-101
+.claude/skills/intent/template.md
+  s_8ed3c9cd94088a::t_d5d6995957f0c0 1-68
+.claude/skills/optimize/SKILL.md
+  s_8ed3c9cd94088a::t_0b59c1de5783ff 1-321
+.claude/skills/optimize/contract.md
+  s_8ed3c9cd94088a::t_4910428aa63156 1-214
+.claude/skills/write-goal/SKILL.md
+  s_8ed3c9cd94088a::t_e3dc9119329ffb 1-498
+.claude/skills/write-goal/agents/walker.md
+  s_8ed3c9cd94088a::t_61c3c889899de6 1-41
+.claude/skills/write-goal/models.md
+  s_8ed3c9cd94088a::t_68c50c5e457b9e 1-45
+.claude/skills/write-goal/owner-reader.md
+  s_8ed3c9cd94088a::t_1097f91911b7e5 1-96
+.claude/skills/write-goal/scripts/check-goal.py
+  s_8ed3c9cd94088a::t_35c62446cfa6f0 1-409
+.claude/skills/write-goal/scripts/check-pr.py
+  s_8ed3c9cd94088a::t_d026d590e4858c 1-382
+.claude/skills/write-goal/scripts/config.py
+  s_8ed3c9cd94088a::t_7428834919d068 1-95
+.claude/skills/write-goal/scripts/land-stack.py
+  s_8ed3c9cd94088a::t_5deed148f2f60c 1-273
+.claude/skills/write-goal/scripts/new-goal.py
+  s_8ed3c9cd94088a::t_03da432a4988ce 1-86
+.claude/skills/write-goal/scripts/progress.py
+  s_8ed3c9cd94088a::t_a0a8627ab1d092 1-98
+.claude/skills/write-goal/scripts/test_goal_kit.py
+  s_8ed3c9cd94088a::t_1af391ab7c7b48 1-1048
+.claude/skills/write-goal/subagents.md
+  s_8ed3c9cd94088a::t_4660e0fc18b4ff 1-35
+.claude/skills/write-goal/templates/goal-pr.md
+  s_8ed3c9cd94088a::t_fd11b328f3c93b 1-11
+.claude/skills/write-goal/templates/goal-production.md
+  s_8ed3c9cd94088a::t_b3d58471336f3d 1-13
+.claude/skills/write-goal/templates/master.md
+  s_8ed3c9cd94088a::t_3fe9d0bf1832de 1-68
+.claude/skills/write-goal/templates/progress.md
+  s_8ed3c9cd94088a::t_d7a47c92c6467d 1-63
+.github/pull_request_template.md
+  s_8ed3c9cd94088a::t_010066ed8abd01 1-33
+.github/workflows/check-pr.yml
+  s_8ed3c9cd94088a::t_d12a735bb56d94 1-42
+.mcp.json
+  s_8ed3c9cd94088a::t_8c7b0d9e037091 1-11
+CLAUDE.md
+  s_8ed3c9cd94088a::t_f00a3e1758518d 1-13
+CONSTITUTION.md
+  s_8ed3c9cd94088a::t_7e10287053dfbb 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "788be89956e02e36fb7b47c11e5b8f3455b583ac",
+  "prompts": {},
+  "sessions": {
+    "s_8ed3c9cd94088a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a434349741c4389fe",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
