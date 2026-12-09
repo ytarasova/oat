@@ -23,6 +23,7 @@ here the same turn. An ask is built and proven, or dropped by the owner by name 
 | A9 | "usual grams make no sense if those are ingridients / parts of a meal"; "make the model guess the amounts as well" | UC3, UC11 |
 | A10 | "build a proper app persistence - model - ... all the standard layers" | UC10 |
 | A11 | "Coke is not there?"; "No salt?"; "I said turkey sandwitch"; "raw turkey?"; "250g of milk! 50g of sugar!" | UC11 |
+| A12 | "where is voice input?"; "there is still no 'mic' icon on the input box" | UC13 |
 
 ## Use cases
 
@@ -39,10 +40,12 @@ names the use cases it proves, and every changeset's evidence is told by them.
 | UC6 | The model answers with a food id that is not in the table, or an amount no one could eat; the app says it could not read the meal and shows no invented food or number | cli |
 | UC7 | A person pastes their OpenRouter key into settings once; it is kept in the Keychain, shown afterwards only as its last four characters, and can be removed | ui |
 | UC8 | A person switches between Day, Week, Month and Year, sees each tracker as a daily average against its target over the days with meals, and taps a day in the strip to open it | ui |
-| UC9 | A maintainer changes a target, a name or a unit in the data folder, or adds a nutrient, runs the build, and the screen follows with no Swift changed | cli |
+| UC9 | A maintainer changes a default target, a name or a unit in the data folder, or adds a nutrient, runs the build, and the screen follows with no Swift changed, for every tracker the person has not set themselves | cli |
 | UC10 | A maintainer runs one check and it fails on a food name, a unit, a gram figure or a nutrient written in Swift, and on a view that reaches a store or a service | cli |
 | UC11 | A maintainer runs the match check: thirty sentences and ten changes go through the real model, and each comes back as the foods and gram ranges written beside it | cli |
 | UC12 | A person taps "Forget what Oat learned" in settings; their dishes and food choices are gone, their logged meals are not | ui |
+| UC13 | A person taps the microphone in the input bar, says a meal, sees their words appear in the field as they speak, and sends or edits them like typed text. Speech is turned to text on the phone; a person who refuses the microphone is told how to allow it and can still type | ui |
+| UC14 | A person opens Trackers in settings, changes a daily target, hides a tracker, or puts one back to its default, and the day and overview follow | ui |
 
 ## Models
 
@@ -56,9 +59,10 @@ subagent's model (haiku, sonnet or opus) and why; reviewers run on at least that
 | 1 | Database and layers | The reference database built from the data folder; the Model, Persistence, Services, Screen models and Views folders with the day screen moved onto them; trackers read from the database | The nutrient enum, the food word lists, the staples, usual servings and measure words in Swift | Oat, OatTests, tools, data, Makefile |
 | 2 | Hosted reader | The meal reader on OpenRouter with find-foods as its lookup and a checked structured answer; the key in settings; the match check | The on-device reader and every rule after it | Oat, OatTests, tools, Makefile |
 | 3 | Chat approval and learning | The reply in the chat, changes typed in the same field, dishes and food choices learned on approval and given to the model, forgetting them | The "Is this right?" sheet | Oat, OatTests, OatUITests |
-| 4 | Overview | Day, Week, Month, Year on one screen | nothing | Oat, OatTests, OatUITests |
+| 4 | Overview | Day, Week, Month, Year on one screen; trackers the person can change | nothing | Oat, OatTests, OatUITests |
+| 5 | Voice | A microphone in the input bar that turns speech to text on the phone | nothing | Oat, OatUITests, project.yml |
 
-Each plan is one PR, stacked on the plan it needs. Plan 1 is cut from `meal/days` (PR #9), because PRs #6 to #9 are open and unmerged and hold the day screen this work changes. Each needs the one before, except plan 4, which needs only plan 1 and may run beside plans 2 and 3.
+Each plan is one PR, stacked on the plan it needs. Plan 1 is cut from `meal/days` (PR #9), because PRs #6 to #9 are open and unmerged and hold the day screen this work changes. Each needs the one before, except plan 4, which needs only plan 1 and may run beside plans 2 and 3. Plan 5 needs plan 3. Every plan's PR carries its release notes and updates the "Use it" guide in `README.md` in the same change (§II.9); that is part of each plan's last step.
 
 ## Decisions, answered
 
@@ -67,15 +71,18 @@ An unanswered decision stops the run. An answer longer than a row is a decision 
 | Decision | Answer the run uses |
 | --- | --- |
 | Where the OpenRouter key lives | Typed into Oat's settings, kept in the Keychain. The owner's, 2026-12-09. For the run's own checks it is read from a git-ignored `.env` at the repo root, as `OPENROUTER_API_KEY`; the run never creates, buys or prints a key |
-| May meal text leave the phone | Yes: the sentence, the pending meal, and the person's dishes and food choices go to OpenRouter. No name, account or device id. The owner's, 2026-12-09 |
+| May meal text leave the phone | Yes: the sentence, the pending meal, and the person's dishes and food choices go to OpenRouter. No name, account or device id. The owner's, 2026-12-09: asked "Is that acceptable?", they answered "Yes, send meal text". This contradicts CONSTITUTION §IX.1 and §IX.2 as written; the directive holds for this run (§VIII.3), an edit to both clauses is proposed as its own PR off main, and each PR that sends text cites the break |
 | No connection | A dish said before works from memory; anything new says it needs a connection. No on-device fallback. The owner's, 2026-12-09 |
-| Which model | `anthropic/claude-haiku-5.5`, read from OpenRouter's public model list 2026-12-09 (tools and structured output supported). Kept as a setting with that default, in the data folder, not in Swift. The run's; the owner may change it |
+| Which model | `anthropic/claude-haiku-5.5`, read from OpenRouter's public model list 2026-12-09 (tools and structured output supported). Kept as a setting with that default, in the data folder, not in Swift. Every request asks OpenRouter for providers that do not keep or train on the text. The run's recommendation, under Waiting on for the owner to change |
+| Limits | The most one food can weigh, how many rows find-foods returns, how many dishes and choices go to the model, and the model's name are rows of `data/settings.tsv`, built into the database as a `setting` table. None is a number in Swift (§IV.6) |
+| A tracker's target | The data folder's default until the person sets their own in settings; only what they set is stored. A default changed in data reaches every tracker they have not set |
 | Amounts | The model judges each amount from the whole sentence and the food's portions. No table of usual servings. Amounts are learned per dish only. The owner's, 2026-12-09 |
 | A change to a dish already learned | Approving the same words again replaces the dish. The newest approval wins |
 | Removal of what was learned | One button in settings forgets every dish and food choice and leaves logged meals. Forgetting one dish is out of this goal |
 | Sharing | Nothing is shared. Memory stays in the app's own store on the phone |
 | A failed or malformed answer | Nothing is logged, the text stays in the field, and the message says to try again. Never a partial meal |
-| Meals logged before this change | Kept where the store opens; a store the new schema cannot open is reset, because the app has no users yet. The run's |
+| Meals logged before this change | Kept. A logged food already holds its nutrients by the same keys the data folder uses, so the new store reads old meals; a test opens a store written by `meal/days` and reads its meals. Nothing is reset or deleted |
+| Forgetting and text already sent | Forget clears the phone only, and the button's text says so. What was sent to the model before is not recalled. The run's, under Waiting on |
 | Portions | From USDA's portion file, into `data/portions.tsv`. The USDA host did not resolve on 2026-12-09; if it still does not, the table ships empty, the model judges amounts unaided, and the gap is listed in the last message |
 | General measures (a tablespoon is 15 ml) | No table: the hosted model knows them. The run's, in the spec |
 | Where reference data is built | `make data` builds `Oat/oat.sqlite` from `data/`; the file is git-ignored and built before every build and test |
@@ -94,7 +101,7 @@ An unanswered decision stops the run. An answer longer than a row is a decision 
 
 **Steps**
 
-1. Finish the reference database: `make data` runs `tools/build_db.py data Oat/oat.sqlite`; `make build`, `make test` and `make shots` depend on it; `tools/build_foods.py` reads its nutrient list from `data/nutrients.tsv` and also writes `data/portions.tsv`. Proves UC9. Model: sonnet, a specified script and Makefile change.
+1. Finish the reference database: `make data` runs `tools/build_db.py data Oat/oat.sqlite`; `make build`, `make test` and `make shots` depend on it; `tools/build_foods.py` reads its nutrient list from `data/nutrients.tsv` and also writes `data/portions.tsv`; `data/settings.tsv` (the limits and the model's name) becomes a `setting` table. Proves UC9. Model: sonnet, a specified script and Makefile change.
 2. The layers, as one change because the new values take the names of the old ones and the app cannot build with both: the Model layer (plain values Food, Nutrient, Portion, Nutrition, Tracker, proposed and logged meals in `Oat/Model`, with tests of sums, "at least" and averages); the Persistence layer in `Oat/Persistence` (the food store over the database, and the meal, target and memory stores over the person's store, each one a test can replace; targets made from the nutrients' defaults on first launch); the day screen moved onto a screen model and the stores; the nutrient enum and every word list deleted, in their own commit. The on-device reader stays for this plan only, stripped of its rules. Proves UC9, UC10. Model: opus, a change across modules with a schema.
 3. `make nodata`: a script that fails on domain data in `Oat/**/*.swift` (a quoted food name from the table, a unit, a nutrient key, a gram figure) and on a file under `Oat/Views` that imports the store or names a service. Wire it into `make test`. Proves UC10. Model: sonnet, a specified check.
 
@@ -179,7 +186,8 @@ An unanswered decision stops the run. An answer longer than a row is a decision 
 
 1. Sums over a period in `Oat/Services`: the daily average of each tracker over the days with meals, the count of those days, and per day how many targets were met. Proves UC8. Model: sonnet, specified arithmetic with tests.
 2. The overview screen model and view: the Day, Week, Month, Year switch, the arrows and calendar moving by that period, the cards as averages, the strip of days. Built from the canvas with `frontend-design:frontend-design`. Proves UC8. Model: opus, a screen from an open design.
-3. The walk through all four periods with seeded meals, and the UX review. Proves UC8. Model: opus, the UX review.
+3. Trackers in settings: change a daily target, hide a tracker, put one back to its default; only what the person set is stored. Proves UC14. Model: sonnet, a specified screen.
+4. The walk through all four periods with seeded meals and a changed target, and the UX review. Proves UC8, UC14. Model: opus, the UX review.
 
 **Gates**
 
@@ -192,3 +200,28 @@ An unanswered decision stops the run. An answer longer than a row is a decision 
 **Rollback.** Revert the PR.
 
 **Human steps.** None expected.
+
+## Plan 5: Voice
+
+**Measured facts (each with its source and when it was read, from `date -u`)**
+
+- The input bar has a text field and a send button and no microphone; 0 speech code in `Oat/` (`grep -rn Speech Oat`, 0 lines, 2026-12-09 22:00 UTC).
+- The design canvas holds a listening sheet with a live transcript: https://claude.ai/artifact/UiL2CLzSVfdr6jAaF9UUaR.
+
+**Steps**
+
+1. A speech service in `Oat/Services` over the system's on-device recognition: start, the words so far, stop, and each refusal (microphone, speech) as a message that says how to allow it. Audio is never stored or sent. The usage strings go in `project.yml`. Proves UC13. Model: opus, permissions and a live stream.
+2. The microphone in the input bar and the listening state, from the canvas with `frontend-design:frontend-design`; the words land in the same field. Proves UC13. Model: sonnet, a screen from a design.
+3. The walk on the simulator as far as it can go (the button, the refusal message, typing still works), the UX review, and what only a real phone can show listed for the owner. Proves UC13. Model: opus, the UX review.
+
+**Gates**
+
+- **G8 voice.** The walk shows the microphone, the listening state and the refusal message, 3 of 3, within the last code commit. Baseline: 0 of 3, read 2026-12-09. Source: `make shots`.
+
+**Failures.** A simulator with no speech input shows the refusal path only; the spoken path is then a human step on a real phone, never faked.
+
+**Coverage.** Unit tests of the service with a replaced recogniser; the walk.
+
+**Rollback.** Revert the PR.
+
+**Human steps.** Speaking a meal on a real phone, which the run cannot do. It holds nothing else.

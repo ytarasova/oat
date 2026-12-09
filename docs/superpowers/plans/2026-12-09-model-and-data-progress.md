@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 21:55 UTC):** plan 1 step 1 in flight
+**Now (2026-12-09 21:57 UTC):** plan 1 step 1 in flight
 
 Watched: 2026-12-09 21:55 UTC
 
@@ -16,6 +16,10 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
 - An OpenRouter key in `.env` at the repo root, as `OPENROUTER_API_KEY`. It unblocks plan 2 step 5 and G4, and the walks of plans 3 and 4 (G6). Plan 1, plan 2 steps 1 to 4 and plan 4 do not wait for it. Recommended: a key with a small credit limit, made for Oat alone.
+- PR #10 (https://github.com/ytarasova/oat/pull/10): the proposed edit to CONSTITUTION §IX.1 and §IX.2, and the lessons file. Yours to merge or refuse; holds nothing.
+- Which model reads the meals, and so which provider gets the text. The run uses `anthropic/claude-haiku-5.5` and asks OpenRouter for providers that do not keep or train on it. Say another and it is one row in `data/settings.tsv`. Holds nothing.
+- Rulings about people's data for you to see (§VIII.4), each the option that changes least: approving the same words again replaces the learned dish; one button forgets everything learned, forgetting a single dish is not built; nothing is shared; Forget clears the phone only and says so. Holds nothing.
+- The app icon: no image model is available to the run, so the ring drawn by code stays unless you supply an image. Holds nothing.
 
 ## In flight
 
@@ -35,11 +39,11 @@ time left, read again at every state change.
 | Plan 1 step 2: the layers, with its reviews and the walk | step 1 | 3h |
 | Plan 1 step 3: `make nodata`, with its review | step 2 | 1h |
 | Plan 1: whole-branch review and PR | step 3 | 1h |
-| The constitution edit proposed off main | nothing | 20m |
-| Plan 4: overview, 3 steps, its review and PR | plan 1 | 4h |
+| Plan 4: overview and trackers in settings, 4 steps, its review and PR | plan 1 | 5h |
 | Plan 2 steps 1 to 4: hosted reader, built against replayed answers | plan 1 | 5h |
 | Plan 2 step 5 and G4: the real model on forty rows | the key | 1h |
 | Plan 3: chat approval and learning, 4 steps, its review and PR | plan 2 | 5h |
+| Plan 5: voice, 3 steps, its review and PR | plan 3 | 4h |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
 ## Steps
@@ -59,6 +63,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [ ] G5 no key in the repo
 - [ ] G6 the chat walk
 - [ ] G7 periods
+- [ ] G8 voice
 
 ## Owner corrections
 
@@ -68,6 +73,11 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 
 | When | Their words | Kit change |
 | --- | --- | --- |
+| 2026-12-09 | "I need a model to handle this, not code trying to parse through intent!"; "what is this nonsense!!!" | lessons, "A model reads what a person meant": PR #10. general: PR #10 |
+| 2026-12-09 | "remove all measures, units, quantities, foods from code! it all belongs in app db!"; "the same goes towards trackers"; "usual grams make no sense if those are ingridients / parts of a meal" | lessons, "Domain data lives in the data folder": PR #10 |
+| 2026-12-09 | "design a proper data model"; "build a proper app persistence - model - ... all the standard layers" | lessons, "Design the data model and the layers before the code": PR #10. general: PR #10 |
+| 2026-12-09 | "why I cant type past first character?" | lessons, "The owner's simulator is theirs": PR #10. general: PR #10 |
+| 2026-12-09 | "[the squeezed calendar] !!!" | lessons, "Look at every screenshot before it is shown": PR #10. general: PR #10 |
 
 ## Rulings
 
@@ -83,3 +93,4 @@ Newest last, one line per state change, each with its UTC time.
 
 - 2026-12-09 21:50 UTC: plan written; baselines on `meal/days` d97c5e4: 27 unit tests passed, the walk passed, 224 lines of domain data in two Swift files, 0 of 4 periods, match 0 of 40 (unconfirmed).
 - 2026-12-09 21:55 UTC: plan branch data/app-db put back to building Swift (92b0df0, 27 tests pass); plan 1 steps 2 to 4 joined as one step by ruling; step 1 dispatched on sonnet
+- 2026-12-09 21:57 UTC: owner's read of the plan, by a fresh opus context: 7 objects, 2 asks; all applied: voice added as plan 5 (A12, UC13, G8), trackers the person can change (UC14), no data reset, limits as data, release notes per PR, PR #10 opened off main with the lessons and the proposed constitution edit
