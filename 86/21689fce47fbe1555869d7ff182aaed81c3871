@@ -1,0 +1,29 @@
+DESIGN.md
+  s_cfb142bc1cf5f6::t_c487f12066e20d 197-201
+Oat/DayView.swift
+  s_cfb142bc1cf5f6::t_e39c9a6338b619 17,54-56,60,64
+Oat/NutritionView.swift
+  s_cfb142bc1cf5f6::t_1b44c1d2fadad2 7-8,14,29-34
+Oat/ProposalView.swift
+  s_cfb142bc1cf5f6::t_23b6cc43be80a7 25-26,97-99
+OatUITests/DayFlowTests.swift
+  s_cfb142bc1cf5f6::t_f74d421857625e 28-32
+docs/superpowers/specs/2026-12-09-type-a-meal-design.md
+  s_cfb142bc1cf5f6::t_025f6970189562 117-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8621689fce47fbe1555869d7ff182aaed81c3871",
+  "prompts": {},
+  "sessions": {
+    "s_cfb142bc1cf5f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cfb142bc1cf5f6",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
