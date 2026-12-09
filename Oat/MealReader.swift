@@ -8,8 +8,8 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     let phrase: String
     var food: Food
     var grams: Double
-    /// True when the text gave no amount and the grams are the model's estimate.
-    let amountIsGuess: Bool
+    /// True when the text gave no amount and the grams are an estimate.
+    var amountIsGuess: Bool
     /// The foods the person may have meant, best first. Holds `food`.
     let choices: [Food]
 
@@ -62,6 +62,38 @@ struct MealReader: Sendable {
         return propose(read.items, said: text)
     }
 
+    /// Applies what the person said next ("no milk", "the tea was 300 grams") to a meal already read.
+    /// The model is given the meal as a list and the change, and returns the whole meal again.
+    /// Three kinds of change are applied by rule, because the model got them wrong when tried (2026-12-09):
+    /// an exact weight ("60 grams of oats"), taking a food out ("no milk"), and adding one ("and a banana").
+    func correct(_ items: [ProposedItem], said earlier: String, with change: String) async throws -> Reading {
+        let words = FoodData.words(change)
+        let noise = FoodData.fillers.union(Self.measures.map { FoodData.words($0)[0] })
+        // The item the change is about: the first whose own food words appear in the change.
+        let target = items.firstIndex { !Set(FoodData.words($0.phrase)).subtracting(noise).isDisjoint(with: words) }
+        var changed = items
+        if let weight = change.firstMatch(of: #/(\d+(?:\.\d+)?)\s*(?:g|grams?)\b/#.ignoresCase()), let grams = Double(weight.1), let target {
+            changed[target].grams = grams
+            changed[target].amountIsGuess = false
+            return changed[target].hasPlausibleAmount ? .meal(changed) : .nothingFound
+        }
+        if let first = words.first, ["no", "without", "remove", "drop", "not"].contains(first), let target {
+            changed.remove(at: target)
+            return .meal(changed)
+        }
+        if let first = words.first, ["and", "add", "also", "plu"].contains(first) {
+            guard case .meal(let more) = try await read(change) else { return .nothingFound }
+            return .meal(items + more)
+        }
+        if let reason = Self.unavailableReason { return .unavailable(reason) }
+        let meal = items.map { "\($0.phrase), \($0.grams.formatted(.number.grouping(.never))) grams" }.joined(separator: "; ")
+        let read = try await LanguageModelSession(instructions: """
+            You keep a list of the foods in one meal, each with its weight in grams. \
+            The person tells you a change. Give the whole list after the change: keep every food the change does not mention exactly as it is.
+            """).respond(to: "The meal: \(meal). The change: \(change)", generating: ReadMeal.self, options: GenerationOptions(sampling: .greedy)).content
+        return propose(read.items, said: earlier + " " + change)
+    }
+
     /// Words that state an amount. Without a digit or one of these in what was typed, every amount is the model's guess.
     static let measures: Set<String> = [
         "one", "two", "three", "four", "five", "six", "half", "quarter", "double", "cup", "glass", "bowl", "plate", "slice",
@@ -72,6 +104,8 @@ struct MealReader: Sendable {
     /// 250 g of milk and 50 g of sugar in a cup of tea. ponytail: a short hand-made table; a serving-size column
     /// from USDA's portion file is the upgrade. Changing the model's instructions to say this made it read worse.
     static let usualGrams: [String: Double] = [
+        "coke": 355, "cola": 355, "coca cola": 355, "pepsi": 355, "diet coke": 355, "coke zero": 355, "water": 250,
+        "salt": 1, "pepper": 0.5, "ketchup": 15, "peanut butter": 30,
         "tea": 240, "coffee": 240, "milk": 250, "sugar": 5, "honey": 10, "butter": 10, "jam": 15,
         "egg": 50, "toast": 30, "bread": 30, "rice": 160, "white rice": 160, "pasta": 140, "yogurt": 170,
     ]
@@ -90,8 +124,10 @@ struct MealReader: Sendable {
         let items = read.compactMap { item -> ProposedItem? in
             if let said, said.isDisjoint(with: FoodData.words(item.phrase) + FoodData.words(item.search)) { return nil }
             var found = foods.search(item.search, limit: Self.otherChoices + 1)
-            // A bare everyday word gets the everyday food, whatever the model made of it.
-            if let staple = foods.staple(for: item.phrase, ignoring: measures) {
+            // A bare everyday word gets the everyday food, whatever the model made of it,
+            // unless the person named a kind themselves ("skim milk").
+            let kind = FoodData.words(String(item.search.split(separator: ",", maxSplits: 1).dropFirst().first ?? ""))
+            if said?.isDisjoint(with: kind) ?? true, let staple = foods.staple(for: item.phrase, ignoring: measures) {
                 found = Array(([staple] + found.filter { $0.id != staple.id }).prefix(Self.otherChoices + 1))
             }
             guard let best = found.first else { return nil }

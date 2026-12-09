@@ -22,34 +22,35 @@ final class DayFlowTests: XCTestCase {
         app.textFields["meal"].typeText("a bowl of oats with milk")
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 120), "no proposal")
-        XCTAssertTrue(app.staticTexts["Is this right?"].exists)
-        shot("2-is-this-right")
+        // The reply sits above the input bar, in the same place the person typed; nothing is logged yet.
+        XCTAssertEqual(app.staticTexts["understood"].label, "I understood:")
+        let items = app.buttons.matching(identifier: "item")
+        XCTAssertEqual(items.count, 2, "oats and milk")
+        XCTAssertFalse(app.buttons["remove"].exists, "logged before confirming")
+        shot("2-understood")
 
-        app.buttons.matching(identifier: "food").firstMatch.tap()
+        items.firstMatch.tap()
         XCTAssertTrue(app.buttons["Oat bran, cooked"].waitForExistence(timeout: 5), "no other foods on offer")
-        shot("2b-other-foods")
+        XCTAssertTrue(app.buttons["Twice as much"].exists)
+        shot("2b-change-a-food")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the menu: closes it, picks nothing
 
-        // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
-        // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
-        let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
-        let before = calories.label
-        XCTAssertNotEqual(before, "Calories, 0 of 2,000 kcal")
-        let grams = app.textFields.matching(identifier: "grams").element(boundBy: 1)
-        grams.tap()
-        grams.typeText("0")
-        XCTAssertNotEqual(calories.label, before, "nutrition did not follow the amount")
-        grams.typeText("0")
-        XCTAssertFalse(app.buttons["log"].isEnabled, "25,000 g of milk can be logged")
-        grams.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue)
-        XCTAssertEqual(calories.label, before)
-        XCTAssertTrue(app.buttons["log"].isEnabled)
+        // A change typed in the same field: an exact weight, then a food taken out.
+        app.textFields["meal"].tap()
+        app.textFields["meal"].typeText("60 g of oats")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(items.firstMatch.label.contains("60 g"), "the weight was not changed: \(items.firstMatch.label)")
+        app.textFields["meal"].typeText("no milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertEqual(items.count, 1, "the milk is still there")
+        shot("2c-changed")
 
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10), "meal not in the day")
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal logged", "nothing says the meal went in")
         XCTAssertEqual(app.textFields["meal"].value as? String, "What did you eat?", "field not cleared after logging")
-        XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
+        // USDA: oats, 389 kcal per 100 g; 60 g is 233.
+        XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, "Calories, 233 of 2,000 kcal")
         shot("3-logged")
 
         app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
@@ -97,6 +98,17 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         sleep(2)  // the appearance change is not instant; an earlier shot came out light
         shot("6-relaunched-dark")
+
+        // The same words again bring back what was confirmed, corrections included: 60 g of oats, no milk.
+        app.textFields["meal"].tap()
+        app.textFields["meal"].typeText("a bowl of oats with milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.staticTexts["understood"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["understood"].label, "Same as last time:")
+        XCTAssertEqual(app.buttons.matching(identifier: "item").count, 1)
+        XCTAssertTrue(app.buttons.matching(identifier: "item").firstMatch.label.contains("60 g"))
+        shot("6b-remembered-dark")
+        app.buttons["cancel"].tap()
         XCUIDevice.shared.appearance = .light
 
         app.terminate()

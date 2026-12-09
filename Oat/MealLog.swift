@@ -35,6 +35,21 @@ struct LoggedItem: Codable, Equatable, Sendable {
 
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
 
+    /// The last meal logged under the same words, if any. This is how Oat learns: what the person confirmed
+    /// for "tea with milk" once, corrections included, is what "tea with milk" means the next time.
+    /// ponytail: whole-meal memory only; remembering a single food ("my milk is skim") across meals is the next step.
+    static func last(saying text: String, in context: ModelContext) -> Meal? {
+        let found = try? context.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.text.localizedStandardContains(text) }, sortBy: [SortDescriptor(\.eatenAt, order: .reverse)]))
+        return found?.first { $0.text.caseInsensitiveCompare(text) == .orderedSame }
+    }
+
+    /// This meal's foods as a proposal, for the same words said again. A food no longer in the table is left out.
+    func proposal(from foods: FoodData) -> [ProposedItem] {
+        items.compactMap { item in
+            foods.foods.first { $0.name == item.name }.map { ProposedItem(phrase: item.name, food: $0, grams: item.grams, amountIsGuess: false, choices: [$0]) }
+        }
+    }
+
     /// The meals eaten on the day that holds `moment`, newest first.
     static func eaten(on moment: Date) -> FetchDescriptor<Meal> {
         let start = Calendar.current.startOfDay(for: moment)

@@ -53,10 +53,13 @@ private struct Day: View {
         }
     }
 
-    struct Proposal: Identifiable {
-        let id = UUID()
-        let text: String
-        let items: [ProposedItem]
+    /// A meal read but not yet logged, shown as a reply above the input bar.
+    struct Proposal {
+        /// What the person typed: the meal, then each change.
+        var said: [String]
+        var items: [ProposedItem]
+        /// True when these are the foods confirmed the last time the same words were typed.
+        var remembered = false
     }
 
     /// A meal just removed, kept so it can be brought back.
@@ -103,16 +106,17 @@ private struct Day: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { bottomBar }
         .background(Theme.sky)
-        .sheet(item: $proposal) { proposal in
-            ProposalView(text: proposal.text, items: proposal.items) { items in
-                let meal = Meal(text: proposal.text, items: items.map(LoggedItem.init))
-                context.insert(meal)
-                save()
-                draft = ""
-                removed = nil
-                logged = meal
-            }
-        }
+    }
+
+    private func log(_ proposal: Proposal) {
+        // Stored under the first words typed, so the same words bring this meal back next time.
+        let meal = Meal(text: proposal.said[0], items: proposal.items.map(LoggedItem.init))
+        context.insert(meal)
+        save()
+        self.proposal = nil
+        draft = ""
+        removed = nil
+        logged = meal
     }
 
     private var today: Date { Calendar.current.date(byAdding: .day, value: daysBack, to: day) ?? day }
@@ -170,6 +174,21 @@ private struct Day: View {
                     self.logged = nil
                 }, expire: { self.logged = nil })
             }
+            if let pending = proposal {
+                ProposalReply(
+                    said: pending.said,
+                    items: Binding(get: { proposal?.items ?? [] }, set: { items in
+                        // Removing the last food leaves nothing to log.
+                        if items.isEmpty { proposal = nil } else { proposal?.items = items }
+                    }),
+                    remembered: pending.remembered,
+                    log: { log(pending) },
+                    cancel: {
+                        // The first words go back in the field, so nothing typed is lost.
+                        draft = pending.said[0]
+                        proposal = nil
+                    })
+            }
             if !isToday {
                 Button("Back to today") { daysBack = 0 }
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
@@ -184,7 +203,7 @@ private struct Day: View {
                     .accessibilityIdentifier("message")
             }
             HStack(spacing: Theme.unit) {
-                TextField("What did you eat?", text: $draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted))
+                TextField("What did you eat?", text: $draft, prompt: Text(proposal == nil ? "What did you eat?" : "Anything to change?").foregroundStyle(Theme.onSurfaceMuted))
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .submitLabel(.send)
                     .onSubmit(send)
@@ -217,13 +236,35 @@ private struct Day: View {
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, !reading else { return }
-        reading = true
         notice = nil
+        // The same words as a meal confirmed before mean that meal again: no reading, no guessing.
+        if proposal == nil, let last = Meal.last(saying: text, in: context) {
+            let items = last.proposal(from: reader.foods)
+            if !items.isEmpty {
+                proposal = Proposal(said: [text], items: items, remembered: true)
+                draft = ""
+                return
+            }
+        }
+        reading = true
         Task {
             defer { reading = false }
             do {
+                if let pending = proposal {
+                    // A meal is waiting: what was typed is a change to it.
+                    switch try await reader.correct(pending.items, said: pending.said.joined(separator: " "), with: text) {
+                    case .meal(let items):
+                        proposal = Proposal(said: pending.said + [text], items: items)
+                        draft = ""
+                    case .nothingFound: notice = "Oat could not make that change. Try \"no milk\" or \"200 g of tea\", or tap the food."
+                    case .unavailable(let reason): notice = reason
+                    }
+                    return
+                }
                 switch try await reader.read(text) {
-                case .meal(let items): proposal = Proposal(text: text, items: items)
+                case .meal(let items):
+                    proposal = Proposal(said: [text], items: items)
+                    draft = ""
                 case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
                 case .unavailable(let reason): notice = reason
                 }
