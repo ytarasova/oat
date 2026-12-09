@@ -1,0 +1,21 @@
+.github/pull_request_template.md
+  s_13abdfb385da30::t_b7625f7d68e48e 1-33
+.github/workflows/check-pr.yml
+  s_13abdfb385da30::t_42cb3bcac19c1f 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b92beb0ed8b1e26c1416afcdf9f26ec644ffe68d",
+  "prompts": {},
+  "sessions": {
+    "s_13abdfb385da30": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_13abdfb385da30",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
