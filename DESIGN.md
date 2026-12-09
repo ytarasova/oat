@@ -199,6 +199,15 @@ nutrient, say "at least".
 - **Nutrient bar**: the same pill in muted ink, for calories, the limits,
   vitamins and minerals. Vitamins and minerals sit two to a row with the
   amount under the bar.
+- **Bar track**: the bar's own colour at 18% opacity, full width.
+- **Undo bar**: a glass capsule above the input bar, "Meal removed" and
+  "Undo", gone after five seconds.
+- **Message line**: one `label` line in ink above the input bar, for what
+  Oat could not do. No icon, no colour.
+- **Touch targets**: every button is at least 44 points in both directions,
+  whatever the size of its icon.
+- **Large text**: at accessibility sizes, vitamins and minerals go back to
+  one per row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
   cards scrolling beneath do not show through. A microphone and a camera
   button join it later.

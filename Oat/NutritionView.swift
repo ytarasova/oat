@@ -5,17 +5,18 @@ import SwiftUI
 struct NutritionView: View {
     let nutrition: Nutrition
 
-    private let columns = [GridItem(.flexible(), spacing: Theme.cardPadding), GridItem(.flexible())]
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
             ForEach(Nutrient.Group.allCases, id: \.self) { group in
+                // Vitamins and minerals are many and alike, so they sit two to a row, until the text is too large for half a card.
+                let paired = (group == .vitamins || group == .minerals) && !typeSize.isAccessibilitySize
                 VStack(alignment: .leading, spacing: Theme.unit) {
                     Text(group.rawValue).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
-                    // Vitamins and minerals are many and alike, so they sit two to a row.
-                    LazyVGrid(columns: group == .vitamins || group == .minerals ? columns : [GridItem(.flexible())], alignment: .leading, spacing: Theme.unit) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: paired ? 2 : 1), alignment: .leading, spacing: Theme.unit) {
                         ForEach(Nutrient.allCases.filter { $0.group == group }, id: \.self) {
-                            NutrientRow(nutrient: $0, nutrition: nutrition, stacked: group == .vitamins || group == .minerals)
+                            NutrientRow(nutrient: $0, nutrition: nutrition, stacked: paired || typeSize.isAccessibilitySize)
                         }
                     }
                 }
@@ -30,12 +31,12 @@ struct NutritionView: View {
 struct NutrientRow: View {
     let nutrient: Nutrient
     let nutrition: Nutrition
-    /// Half-width rows put the amount under the bar: beside the name it wraps and breaks words.
+    /// Narrow rows and very large text put the amount under the bar: beside the name it wraps and breaks words.
     let stacked: Bool
 
     var body: some View {
         let name = Text(nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
-        let amount = Text(Self.amountText(nutrient, nutrition)).font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+        let amount = Text(Self.amountText(nutrient, nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
         VStack(alignment: .leading, spacing: Theme.unit / 2) {
             if stacked {
                 name

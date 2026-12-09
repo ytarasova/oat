@@ -8,6 +8,9 @@ struct ProposalView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    /// A meal can be logged when it has a food and every amount is one a person could have eaten.
+    private var canLog: Bool { !items.isEmpty && items.allSatisfy(\.hasPlausibleAmount) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
@@ -19,11 +22,12 @@ struct ProposalView: View {
                 if items.isEmpty {
                     Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
                 } else {
-                    NutritionView(nutrition: items.map(\.nutrition).reduce(Nutrition(), +))
+                    NutritionView(nutrition: items.filter(\.hasPlausibleAmount).map(\.nutrition).reduce(Nutrition(), +))
                 }
             }
             .padding(Theme.screenPadding)
         }
+        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: Theme.cardGap) {
                 Button("Cancel") { dismiss() }
@@ -34,13 +38,16 @@ struct ProposalView: View {
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .background(Theme.primary, in: .capsule)
                     .foregroundStyle(Theme.onPrimary)
-                    .disabled(items.isEmpty)
-                    .opacity(items.isEmpty ? 0.4 : 1)
+                    .disabled(!canLog)
+                    .opacity(canLog ? 1 : Theme.disabledOpacity)
                     .accessibilityIdentifier("log")
             }
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Theme.onSurface)
-            .padding(Theme.screenPadding)
+            .padding(.horizontal, Theme.screenPadding)
+            .padding(.vertical, Theme.unit)
+            // The same strip as the day's input bar: without it the cards show through behind the buttons.
+            .background(.regularMaterial)
         }
         .background(Theme.sky)
     }
@@ -50,14 +57,19 @@ private struct ItemCard: View {
     @Binding var item: ProposedItem
     let remove: () -> Void
 
+    /// Room for four digits at the default text size; grows with the person's text size.
+    @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center) {
                 Text(item.phrase).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                 Spacer()
                 Button("Remove", systemImage: "xmark", action: remove)
                     .labelStyle(.iconOnly)
                     .foregroundStyle(Theme.onSurfaceMuted)
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
+                    .contentShape(.rect)
                     .accessibilityLabel("Remove \(item.phrase)")
             }
             Menu {
@@ -70,21 +82,26 @@ private struct ItemCard: View {
                     if item.choices.count > 1 { Image(systemName: "chevron.up.chevron.down").font(.caption) }
                 }
                 .foregroundStyle(Theme.onSurface)
+                .frame(minHeight: Theme.buttonHeight)
             }
             .disabled(item.choices.count < 2)
             .accessibilityHint("Pick a different food")
+            .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
                 TextField("Amount", value: $item.grams, format: .number)
                     .keyboardType(.decimalPad)
-                    .frame(width: Theme.unit * 7)
+                    .frame(width: amountWidth)
                     .font(.subheadline.weight(.medium))
                     .accessibilityLabel("Grams of \(item.phrase)")
+                    .accessibilityIdentifier("grams")
                 Text("g").font(.subheadline)
-                if item.amountIsGuess {
-                    Text("How much was it? This is a guess.").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
-                }
             }
             .foregroundStyle(Theme.onSurface)
+            if !item.hasPlausibleAmount {
+                Text("Enter how many grams it was.").font(.caption).foregroundStyle(Theme.onSurface)
+            } else if item.amountIsGuess {
+                Text("How much was it? This is a guess.").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.cardPadding)

@@ -1,14 +1,16 @@
 import XCTest
 
 /// Walks the day screen as a person would and saves a screenshot per step to `SHOTS_DIR`.
+/// It needs an empty day to start from: `make shots` removes the app first.
 /// Reading a meal needs the on-device model. Where it is missing (CI), the walk checks that the
 /// screen says so and stops there.
 final class DayFlowTests: XCTestCase {
     @MainActor func testTypeAMealThenRemoveIt() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type what you ate below."].exists)
+        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type what you ate below."].exists, "the day is not empty; run through `make shots`")
         shot("1-empty-day")
 
         if app.staticTexts["message"].exists {
@@ -23,15 +25,32 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
         shot("2-is-this-right")
 
+        // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
+        // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
+        let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
+        let before = calories.label
+        XCTAssertNotEqual(before, "Calories, 0 of 2,000 kcal")
+        let grams = app.textFields.matching(identifier: "grams").element(boundBy: 1)
+        grams.tap()
+        grams.typeText("0")
+        XCTAssertNotEqual(calories.label, before, "nutrition did not follow the amount")
+        grams.typeText("0")
+        XCTAssertFalse(app.buttons["log"].isEnabled, "25,000 g of milk can be logged")
+        grams.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual(calories.label, before)
+        XCTAssertTrue(app.buttons["log"].isEnabled)
+
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10), "meal not in the day")
         XCTAssertEqual(app.textFields["meal"].value as? String, "What did you eat?", "field not cleared after logging")
+        XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
         shot("3-logged")
 
         app.textFields["meal"].tap()
         app.textFields["meal"].typeText("asdf qwer")
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.staticTexts["message"].waitForExistence(timeout: 120))
+        XCTAssertEqual(app.staticTexts["message"].label, "Oat found no food in that. Try naming what you ate.")
         XCTAssertEqual(app.textFields["meal"].value as? String, "asdf qwer", "the typed text was lost")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "something was logged")
         shot("4-nothing-found")
@@ -51,6 +70,13 @@ final class DayFlowTests: XCTestCase {
         sleep(2)  // the appearance change is not instant; an earlier shot came out light
         shot("6-relaunched-dark")
         XCUIDevice.shared.appearance = .light
+
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        sleep(2)
+        shot("7-largest-text")
     }
 
     @MainActor private func shot(_ name: String) {

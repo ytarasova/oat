@@ -16,6 +16,8 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     var others: [Food] { choices.filter { $0 != food } }
 
     var nutrition: Nutrition { food.nutrition(grams: grams) }
+    /// False for an amount no one could have eaten; the model and the person can both give one.
+    var hasPlausibleAmount: Bool { grams > 0 && grams <= MealReader.mostGrams }
 }
 
 enum Reading: Equatable, Sendable {
@@ -65,10 +67,10 @@ struct MealReader: Sendable {
     func propose(_ read: [ReadItem]) -> Reading {
         let items = read.compactMap { item -> ProposedItem? in
             // The model can return any number; one outside a plausible serving is not an amount.
-            guard item.grams > 0, item.grams <= Self.mostGrams else { return nil }
             let found = foods.search(item.search, limit: Self.otherChoices + 1)
             guard let best = found.first else { return nil }
-            return ProposedItem(phrase: item.phrase, food: best, grams: item.grams, amountIsGuess: !item.amountStated, choices: found)
+            let proposed = ProposedItem(phrase: item.phrase, food: best, grams: item.grams, amountIsGuess: !item.amountStated, choices: found)
+            return proposed.hasPlausibleAmount ? proposed : nil
         }
         return items.isEmpty ? .nothingFound : .meal(items)
     }

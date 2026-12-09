@@ -24,16 +24,15 @@ struct LoggedItem: Codable, Equatable, Sendable {
     var eatenAt: Date
     /// What the person typed.
     var text: String
-    // JSON, not a SwiftData relationship: the items are read and written only with their meal.
-    private var itemsJSON: Data
+    /// Stored with the meal, not as a relationship: the items are read and written only with their meal.
+    var items: [LoggedItem]
 
     init(text: String, items: [LoggedItem], eatenAt: Date = .now) {
         self.text = text
         self.eatenAt = eatenAt
-        itemsJSON = try! JSONEncoder().encode(items)
+        self.items = items
     }
 
-    var items: [LoggedItem] { (try? JSONDecoder().decode([LoggedItem].self, from: itemsJSON)) ?? [] }
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
 
     /// The meals eaten on the day that holds `moment`, newest first.
