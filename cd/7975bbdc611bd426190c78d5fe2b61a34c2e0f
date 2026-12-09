@@ -1,0 +1,31 @@
+Makefile
+  s_cd442c4fbd1699::t_4a6582bb8df4c1 2,18-24
+Oat/FoodData.swift
+  s_cd442c4fbd1699::t_cea5af85a6af3e 15-58,72
+Oat/MealReader.swift
+  s_cd442c4fbd1699::t_6a93be61a8c603 1-79
+OatTests/MealReaderTests.swift
+  s_cd442c4fbd1699::t_73b44d1c5c8032 1-78
+docs/superpowers/plans/2026-12-09-type-a-meal.md
+  s_cd442c4fbd1699::t_53363d415805e6 28-31,49-51,53-54
+docs/superpowers/specs/2026-12-09-type-a-meal-design.md
+  s_cd442c4fbd1699::t_0fe2cc85534a69 94-104,194-195
+tools/match-check/main.swift
+  s_cd442c4fbd1699::t_df684752e90cca 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cd7975bbdc611bd426190c78d5fe2b61a34c2e0f",
+  "prompts": {},
+  "sessions": {
+    "s_cd442c4fbd1699": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cd442c4fbd1699",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
