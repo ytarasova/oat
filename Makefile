@@ -10,12 +10,13 @@ build:
 
 # Launch the built app in the first available iPhone simulator and save the first screen, light and dark, to shots/.
 # The sleeps are how long the app and the appearance change take to settle on a CI runner; raise them if a shot is blank.
+# It fails if the app is not running after the last shot. It cannot tell a drawn screen from a blank one: open the images.
 SETTLE ?= 8
 shots: build
 	mkdir -p shots
+	rm -f shots/*.png
 	xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}' > shots/.device
-	xcrun simctl boot "$$(cat shots/.device)"
-	xcrun simctl bootstatus "$$(cat shots/.device)"
+	xcrun simctl bootstatus "$$(cat shots/.device)" -b
 	xcrun simctl install "$$(cat shots/.device)" build/Debug-iphonesimulator/Oat.app
 	xcrun simctl ui "$$(cat shots/.device)" appearance light
 	xcrun simctl launch "$$(cat shots/.device)" app.oat.Oat
@@ -24,4 +25,5 @@ shots: build
 	xcrun simctl ui "$$(cat shots/.device)" appearance dark
 	sleep $(SETTLE)
 	xcrun simctl io "$$(cat shots/.device)" screenshot shots/day-dark.png
+	xcrun simctl spawn "$$(cat shots/.device)" launchctl list | grep -q 'UIKitApplication:app.oat.Oat'
 	xcrun simctl shutdown "$$(cat shots/.device)"

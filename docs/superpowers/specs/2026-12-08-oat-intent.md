@@ -105,9 +105,12 @@ entries made from it, and their targets.
 
 ## Grants
 
-None given. The owner asked for the intake and the bootstrap ("run the
-intake, after that bootstrap the new project under ~/Projects") and has
-granted nothing beyond them: no commits, no GitHub repo, no PRs, no merges.
+- A public GitHub repo, commits and open PRs for the bootstrap: "create a
+  repo in github and ship it - public is okay" (2026-12-08).
+- CI: "create a ci/cd" (2026-12-08).
+
+Not granted: merging, anything in the owner's Apple developer account, and
+any later run opening PRs without being asked.
 
 ## Proof
 
