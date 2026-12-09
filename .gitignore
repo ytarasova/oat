@@ -6,6 +6,8 @@ DerivedData/
 .build/
 build/
 shots/
+Oat/oat.sqlite
+.env
 __pycache__/
 *.pyc
 .superpowers/
