@@ -1,0 +1,33 @@
+.gitignore
+  s_8ed3c9cd94088a::t_e0b61583cf66cb 1-6
+DESIGN.md
+  s_8ed3c9cd94088a::t_2a39cb8235291e 1-198
+Oat/DayView.swift
+  s_8ed3c9cd94088a::t_25e13ecb13b42d 1-38
+Oat/OatApp.swift
+  s_8ed3c9cd94088a::t_e8d58a313faedf 1-10
+Oat/Theme.swift
+  s_8ed3c9cd94088a::t_4a07dd238f5985 1-43
+README.md
+  s_8ed3c9cd94088a::t_6be401997f7021 1-23
+docs/superpowers/specs/2026-12-08-oat-intent.md
+  s_8ed3c9cd94088a::t_d4f45926b6a813 1-158
+project.yml
+  s_8ed3c9cd94088a::t_3035fec5942ab4 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11294de5c3c1dafe14db320cc5abdd178b825f93",
+  "prompts": {},
+  "sessions": {
+    "s_8ed3c9cd94088a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a434349741c4389fe",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
