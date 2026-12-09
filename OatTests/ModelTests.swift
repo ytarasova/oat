@@ -30,10 +30,12 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
 @Test func overALimitIsOverNotReached() {
     let over = Food(id: 3, name: "Over", per100g: ["a": 60, "b": 2400]).nutrition(grams: 100)
     let at = Food(id: 4, name: "At", per100g: ["b": 2300]).nutrition(grams: 100)
-    #expect(Tracker(nutrient: limit, target: 2300).isOver(over))
-    #expect(!Tracker(nutrient: limit, target: 2300).isOver(at))  // exactly at the limit is not over
-    #expect(!Tracker(nutrient: reach, target: 50).isOver(over))  // past a target to reach is not a problem
+    #expect(Tracker(nutrient: limit, target: 2300).over(over) == 100)
+    #expect(Tracker(nutrient: limit, target: 2300).over(at) == nil)  // exactly at the limit is not over
+    #expect(Tracker(nutrient: reach, target: 50).over(over) == nil)  // past a target to reach is not a problem
     #expect(Tracker(nutrient: reach, target: 50).share(of: over) == 1.2)
+    #expect(Tracker(nutrient: reach, target: 50).filled(by: over) == 1)  // a bar is never more than full
+    #expect(Tracker(nutrient: reach, target: 50).filled(by: both.nutrition(grams: 250)) == 0.5)
 }
 
 @Test func aTargetOfZeroIsNoShareNotNaN() {
@@ -43,32 +45,44 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
 
 @Test func aTrackerSaysOverNotReachedAndAtLeast() {
     let day = both.nutrition(grams: 1250) + onlyA.nutrition(grams: 0)
-    #expect(NutrientRow.amountText(Tracker(nutrient: limit, target: 2300), day) == "at least 2,500 mg, 200 over")
-    #expect(NutrientRow.amountText(Tracker(nutrient: reach, target: 50), day) == "125 of 50 g")
-    #expect(NutrientRow.amountText(Tracker(nutrient: reach, target: 1.7), onlyA.nutrition(grams: 10)) == "0.4 of 1.7 g")
+    #expect(Tracker(nutrient: limit, target: 2300).text(for: day) == "at least 2,500 mg, 200 over")
+    #expect(Tracker(nutrient: reach, target: 50).text(for: day) == "125 of 50 g")
+    #expect(Tracker(nutrient: reach, target: 1.7).text(for: onlyA.nutrition(grams: 10)) == "0.4 of 1.7 g")
 }
 
 @Test func aProposedMealLogsOnlyAmountsSomeoneCouldEat() {
     let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])
     var meal = ProposedMeal(text: "both", items: [item], mostGrams: 5000)
     #expect(meal.canLog)
-    for grams in [0, -5, 5000.5, .nan, .infinity] {
-        meal.items[0].grams = grams
-        #expect(!meal.canLog, "\(grams) g")
-        #expect(meal.nutrition == Nutrition(), "\(grams) g counted")
+    for text in ["0", "-5", "5000.5", "NaN", "", "  ", "abc", "2 g"] {
+        meal.items[0].amountText = text
+        #expect(!meal.canLog, "'\(text)'")
+        #expect(meal.nutrition == Nutrition(), "'\(text)' counted")
+        #expect(meal.logged(at: .now) == nil, "'\(text)' logged")
     }
-    meal.items[0].grams = 5000
+    meal.items[0].amountText = "5000"
     #expect(meal.canLog)  // exactly the most is allowed
     meal.items = []
     #expect(!meal.canLog)
 }
 
-@Test func aLoggedMealKeepsTheProposedNumbers() {
+@Test func theAmountLoggedIsTheAmountShown() throws {
+    var meal = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 2, amountIsGuess: false, choices: [both])], mostGrams: 5000)
+    #expect(meal.items[0].amountText == "2")
+    meal.items[0].amountText = ""  // cleared: the last number read is not kept
+    #expect(meal.items[0].grams == nil)
+    #expect(!meal.canLog)
+    meal.items[0].amountText = "12.5"
+    #expect(try #require(meal.logged(at: .now)).items[0].grams == 12.5)
+}
+
+@Test func aLoggedMealKeepsTheProposedNumbers() throws {
     let items = [ProposedItem(phrase: "both", food: both, grams: 150, amountIsGuess: true, choices: [both]),
                  ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false, choices: [onlyA])]
     let meal = ProposedMeal(text: "both and a", items: items, mostGrams: 5000)
-    let logged = LoggedMeal(eatenAt: .now, text: meal.text, items: meal.items.map(LoggedItem.init))
+    let logged = try #require(meal.logged(at: .now))
     #expect(logged.nutrition == meal.nutrition)
     #expect(logged.items.map(\.name) == ["Both", "Only a"])
+    #expect(logged.items.map(\.grams) == [150, 30])
     #expect(logged.nutrition.isAtLeast("b"))
 }

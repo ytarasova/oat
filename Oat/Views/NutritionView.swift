@@ -71,7 +71,7 @@ struct NutrientRow: View {
 
     var body: some View {
         let name = Text(tracker.nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
-        let amount = Text(Self.amountText(tracker, nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+        let amount = Text(tracker.text(for: nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
         let colour = Theme.bar(tracker.nutrient.colour)
         VStack(alignment: .leading, spacing: Theme.unit / 2) {
             if stacked {
@@ -87,26 +87,13 @@ struct NutrientRow: View {
                 .frame(height: Theme.barHeight)
                 .overlay(alignment: .leading) {
                     GeometryReader { bar in
-                        Capsule().fill(colour).frame(width: bar.size.width * min(max(tracker.share(of: nutrition), 0), 1))
+                        Capsule().fill(colour).frame(width: bar.size.width * tracker.filled(by: nutrition))
                     }
                 }
             if stacked { amount }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("nutrient-\(tracker.nutrient.key)")
-        .accessibilityLabel("\(tracker.nutrient.name), \(Self.amountText(tracker, nutrition))")
-    }
-
-    /// "12 of 50" and the unit; "at least" before it when a food had no value; "2,500", the unit and "200 over" past a limit.
-    /// Over a limit is said in words, never in red: DESIGN.md, Voice.
-    static func amountText(_ tracker: Tracker, _ nutrition: Nutrition) -> String {
-        let eaten = nutrition.amount(tracker.nutrient.key), unit = tracker.nutrient.unit
-        let atLeast = nutrition.isAtLeast(tracker.nutrient.key) ? "at least " : ""
-        if tracker.isOver(nutrition) { return "\(atLeast)\(number(eaten)) \(unit), \(number(eaten - tracker.target)) over" }
-        return "\(atLeast)\(number(eaten)) of \(number(tracker.target)) \(unit)"
-    }
-
-    private static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 1 : 0))))
+        .accessibilityLabel("\(tracker.nutrient.name), \(tracker.text(for: nutrition))")
     }
 }

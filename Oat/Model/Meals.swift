@@ -6,13 +6,29 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     /// The person's own words for this food.
     let phrase: String
     var food: Food
-    var grams: Double
+    /// The amount as the person sees and edits it.
+    var amountText: String
     /// True when the text gave no amount and the grams are the reader's estimate.
     let amountIsGuess: Bool
     /// The foods the person may have meant, best first. Holds `food`.
     let choices: [Food]
 
-    var nutrition: Nutrition { food.nutrition(grams: grams) }
+    init(phrase: String, food: Food, grams: Double, amountIsGuess: Bool, choices: [Food]) {
+        self.phrase = phrase
+        self.food = food
+        amountText = grams.formatted(.number.grouping(.never))
+        self.amountIsGuess = amountIsGuess
+        self.choices = choices
+    }
+
+    /// The amount the field holds, or nil when it is blank or not a number: what is logged is what is shown.
+    /// The whole text must be the number, in the person's own notation: "2 g" or "2x" is not read as 2.
+    var grams: Double? {
+        let reader = NumberFormatter()
+        reader.numberStyle = .decimal
+        return reader.number(from: amountText.trimmingCharacters(in: .whitespaces))?.doubleValue
+    }
+    var nutrition: Nutrition { food.nutrition(grams: grams ?? 0) }
 }
 
 /// A meal read from what the person typed, not logged until they say so.
@@ -23,10 +39,17 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double
 
-    /// False for an amount no one could have eaten; the reader and the person can both give one.
-    func isPlausible(_ item: ProposedItem) -> Bool { item.grams > 0 && item.grams <= mostGrams }
+    /// False for a missing amount, or one no one could have eaten; the reader and the person can both give one.
+    func isPlausible(_ item: ProposedItem) -> Bool { item.grams.map { $0 > 0 && $0 <= mostGrams } ?? false }
     var canLog: Bool { !items.isEmpty && items.allSatisfy(isPlausible) }
     var nutrition: Nutrition { items.filter(isPlausible).map(\.nutrition).reduce(Nutrition(), +) }
+
+    /// The meal as it is logged at `moment`, with each food's numbers copied; nil while it cannot be logged.
+    func logged(at moment: Date) -> LoggedMeal? {
+        guard canLog else { return nil }
+        let items = items.compactMap { item in item.grams.map { LoggedItem(name: item.food.name, grams: $0, per100g: item.food.per100g) } }
+        return LoggedMeal(eatenAt: moment, text: text, items: items)
+    }
 }
 
 /// One food of a logged meal. Its nutrition is copied here when the meal is logged,
@@ -38,12 +61,6 @@ struct LoggedItem: Codable, Equatable, Sendable {
     /// Per 100 g, by nutrient key. A nutrient USDA had no value for is absent,
     /// and one added to Oat after this meal was logged is absent too: both read as unknown.
     var per100g: [String: Double]
-
-    init(_ item: ProposedItem) {
-        name = item.food.name
-        grams = item.grams
-        per100g = item.food.per100g
-    }
 
     var nutrition: Nutrition { Nutrition(per100g: per100g, grams: grams) }
 }

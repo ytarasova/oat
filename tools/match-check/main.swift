@@ -18,7 +18,7 @@ for meal in meals {
     switch try await reader.read(meal) {
     case .meal(let proposed):
         for item in proposed.items {
-            print("  \(item.phrase): \(item.grams.formatted()) \(unit)\(item.amountIsGuess ? " (guess)" : "") -> \(item.food.name)")
+            print("  \(item.phrase): \(item.amountText) \(unit)\(item.amountIsGuess ? " (guess)" : "") -> \(item.food.name)")
             for other in item.choices.dropFirst() { print("      or \(other.name)") }
         }
     case .nothingFound: print("  nothing found")
