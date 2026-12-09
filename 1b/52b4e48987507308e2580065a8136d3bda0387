@@ -1,0 +1,23 @@
+Makefile
+  s_5a6273e16a8845::t_ab0a290114e3d1 30-31
+project.yml
+  s_5a6273e16a8845::t_5951d96e91378e 39
+tools/match-check/main.swift
+  s_5a6273e16a8845::t_6fda07c35f0db5 3,13-15,19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1b52b4e48987507308e2580065a8136d3bda0387",
+  "prompts": {},
+  "sessions": {
+    "s_5a6273e16a8845": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5a6273e16a8845",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
