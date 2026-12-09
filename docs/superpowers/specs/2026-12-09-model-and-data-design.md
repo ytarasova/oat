@@ -153,7 +153,7 @@ Still open, each needs the owner:
 
 ## Out of scope
 
-Voice input, photos, suggested meals by time of day, sharing, an account, a server.
+Photos, suggested meals by time of day, sharing, an account, a server.
 
 ## Proof
 
