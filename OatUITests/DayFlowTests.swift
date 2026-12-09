@@ -115,6 +115,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal removed")
         XCTAssertFalse(app.buttons["remove"].exists)
+        // The day is empty again: its line shows under "Meals", above the undo bar and the input bar, once the scroll settles.
+        let empty = app.staticTexts["Nothing logged yet. Type what you ate below."]
+        XCTAssertTrue(empty.waitForExistence(timeout: 5), "no empty-day line after removing the last meal")
+        sleep(1)
+        XCTAssertLessThanOrEqual(empty.frame.maxY, app.buttons["undo"].frame.minY, "the empty-day line is under the bars")
         shot("5-removed")
 
         app.buttons["undo"].tap()
@@ -126,6 +131,11 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         sleep(2)  // the appearance change is not instant; an earlier shot came out light
         shot("6-relaunched-dark")
+        app.buttons["pickDay"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar in dark")
+        sleep(1)
+        shot("6b-calendar-dark")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
         XCUIDevice.shared.appearance = .light
 
         app.terminate()
@@ -138,6 +148,12 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar at the largest text")
         sleep(1)
         shot("7b-calendar-largest-text")
+        let done = app.buttons["calendarDone"]
+        XCTAssertTrue(done.exists, "no visible way out of the calendar")
+        XCTAssertGreaterThanOrEqual(done.frame.height, 44)
+        done.tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
     }
 
     @MainActor private func shot(_ name: String) {

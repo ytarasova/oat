@@ -6,8 +6,12 @@ struct DayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
+    /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
+    @State private var calendarHeight: CGFloat = 0
+    private static let dayEnd = "dayEnd"
 
     var body: some View {
+        ScrollViewReader { scroll in
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
                 HStack {
@@ -30,11 +34,18 @@ struct DayView: View {
                 ForEach(screen.dayMeals) { meal in
                     MealCard(meal: meal, unit: screen.foodUnit) { screen.remove(meal) }
                 }
+                Color.clear.frame(height: 0).id(Self.dayEnd)
             }
             .padding(Theme.screenPadding)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { bottomBar }
+        // A removed meal was in view, at the foot of the day; the day shrinks and the undo bar grows the inset at once,
+        // which left the foot of the day, often its "nothing logged" line, under the bars.
+        .onChange(of: screen.removed) {
+            if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
+        }
+        }
         .background(Theme.sky)
         .sheet(item: $screen.proposal) { proposal in
             ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
@@ -45,17 +56,38 @@ struct DayView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in screen.checkToday() }
     }
 
-    /// The day picker. A graphical calendar has no size of its own: in a popover it was squeezed to a sliver, so it gets
-    /// one at the default text sizes; at accessibility sizes it opens as a sheet, which gives it the whole width.
+    /// The day picker, tinted ink like the rest of the screen. A graphical calendar has no size of its own: in a popover
+    /// it was squeezed to a sliver, so it gets one at the default text sizes. At accessibility sizes it opens as a sheet
+    /// on the sky, in a glass card with a Done button, as tall as the calendar and no taller.
     @ViewBuilder private var calendar: some View {
         let picker = DatePicker("Day", selection: pickedDay, in: ...screen.today, displayedComponents: .date)
             .datePickerStyle(.graphical)
             .labelsHidden()
-            .padding(Theme.unit)
+            .tint(Theme.primary)
         if typeSize.isAccessibilitySize {
-            ScrollView { picker }.presentationCompactAdaptation(.sheet)
+            VStack(alignment: .trailing, spacing: Theme.unit) {
+                Button("Done") { pickingDay = false }
+                    .font(.body.weight(.medium)).foregroundStyle(Theme.onSurface)
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
+                    .padding(.horizontal, Theme.unit)
+                    .contentShape(.rect)
+                    .accessibilityIdentifier("calendarDone")
+                // Thin margins: at these sizes the month's name and its arrows need the whole width.
+                picker
+                    .padding(Theme.unit)
+                    .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            }
+            .padding(Theme.unit)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { calendarHeight = $0 }
+            .presentationDetents(calendarHeight > 0 ? [.height(calendarHeight)] : [.large])
+            .presentationBackground(Theme.sky)
+            .presentationCompactAdaptation(.sheet)
         } else {
-            picker.frame(width: Theme.calendarWidth, height: Theme.calendarWidth).presentationCompactAdaptation(.popover)
+            picker
+                .padding(Theme.unit)
+                .frame(width: Theme.calendarWidth, height: Theme.calendarWidth)
+                .presentationCompactAdaptation(.popover)
         }
     }
 

@@ -199,6 +199,11 @@ nutrient, say "at least".
 - **Day arrows**: two chevrons beside the title step a day back or forward;
   the forward one is faint on today. A past day has no input bar, only
   "Back to today".
+- **Calendar**: the system calendar for picking a day, tinted `primary` so
+  its arrows and chosen day are ink, never system blue. A popover at the
+  default text sizes; at accessibility sizes a sheet on the sky, the
+  calendar in a card, a "Done" button of at least 44 points, and no taller
+  than the calendar.
 - **Info button**: `info.circle` in a card's header opens a short popover.
   Explanations go there, never as a paragraph on the screen.
 - **App icon**: the letter O as a ring of four arcs in the bar colours,
