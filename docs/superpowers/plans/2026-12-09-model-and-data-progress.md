@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 23:18 UTC):** plan 1 step 2 (the layers) in flight
+**Now (2026-12-09 23:32 UTC):** plan 1 step 2 (the layers) in flight
 
-Watched: 2026-12-09 23:28 UTC
+Watched: 2026-12-09 23:32 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -101,3 +101,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 22:49 UTC: owner, in chat: "please merge without waiting", and asked which, chose "PRs into main, as they pass" (each open PR, #6 to #10 and each plan's PR, bottom up once its checks and reviews are green; steps inside a plan branch keep their reviews). #6 and #7 landed by squash with land-stack.py; main merged up into meal/day (95e2ca8, same files as before); fresh opus reviews of #8 and #9 dispatched
 - 2026-12-09 22:54 UTC: step 1.2 round two built at d2407e2 (19 Python, 41 Swift tests by its report); second review by a fresh opus context: 6 must-fix (four of them defects carried from the older screens, found by fresh opus reviews of #8 and #9) and notes; sent back as round three. Ruling: the must-fix findings on #8 and #9 are fixed in plan 1's PR, which rebuilds both screens, and are named as accepted in #8 and #9; fixing them twice on code about to be replaced buys nothing; main holds four known defects between those merges and plan 1's. #8 and #9 runs on Oat walk: 23 and 27 tests pass, both walks pass, no leaks
 - 2026-12-09 23:18 UTC: step 1.2 round three at 7b32fbd: my rerun 19 Python, 46 Swift tests, the walk, layer greps empty; both opus reviewers: no must-fix left; UX review by a fresh opus context: fails with 2 (the calendar sheet at the largest text, a heading over nothing after a removal); sent back as the last pass with the notes. Ruling: the target store and Target class leave step 1.2 and are built in plan 4 with the settings screen that calls them; nothing calls them now (constitution IV.5); costs one schema addition later, covered by the old-store test. #10 landed by squash; main merged up into meal/day (3e2f14d); #8 and #9 bodies real, check-pr ok, screenshots on the evidence branch fadbe11
+- 2026-12-09 23:32 UTC: #8 landed by squash after a CI fix (the runner's model never answers; on CI the walk stops at the empty day); meal/days merged up, #9's checks running. Step 1.2 last pass at a9dc710 (20 Python, 49 Swift tests by its report): code review by a fresh opus context: 1 open finding (non-ASCII digits in build_db.py); owner read by a fresh sonnet context: 7 objects, 1 ask (the per-100-g divisor in Swift, views that compute, evidence overclaims, README sentence); sent back as a closing pass. Ruling: LoggedItem stays the stored shape of a meal's items and the amount stays named grams; changing the stored shape risks meals already logged; the label a person sees is data
