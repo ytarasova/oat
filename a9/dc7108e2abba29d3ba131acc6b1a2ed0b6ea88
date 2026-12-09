@@ -1,0 +1,23 @@
+DESIGN.md
+  s_ea1ed1513b719c::t_161c45cd9af4fe 202-206
+Oat/Views/DayView.swift
+  s_ea1ed1513b719c::t_72421dc7fc6f0e 9-11,14,37,43-48,59-61,66,68-85,87-90
+OatUITests/DayFlowTests.swift
+  s_ea1ed1513b719c::t_cf92ea36a95067 118-122,134-138,151-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a9dc7108e2abba29d3ba131acc6b1a2ed0b6ea88",
+  "prompts": {},
+  "sessions": {
+    "s_ea1ed1513b719c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ea1ed1513b719c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
