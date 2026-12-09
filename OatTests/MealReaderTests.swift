@@ -71,7 +71,8 @@ private func first(_ phrase: String) -> String? { FoodData.bundled.search(phrase
 
 @Test func anItemWithNoWeightIsLeftOut() {
     let read = [
-        MealReader.ReadItem(phrase: "honey", search: "honey", grams: 0, amountStated: false),
+        // Walnuts, not a staple: a staple with no weight gets its usual serving.
+        MealReader.ReadItem(phrase: "walnuts", search: "walnuts", grams: 0, amountStated: false),
         MealReader.ReadItem(phrase: "a banana", search: "banana", grams: 120, amountStated: true),
     ]
     guard case .meal(let items) = reader.propose(read) else { Issue.record("no meal"); return }
@@ -82,6 +83,39 @@ private func first(_ phrase: String) -> String? { FoodData.bundled.search(phrase
     for grams in [-5, .nan, .infinity, 1e9] {
         #expect(reader.propose([.init(phrase: "honey", search: "honey", grams: grams, amountStated: true)]) == .nothingFound)
     }
+}
+
+@Test func teaWithMilkIsBlackTeaAndASplashOfWholeMilkAndNothingElse() {
+    // What the model returned for "tea with milk" on 2026-12-09: a tea search that matched a Hopi herbal tea,
+    // 250 g of milk, and 50 g of sugar the text never named.
+    let read = [
+        MealReader.ReadItem(phrase: "Tea", search: "tea, herbal, brewed", grams: 100, amountStated: false),
+        MealReader.ReadItem(phrase: "Milk", search: "milk, whole", grams: 250, amountStated: true),
+        MealReader.ReadItem(phrase: "Sugar", search: "sugar, brown", grams: 50, amountStated: true),
+    ]
+    guard case .meal(let items) = reader.propose(read, said: "tea with milk") else { Issue.record("no meal"); return }
+    #expect(items.map(\.food.name) == ["Beverages, tea, black, brewed, prepared with tap water", "Milk, whole, 3.25% milkfat, with added vitamin D"])
+    #expect(items.map(\.grams) == [240, 30])
+    #expect(items.map(\.amountIsGuess) == [true, true])
+}
+
+@Test func aStatedAmountIsKept() {
+    guard case .meal(let items) = reader.propose([.init(phrase: "a glass of milk", search: "milk, fluid", grams: 300, amountStated: true)], said: "a glass of milk") else { Issue.record("no meal"); return }
+    #expect(items[0].grams == 300)
+    #expect(!items[0].amountIsGuess)
+    #expect(items[0].food.name == "Milk, whole, 3.25% milkfat, with added vitamin D")
+}
+
+@Test func everyStapleIsInTheTable() {
+    let names = Set(reader.foods.foods.map(\.name))
+    let missing = FoodData.staples.values.filter { !names.contains($0) }
+    #expect(missing == [])
+}
+
+@Test func aBareWordIsNotARegionalOrBottledFood() {
+    let tea = reader.foods.search("tea, brewed", limit: 1).first?.name ?? ""
+    #expect(tea.hasPrefix("Beverages, tea"))
+    #expect(!tea.hasSuffix(")"))
 }
 
 @Test func pickingAnotherFoodKeepsTheFirstOnOffer() {

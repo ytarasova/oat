@@ -78,6 +78,8 @@ private struct Day: View {
                             DatePicker("Day", selection: pickedDay, in: ...today, displayedComponents: .date)
                                 .datePickerStyle(.graphical)
                                 .labelsHidden()
+                                // A graphical calendar has no size of its own; in a popover it was squeezed to a sliver.
+                                .frame(width: Theme.calendarWidth, height: Theme.calendarWidth)
                                 .padding(Theme.unit)
                                 .presentationCompactAdaptation(.popover)
                         }
