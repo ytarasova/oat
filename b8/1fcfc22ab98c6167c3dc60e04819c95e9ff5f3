@@ -1,0 +1,41 @@
+Oat/Catalog.swift
+  s_25e35da29c81f0::t_28b878d70aab8f 1-142
+Oat/DayView.swift
+  s_25e35da29c81f0::t_05c908fb401520 56-62,109-119,177-191,206,240-249,253-263,265-267
+Oat/FoodData.swift
+  s_25e35da29c81f0::t_141dfc2e15241f 23,25-29,34-49,107-109
+Oat/MealLog.swift
+  s_25e35da29c81f0::t_50128c9720d2d2 38-52
+Oat/MealReader.swift
+  s_25e35da29c81f0::t_410ff19999d8a7 11-12,65-96,107-108,127-130
+Oat/ProposalView.swift
+  s_25e35da29c81f0::t_9b2bab914a3377 3-12,18-22,24-51,53-67,69,71-72
+OatUITests/DayFlowTests.swift
+  s_25e35da29c81f0::t_0de3acee9291f8 25-30,32,34-35,38-46,52-53,101-111
+data/nutrients.tsv
+  s_25e35da29c81f0::t_f264a1641fb5a6 1-22
+data/portions.tsv
+  s_25e35da29c81f0::t_65ae8cdc3a0e7d 1
+docs/superpowers/specs/2026-12-09-model-and-data-design.md
+  s_25e35da29c81f0::t_864b895c82bd47 1-167
+tools/build_db.py
+  s_25e35da29c81f0::t_d33fb7dc7783fc 1-55
+tools/match-check/main.swift
+  s_25e35da29c81f0::t_3b092ede8dc7a2 13-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b81fcfc22ab98c6167c3dc60e04819c95e9ff5f3",
+  "prompts": {},
+  "sessions": {
+    "s_25e35da29c81f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_25e35da29c81f0",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
