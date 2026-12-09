@@ -1,0 +1,14 @@
+tools/test_build_db.py
+  h_49e32adfdccd7c 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da6c09c2b7926ec79d12c1b978f78800b4f6db7e",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
