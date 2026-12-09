@@ -79,28 +79,37 @@ them and never to the model or the database directly.
 
 ### Decisions
 
-- **Database: USDA FoodData Central, the Foundation Foods and SR Legacy
-  sets.** Public domain, about 8,000 foods, and they carry vitamins and
-  minerals, which the branded set mostly lacks. Shipped as one read-only
-  SQLite file with a full-text index on food names, built by a script from
-  the USDA download so the build is repeatable. Branded foods are out of
-  this slice.
+- **Database: USDA FoodData Central, the SR Legacy set.** Public domain,
+  7,793 foods, and it carries vitamins and minerals, which the branded set
+  mostly lacks. Shipped as one tab-separated text file read into memory,
+  built by a script from the USDA download so the build is repeatable. That
+  many rows need no index, and a text file can be read in review. Foundation
+  Foods (a few hundred more foods, in a different shape) and branded foods
+  are out of this slice.
 - **The model returns structure, not prose.** It fills a fixed shape: a list
   of food phrase, amount and unit. It is never asked for a number of
   calories or grams of protein (§IX.2). An amount such as "a bowl" becomes
   grams by the model's estimate, which is why the person can change it
   before confirming.
-- **"Unsure" is decided by the food data, not the model.** A phrase whose
-  best match is clearly ahead is chosen outright. A phrase with several
-  close matches gets options. The margin is a named setting (§IV.6).
+- **The food is chosen by the food data, not the model.** The model names
+  the food the way a nutrition table would ("milk, whole"); the food data
+  ranks the USDA names by rule and takes the first. Measured on the owner's
+  Mac: asked to pick from a list, the model chose worse than the rule
+  (buttermilk for milk, mayonnaise for olive oil).
+- **Every item offers the next three foods,** whether or not Oat is unsure.
+  The ranking has no trustworthy measure of its own doubt, and a wrong food
+  must always be one tap from the right one. The count is a named setting
+  (§IV.6).
+- **The amount question is asked when the text gave no amount.** The model
+  reports whether it did.
 - **A logged meal stores its own nutrition.** The numbers are copied onto
   the meal when it is confirmed, so a later database update never changes
   what a past day shows.
 - **Storage: SwiftData.** One user, one phone, no sync in scope.
 - **Day totals are computed from the day's meals when the day is shown.**
   No stored running total to drift out of step.
-- **The day view's lead is a nutrient overview, grouped: macros, vitamins,
-  minerals.** Each nutrient is a bar of eaten against reference. This
+- **The day view's lead is a nutrient overview, grouped: macros, stay
+  under, vitamins, minerals.** Calories sit with the macros. Each nutrient is a bar of eaten against reference. This
   replaces the "calories left" card on the current screen, and `DESIGN.md`
   changes in the same commit as `Oat/Theme.swift` (§IX.3): the rule "a
   single large number on a card (calories left)" goes, and the macro bar
@@ -121,7 +130,7 @@ number for every vitamin and mineral below except potassium.
 | Macros | Carbohydrate | 275 g | reference | US (Canada sets none) |
 | Macros | Fat | 75 g | reference | Canada (US: 78 g) |
 | Macros | Fibre | 28 g | get enough | both |
-| Energy | Calories | 2,000 kcal | reference | US |
+| Macros | Calories | 2,000 kcal | reference | US |
 | Limits | Sodium | 2,300 mg | stay under | both |
 | Limits | Saturated fat | 20 g | stay under | both |
 | Limits | Sugars (total) | 100 g | stay under | Canada |
@@ -182,7 +191,8 @@ model step itself is proven on a device (see Proof).
   contracts. Model and database stay behind the meal reader and food data.
 - Constitution §IV.3: no protocol for the model "for testing"; tests feed
   recorded output to the code after the model step.
-- Constitution §IV.6: match margin and undo duration are named settings.
+- Constitution §IV.6: the number of other foods offered and the undo
+  duration are named settings.
 - Constitution §II.7: every state has a visible form; requirement 14.
 - Constitution §VIII.4: deletion, failure and kept data were the owner's
   answers of 2026-12-09, not chosen here.
