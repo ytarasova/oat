@@ -1,0 +1,16 @@
+data/portions.tsv
+  h_49e32adfdccd7c 2-14450
+tools/build_foods.py
+  h_49e32adfdccd7c 1,3,5-6,8,16-24,26-30,32-33,36-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c17c863ea9438912ae359705cd555b47a0813a10",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
