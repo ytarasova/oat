@@ -1,0 +1,14 @@
+tools/test_build_foods.py
+  h_49e32adfdccd7c 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6db6302e8cf026c11a981f75ea5c505cfab8204f",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
