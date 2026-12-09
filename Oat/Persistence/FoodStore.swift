@@ -17,50 +17,58 @@ final class FoodStore: @unchecked Sendable {
     let foodUnit: String
     private let db: OpaquePointer
 
+    /// A query SQLite refused or could not finish; its message says why.
+    struct Failure: Error, CustomStringConvertible {
+        let description: String
+    }
+
+    /// Opens the database and reads what every screen needs. `make data` refuses a database without them,
+    /// so one that cannot be read here is a broken build: it stops the app at once with the reason, never mid-meal.
     init(path: String) {
         var handle: OpaquePointer?
         precondition(sqlite3_open_v2(path, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK, "cannot open \(path)")
         db = handle!
-        var read: [Nutrient] = []
-        Self.query(db, "select key, name, unit, grp, kind, target, colour, per_row from nutrient order by position", []) { row in
-            read.append(Nutrient(key: row.text(0), name: row.text(1), unit: row.text(2), group: row.text(3), kind: .init(rawValue: row.text(4))!,
-                                 target: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
+        do {
+            var read: [Nutrient] = []
+            try Self.query(db, "select key, name, unit, grp, kind, target, colour, per_row from nutrient order by position", []) { row in
+                read.append(Nutrient(key: row.text(0), name: row.text(1), unit: row.text(2), group: row.text(3), kind: .init(rawValue: row.text(4))!,
+                                     target: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
+            }
+            nutrients = read
+            mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
+            foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
+            foodUnit = try Self.setting(db, "food_amount_unit")
+        } catch {
+            preconditionFailure("\(path): \(error); rebuild it with make data")
         }
-        nutrients = read
-        mostGrams = Self.setting(db, path, "most_grams_of_one_food_in_a_meal")
-        foodsPerSearch = Self.setting(db, path, "foods_returned_per_search")
-        foodUnit = Self.setting(db, path, "food_amount_unit")
     }
 
     deinit { sqlite3_close(db) }
 
     /// Foods whose names hold every word given, closest and shortest names first. This is retrieval only:
-    /// which of them the person meant is the reader's call.
-    func find(_ words: String, limit: Int) -> [Food] {
+    /// which of them the person meant is the reader's call. Throws when the search itself fails, which is
+    /// never the same as finding nothing.
+    func find(_ words: String, limit: Int) throws -> [Food] {
         // Only lower-case letters and digits reach the search: its operators are punctuation or upper-case words,
         // so nothing typed is read as search syntax.
         let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         guard !terms.isEmpty else { return [] }
         var found: [(id: Int, name: String)] = []
-        Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
-                   [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
-        return found.map { Food(id: $0.id, name: $0.name, per100g: per100g($0.id)) }
+        try Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
+                       [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
+        return try found.map { Food(id: $0.id, name: $0.name, per100g: try per100g($0.id)) }
     }
 
-    /// The `setting` row for `key`. Read only while opening: `make data` refuses a database without every setting
-    /// the app reads, so a missing or unreadable one is a broken build and stops the app at once, never mid-meal.
-    private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ path: String, _ key: String) -> Value {
+    private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ key: String) throws -> Value {
         var text: String?
-        query(db, "select value from setting where key = ?", [key]) { text = $0.text(0) }
-        guard let text, let value = Value(text) else {
-            preconditionFailure("\(path): setting \(key) is \(text.map { "'\($0)'" } ?? "missing"); rebuild it with make data")
-        }
+        try query(db, "select value from setting where key = ?", [key]) { text = $0.text(0) }
+        guard let text, let value = Value(text) else { throw Failure(description: "setting \(key) is \(text.map { "'\($0)'" } ?? "missing")") }
         return value
     }
 
-    private func per100g(_ food: Int) -> [String: Double] {
+    private func per100g(_ food: Int) throws -> [String: Double] {
         var values: [String: Double] = [:]
-        Self.query(db, "select nutrient, amount from food_nutrient where food = ?", [food]) { values[$0.text(0)] = $0.number(1) }
+        try Self.query(db, "select nutrient, amount from food_nutrient where food = ?", [food]) { values[$0.text(0)] = $0.number(1) }
         return values
     }
 
@@ -70,9 +78,9 @@ final class FoodStore: @unchecked Sendable {
         func number(_ column: Int32) -> Double { sqlite3_column_double(statement, column) }
     }
 
-    private static func query(_ db: OpaquePointer, _ sql: String, _ values: [Any], _ each: (Row) -> Void) {
+    private static func query(_ db: OpaquePointer, _ sql: String, _ values: [Any], _ each: (Row) -> Void) throws {
         var statement: OpaquePointer?
-        precondition(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, String(cString: sqlite3_errmsg(db)))
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { throw Failure(description: String(cString: sqlite3_errmsg(db))) }
         defer { sqlite3_finalize(statement) }
         for (index, value) in values.enumerated() {
             switch value {
@@ -81,6 +89,12 @@ final class FoodStore: @unchecked Sendable {
             default: preconditionFailure("unsupported value")
             }
         }
-        while sqlite3_step(statement) == SQLITE_ROW { each(Row(statement: statement!)) }
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW: each(Row(statement: statement!))
+            case SQLITE_DONE: return
+            default: throw Failure(description: String(cString: sqlite3_errmsg(db)))
+            }
+        }
     }
 }
