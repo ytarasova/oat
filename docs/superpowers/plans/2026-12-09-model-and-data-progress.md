@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 22:49 UTC):** plan 1 step 2 (the layers) in flight
+**Now (2026-12-09 22:54 UTC):** plan 1 step 2 (the layers) in flight
 
-Watched: 2026-12-09 22:49 UTC
+Watched: 2026-12-09 22:54 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -99,3 +99,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 22:29 UTC: watch, by a fresh sonnet context: step 1.2 on track at 6e7f4d5, ten commits, no object; evidence, the walk and the mutation run still to come
 - 2026-12-09 22:36 UTC: step 1.2 built at 6e7f4d5 (my rerun: 15 Python, 30 Swift tests, the walk pass; screenshots read); correctness review by a fresh opus context: 2 must-fix (a meal logged after midnight vanishes; the build accepts settings the app crashes on) and notes; UX review by a fresh opus context: fails with 2 findings on the other-foods menu; all sent back to the implementer
 - 2026-12-09 22:49 UTC: owner, in chat: "please merge without waiting", and asked which, chose "PRs into main, as they pass" (each open PR, #6 to #10 and each plan's PR, bottom up once its checks and reviews are green; steps inside a plan branch keep their reviews). #6 and #7 landed by squash with land-stack.py; main merged up into meal/day (95e2ca8, same files as before); fresh opus reviews of #8 and #9 dispatched
+- 2026-12-09 22:54 UTC: step 1.2 round two built at d2407e2 (19 Python, 41 Swift tests by its report); second review by a fresh opus context: 6 must-fix (four of them defects carried from the older screens, found by fresh opus reviews of #8 and #9) and notes; sent back as round three. Ruling: the must-fix findings on #8 and #9 are fixed in plan 1's PR, which rebuilds both screens, and are named as accepted in #8 and #9; fixing them twice on code about to be replaced buys nothing; main holds four known defects between those merges and plan 1's. #8 and #9 runs on Oat walk: 23 and 27 tests pass, both walks pass, no leaks
