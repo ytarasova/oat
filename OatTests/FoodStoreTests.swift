@@ -44,8 +44,10 @@ private let store = FoodStore.bundled
     #expect(store.find("(milk", limit: 3).count == 3)
     #expect(store.find("\"milk", limit: 3).count == 3)
     #expect(store.find("milk*", limit: 3).count == 3)
-    // NOT is an operator only in upper case: read as one, this would find oats without bran.
-    #expect(store.find("oats NOT bran", limit: 3).allSatisfy { $0.name.lowercased().contains("bran") })
+    // OR is an operator only in upper case: read as one, this would find dry foods with no "or" in their names.
+    let words = store.find("beef OR dry", limit: 3).map { Set($0.name.lowercased().split { !$0.isLetter }) }
+    #expect(!words.isEmpty)
+    #expect(words.allSatisfy { $0.isSuperset(of: ["beef", "or", "dry"]) })
 }
 
 @Test func aFoodCarriesItsRowPer100gAndAMissingValueIsAbsent() throws {
