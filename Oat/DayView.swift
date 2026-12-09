@@ -14,7 +14,7 @@ struct DayView: View {
     }
 }
 
-/// One day: overall nutrition first, then the meals, with the input bar in thumb reach.
+/// One day: the macros, the meals, then the limits, vitamins and minerals, with the input bar in thumb reach.
 private struct Day: View {
     @Environment(\.modelContext) private var context
     @Query private var meals: [Meal]
@@ -51,15 +51,17 @@ private struct Day: View {
                     Text("Nothing logged yet. Type what you ate below.")
                         .font(.subheadline).foregroundStyle(Theme.onSurface)
                 }
-                NutritionView(nutrition: meals.map(\.nutrition).reduce(Nutrition(), +))
+                let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)
+                NutritionView(nutrition: nutrition, groups: [.macros])
+                // The meals sit between the macros and the rest: under all four cards a meal just logged was two screens down, out of sight.
                 ForEach(meals) { meal in
                     MealCard(meal: meal) { remove(meal) }
                 }
+                NutritionView(nutrition: nutrition, groups: Nutrient.Group.allCases.filter { $0 != .macros })
             }
             .padding(Theme.screenPadding)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .scrollDismissesKeyboard(.interactively)        .safeAreaInset(edge: .bottom) { bottomBar }
         .background(Theme.sky)
         .sheet(item: $proposal) { proposal in
             ProposalView(text: proposal.text, items: proposal.items) { items in

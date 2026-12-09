@@ -25,6 +25,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
         shot("2-is-this-right")
 
+        app.buttons.matching(identifier: "food").firstMatch.tap()
+        XCTAssertTrue(app.buttons["Oat bran, cooked"].waitForExistence(timeout: 5), "no other foods on offer")
+        shot("2b-other-foods")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the menu: closes it, picks nothing
+
         // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
         // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
         let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)

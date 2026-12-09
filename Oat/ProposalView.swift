@@ -22,6 +22,8 @@ struct ProposalView: View {
                 if items.isEmpty {
                     Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
                 } else {
+                    // Without this the bars read as the day's total after logging.
+                    Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
                     NutritionView(nutrition: items.filter(\.hasPlausibleAmount).map(\.nutrition).reduce(Nutrition(), +))
                 }
             }
@@ -92,6 +94,9 @@ private struct ItemCard: View {
                     .keyboardType(.decimalPad)
                     .frame(width: amountWidth)
                     .font(.subheadline.weight(.medium))
+                    // A tinted box: bare digits did not look like something to tap and change.
+                    .padding(Theme.unit)
+                    .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
                     .accessibilityLabel("Grams of \(item.phrase)")
                     .accessibilityIdentifier("grams")
                 Text("g").font(.subheadline)

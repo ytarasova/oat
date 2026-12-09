@@ -194,6 +194,11 @@ nutrient, say "at least".
 - **Card**: glass container for one idea: today's numbers, a meal, a
   suggestion.
 - **Big number**: `display` numeral with a `label` unit beside it.
+- **Day order**: the macros card, then the day's meals, then the limits,
+  vitamins and minerals. A meal just logged must be in sight without
+  scrolling.
+- **Amount field**: digits on a faint tinted box, so they read as something
+  to tap and change.
 - **Macro bar**: 6-point pill in the macro's colour on a faint track, with
   eaten and reference in `label` beside the name.
 - **Nutrient bar**: the same pill in muted ink, for calories, the limits,

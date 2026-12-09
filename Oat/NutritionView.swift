@@ -4,12 +4,14 @@ import SwiftUI
 /// Calories are one row among the macros, no larger than the rest.
 struct NutritionView: View {
     let nutrition: Nutrition
+    /// The day shows the macros, then its meals, then the rest; a proposed meal shows all four together.
+    var groups = Nutrient.Group.allCases
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            ForEach(Nutrient.Group.allCases, id: \.self) { group in
+            ForEach(groups, id: \.self) { group in
                 // Vitamins and minerals are many and alike, so they sit two to a row, until the text is too large for half a card.
                 let paired = (group == .vitamins || group == .minerals) && !typeSize.isAccessibilitySize
                 VStack(alignment: .leading, spacing: Theme.unit) {
@@ -23,6 +25,12 @@ struct NutritionView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Theme.cardPadding)
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            }
+            // "At least 13 of 100 g" under "Stay under" reads as an instruction unless it is explained.
+            if Nutrient.allCases.contains(where: { groups.contains($0.group) && nutrition.isAtLeast($0) }) {
+                Text("\"At least\" means a food here has no value for that nutrient in the USDA data, so the true amount may be higher.")
+                    .font(.caption).foregroundStyle(Theme.onSurface)
+                    .padding(.horizontal, Theme.cardPadding)
             }
         }
     }
