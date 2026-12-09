@@ -1,0 +1,21 @@
+Oat/Model/Nutrient.swift
+  s_b174b32b1b47a5::t_f33851f1ef5f1d 24-25
+OatTests/ModelTests.swift
+  s_b174b32b1b47a5::t_3cce8042176ad2 39-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8293a71e50f6576c5046c5ccd249748a27be477",
+  "prompts": {},
+  "sessions": {
+    "s_b174b32b1b47a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b174b32b1b47a5",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
