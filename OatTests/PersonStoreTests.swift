@@ -64,6 +64,23 @@ private func meal(_ text: String, at moment: Date) -> LoggedMeal {
     #expect(try targets.context.fetchCount(FetchDescriptor<Target>()) == 1, "setting twice stored two rows")
 }
 
+/// The trackers the app shows for a built database: the bundled one, or the one at `OAT_DB`
+/// (`TEST_RUNNER_OAT_DB=<path> make test`), so a change to the data folder can be seen without changing Swift.
+@MainActor @Test func theTrackersFollowTheDatabase() throws {
+    let foods = ProcessInfo.processInfo.environment["OAT_DB"].map { FoodStore(path: $0) } ?? .bundled
+    let targets = TargetStore(try emptyPersonStore())
+    let defaults = try targets.trackers(for: foods.nutrients)
+    #expect(defaults.map(\.nutrient) == foods.nutrients)
+    #expect(defaults.map(\.target) == foods.nutrients.map(\.target))
+    for tracker in defaults { print("tracker: \(tracker.nutrient.key), \(tracker.nutrient.name), \(tracker.target.formatted()) \(tracker.nutrient.unit)") }
+
+    // The person's own target stays theirs whatever the database's default says.
+    try targets.set(foods.nutrients[0].key, amount: 42, shown: true)
+    let own = try targets.trackers(for: foods.nutrients)[0]
+    #expect(own.target == 42)
+    print("own target: \(own.nutrient.key), \(own.target.formatted()) \(own.nutrient.unit) (default \(own.nutrient.target.formatted()))")
+}
+
 /// The store the meal/days code wrote (`Fixtures/meal-days.store`, two meals), opened with today's classes.
 @MainActor @Test func mealsLoggedBeforeThisVersionStillOpen() throws {
     let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/meal-days.store")

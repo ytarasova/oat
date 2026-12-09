@@ -14,8 +14,10 @@ Voice, photos, suggestions and Apple Health are not built yet.
    with milk", and send it.
 3. Oat shows what it read under "Is this right?". Tap a food to pick a
    different one, change the grams, or remove a food. Nothing is logged yet.
-4. Tap "Log meal". The meal appears under the macros and every nutrient
-   bar moves.
+   For now Oat takes the first food the food table finds for each word it
+   reads, so check each one: a better reader comes next.
+4. Tap "Log meal". "Meal logged" shows above the bar, the meal appears
+   under the nutrient cards, and every nutrient bar moves.
 5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 6. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
@@ -33,6 +35,7 @@ Needs Xcode with the iOS 26 SDK or later, and [mise](https://mise.jdx.dev) activ
 
 ```sh
 mise install      # xcodegen, at the version in mise.toml
+make data         # builds Oat/oat.sqlite, the food database the app bundles, from data/
 xcodegen          # writes Oat.xcodeproj from project.yml
 open Oat.xcodeproj
 ```
@@ -46,3 +49,15 @@ make test         # unit tests, in a simulator
 make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
 make match        # by hand, on a Mac with Apple Intelligence: what twenty meals are matched to
 ```
+
+## How the code is laid out
+
+Foods, nutrients, daily targets, units and limits are rows in `data/` (see
+[data/README.md](data/README.md)), never Swift. Each folder of `Oat/` knows
+only the ones above it in this list:
+
+- `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
+- `Persistence`: the food store over `oat.sqlite`, and the meal and target stores over the person's own store.
+- `Services`: the meal reader.
+- `Screens`: one observable screen model per screen, holding its state and actions.
+- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal.

@@ -4,7 +4,7 @@ usage: build_db.py <data folder> <out.sqlite>
 
 Tables: nutrient (what Oat can track, with its default daily target), food, food_nutrient (per 100 g;
 no row means USDA has no value, which is unknown, not zero), portion (a named amount of one food in grams),
-setting (the limits and the model's name), and food_search, a full-text index of food names. The app opens the file read-only.
+setting (the limits, the food amount label and the model's name), and food_search, a full-text index of food names. The app opens the file read-only.
 """
 import csv
 import os

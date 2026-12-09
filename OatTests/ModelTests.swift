@@ -36,6 +36,13 @@ let onlyA = Food(id: 2, name: "Only a", per100g: ["a": 4])
     #expect(Tracker(nutrient: reach, target: 50).share(of: over) == 1.2)
 }
 
+@Test func aTrackerSaysOverNotReachedAndAtLeast() {
+    let day = both.nutrition(grams: 1250) + onlyA.nutrition(grams: 0)
+    #expect(NutrientRow.amountText(Tracker(nutrient: limit, target: 2300), day) == "at least 2,500 mg, 200 over")
+    #expect(NutrientRow.amountText(Tracker(nutrient: reach, target: 50), day) == "125 of 50 g")
+    #expect(NutrientRow.amountText(Tracker(nutrient: reach, target: 1.7), onlyA.nutrition(grams: 10)) == "0.4 of 1.7 g")
+}
+
 @Test func aProposedMealLogsOnlyAmountsSomeoneCouldEat() {
     let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])
     var meal = ProposedMeal(text: "both", items: [item], mostGrams: 5000)
