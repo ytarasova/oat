@@ -1,0 +1,5 @@
+key	value
+most_grams_per_food	5000
+find_limit	12
+memory_limit	50
+reader_model	anthropic/claude-haiku-5.5
