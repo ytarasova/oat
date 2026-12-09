@@ -1,0 +1,16 @@
+data/README.md
+  h_49e32adfdccd7c 41
+tools/test_build_db.py
+  h_49e32adfdccd7c 12,63,67,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a1ed11c31511bc6b9717b3e050ab27474328474",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
