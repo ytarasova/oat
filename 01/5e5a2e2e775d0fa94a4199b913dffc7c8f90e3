@@ -1,0 +1,19 @@
+.gitignore
+  s_f014207890c6f2::t_57c6ba3e130ba2 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "015e5a2e2e775d0fa94a4199b913dffc7c8f90e3",
+  "prompts": {},
+  "sessions": {
+    "s_f014207890c6f2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f014207890c6f2",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
