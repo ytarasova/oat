@@ -7,7 +7,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tprotein\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tper_row\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
 SETTINGS = "key\tvalue\nfoods_returned_per_search\t12\nreader_model\tsome/model\n"
 PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
@@ -41,7 +41,7 @@ class BuildDb(unittest.TestCase):
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
 
     def test_added_nutrient_appears_in_file_order(self):
-        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
+        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
         foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
@@ -58,6 +58,17 @@ class BuildDb(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("protein", result.stderr)
         self.assertIn("goal", result.stderr)
+
+    def test_per_row_reaches_the_table(self):
+        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
+        foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
+        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key, per_row from nutrient order by position"), [("protein", 1), ("sodium", 1), ("iron", 2)])
+
+    def test_a_group_with_two_per_row_values_fails(self):
+        result, _ = build({"nutrients.tsv": NUTRIENTS + "zinc\t1095\tZinc\tmg\tMacros\treach\t11\t\t2\n"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("zinc", result.stderr)
+        self.assertIn("Macros", result.stderr)
 
     def test_settings_become_a_table(self):
         self.assertEqual(query({}, "select key, value from setting order by key"), [("foods_returned_per_search", "12"), ("reader_model", "some/model")])

@@ -28,7 +28,7 @@ def main(src, out):
         pragma foreign_keys = on;
         create table nutrient (key text primary key, name text not null, unit text not null, grp text not null,
             position integer not null, kind text not null check (kind in ('reach', 'limit', 'reference')),
-            target real not null, colour text not null);
+            target real not null, colour text not null, per_row integer not null);
         create table food (id integer primary key, name text not null);
         create table food_nutrient (food integer not null references food, nutrient text not null references nutrient,
             amount real not null, primary key (food, nutrient)) without rowid;
@@ -38,11 +38,15 @@ def main(src, out):
         create virtual table food_search using fts5(name, content='food', content_rowid='id', tokenize='porter unicode61');
     """)
     nutrients = list(rows(f"{src}/nutrients.tsv"))
+    per_row = {}
     for line, n in enumerate(nutrients, 2):
         if n["kind"] not in KINDS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has kind '{n['kind']}', not reach, limit or reference")
-    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
-                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
+        # The app lays out a group's card from its rows; two answers for one card is a typing mistake.
+        if per_row.setdefault(n["group"], n["per_row"]) != n["per_row"]:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has per_row {n['per_row']}, but group {n['group']} has {per_row[n['group']]}")
+    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "", int(n["per_row"])) for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
     for food in rows(f"{src}/foods.tsv"):
