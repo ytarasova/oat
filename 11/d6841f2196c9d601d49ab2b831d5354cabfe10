@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-09-model-and-data-design.md
+  s_f4663f0b840631::t_ff46a0840070c8 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11d6841f2196c9d601d49ab2b831d5354cabfe10",
+  "prompts": {},
+  "sessions": {
+    "s_f4663f0b840631": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f4663f0b840631",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
