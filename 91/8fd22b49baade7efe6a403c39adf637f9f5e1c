@@ -1,0 +1,21 @@
+DESIGN.md
+  s_800252283edd79::t_1350f1ed3c647f 269-270
+Oat/Views/DayView.swift
+  s_800252283edd79::t_1f77e4cdcf43fb 429-432,434
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "918fd22b49baade7efe6a403c39adf637f9f5e1c",
+  "prompts": {},
+  "sessions": {
+    "s_800252283edd79": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_800252283edd79",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
