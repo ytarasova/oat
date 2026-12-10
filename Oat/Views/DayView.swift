@@ -153,7 +153,11 @@ struct DayView: View {
 
     /// The gear, apart from the day controls, opening settings.
     private var settingsButton: some View {
-        dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }.padding(.leading, Theme.unit)
+        dayButton(SettingsScreen.title, "gear", id: "settings") {
+            screen.endListening()
+            openingSettings = true
+        }
+        .padding(.leading, Theme.unit)
     }
 
     private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
@@ -195,6 +199,14 @@ struct DayView: View {
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("reading")
             }
+            if let line = screen.listeningLine {
+                // Listening is said in words, so neither colour nor motion has to tell it.
+                Text(line).font(.caption).foregroundStyle(screen.isListening ? Theme.onSurface : Theme.onSurfaceMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("listening")
+            }
             if !screen.isToday {
                 Button(screen.backToToday, action: screen.showToday)
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
@@ -229,6 +241,15 @@ struct DayView: View {
                 }
                 .font(.subheadline)
                 .padding(.vertical, Theme.unit)
+                Group {
+                // An outline symbol in ink, never a second filled pill; off while a meal is read.
+                Button(screen.listenLabel, systemImage: screen.isHearing ? "stop.circle" : "mic", action: toggleListening)
+                    .labelStyle(.iconOnly).font(.title2).foregroundStyle(Theme.onSurface)
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
+                    .contentShape(.rect)
+                    .disabled(!screen.canListen)
+                    .opacity(screen.canListen ? 1 : Theme.disabledOpacity)
+                    .accessibilityIdentifier("listen")
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
@@ -238,8 +259,13 @@ struct DayView: View {
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
                         .contentShape(.rect)
                         .disabled(!screen.canSend)
+                        // Its ink was set by hand, so off it looked on; faded, as every other control that is off.
+                        .opacity(screen.canSend ? 1 : Theme.disabledOpacity)
                         .accessibilityIdentifier("sendMeal")  // not "send": the keyboard's return key answers to that
                 }
+                }
+                // Two icons at the largest sizes left the field too narrow for its prompt.
+                .dynamicTypeSize(...Theme.largestBarIcon)
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
@@ -250,6 +276,11 @@ struct DayView: View {
             // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
             // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
+            .overlay {
+                if screen.isHearing {
+                    RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.onSurface, lineWidth: Theme.outlineWidth)
+                }
+            }
             }
         }
         .padding(.horizontal, Theme.screenPadding)
@@ -258,6 +289,14 @@ struct DayView: View {
         .onChange(of: screen.reading) {
             // The line above appears away from where the person tapped; VoiceOver would not find it otherwise.
             if screen.reading { AccessibilityNotification.Announcement("Reading your meal").post() }
+        }
+        // Once at the start and once at the end; the words themselves are not announced as they arrive.
+        .onChange(of: screen.isHearing) { AccessibilityNotification.Announcement(screen.listeningAnnouncement).post() }
+    }
+
+    private func toggleListening() {
+        Task {
+            if screen.isHearing { await screen.stopListening() } else { await screen.listen() }
         }
     }
 

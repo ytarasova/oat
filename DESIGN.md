@@ -235,8 +235,27 @@ nutrient, say "at least".
   cards scrolling beneath do not show through. Its `height` is the height
   at one line: the field grows to four lines (`Theme.inputBarLines`) so a
   long meal, and the text kept after a refusal, is read whole, and its
-  placeholder wraps like typed text. A microphone and a camera button join
-  it later.
+  placeholder wraps like typed text. The microphone sits between the field
+  and the send button. A camera button joins it later.
+- **Microphone**: `mic` in ink, an outline symbol, never a filled pill (the
+  screen's one filled pill stays send, or Log meal while a meal waits); at
+  least 44 points, on today only, there with or without text and with or
+  without a meal waiting, faded and off while a meal is read. VoiceOver
+  calls it "Start listening". It and the send button grow with the text up
+  to the first accessibility size and no further, so at the largest sizes
+  the field keeps the room for its text. Send, when it cannot be used, is
+  faded like every other control that is off.
+- **Listening**: said in words and shape, never by colour or motion alone,
+  and with no red: while Oat listens the microphone becomes `stop.circle`
+  ("Stop listening"), the field gets a one-point ink outline, and a `label`
+  line in ink where the reading line goes says "Listening. Your words
+  appear in the field." The words heard appear in the field as they come,
+  after the text already in it and one space. After stop, while the last
+  words are awaited, the line says "Getting your last words…" in muted ink
+  and send is off. Nothing moves, so Reduce Motion changes nothing.
+  VoiceOver hears "Listening" once at the start and "Stopped listening"
+  once at the end, never the words as they arrive. A refusal (microphone or
+  speech recognition not allowed, not on this phone) is the message line.
 - **Strip edge**: the material strip behind the day's bottom controls
   (the reply buttons, the messages, the input bar) fades in over a band above
   it, twice `card-gap` tall at the default text size and scaled with the text, so

@@ -4,7 +4,7 @@ import XCTest
 /// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
 /// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
 /// needs no key and reaches no network. The answers are written by hand and name foods by their ids in the database;
-/// the walk reads the names from `data/foods.tsv`.
+/// the walk reads the names from `data/foods.tsv`. Speaking a meal is walked with scripted words, never heard ones.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
     private let noFood = "Oat found no food in that. Try naming what you ate. Your text is still here."
@@ -15,6 +15,8 @@ final class DayFlowTests: XCTestCase {
     private let offline = "Oat needs a connection to read a meal. Your text is still here."
     private let unknownFood = "Oat could not match one of the foods. Try again. Your text is still here."
     private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
+    private let microphoneRefused = "Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone."
+    private let speechRefused = "Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
@@ -339,6 +341,143 @@ final class DayFlowTests: XCTestCase {
         shot("8b-long-meal-scrolled")
         app.buttons["cancel"].tap()
         XCTAssertTrue(reader.allGiven)
+    }
+
+    /// Speaks a meal through the microphone in the bar. A simulator cannot hear and the Mac's microphone is never
+    /// recorded, so the app is launched with `OAT_SPEECH`: a debug build's scripted listener "hears" these words, a few
+    /// seconds apart, and every other part of listening is the app's own. No word in these shots was spoken or heard.
+    /// It logs nothing, so the walk after it still starts from an empty day.
+    @MainActor func testSpeakAMealWithScriptedWords() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let reader = try RecordedReader()
+        let app = XCUIApplication()
+        // The last piece arrives as the final words after stop; "mild" is a mishearing the person fixes by typing.
+        let heard = "a bowl|a bowl of oats with|a bowl of oats with mild"
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk", "OAT_SPEECH": heard]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        let listen = app.buttons["listen"]
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(listen.frame.width, 44)
+        XCTAssertFalse(app.staticTexts["listening"].exists)
+        shot("9a-microphone")
+
+        listen.tap()
+        expectField(app, "a bowl")
+        XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
+        XCTAssertEqual(listen.label, "Stop listening")
+        shot("9b-listening")
+        expectField(app, "a bowl of oats with")
+        shot("9c-more-words")
+
+        listen.tap()
+        expectListeningLine(app, "Getting your last words…")
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "send is on before the last words are in")
+        shot("9d-finishing")
+        expectField(app, "a bowl of oats with mild")
+        XCTAssertFalse(app.staticTexts["listening"].exists, "the listening line stays")
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertTrue(app.buttons["sendMeal"].isEnabled)
+        XCTAssertEqual(reader.requests.count, 0, "the heard words were sent by themselves")
+        XCTAssertEqual(said(app).count, 0)
+        shot("9e-last-words")
+
+        // The heard words are ordinary text: the person fixes the misheard word by typing, then sends.
+        field(app).coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field(app).typeText(XCUIKeyboardKey.delete.rawValue + "k")
+        XCTAssertEqual(field(app).value as? String, meal)
+        shot("9f-edited")
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: \(meal)")
+        try expectFoods(app, "oats-and-milk")
+        sleep(1)
+        shot("9g-sent-reply")
+        // With a meal waiting the microphone is there and on: a spoken change is sent as a typed one is.
+        putKeyboardAway(app)
+        XCTAssertTrue(listen.isEnabled, "the microphone is off with a meal waiting")
+        XCTAssertTrue(app.buttons["log"].isHittable)
+        shot("9h-microphone-meal-waiting")
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
+
+        // Dark: listening, the first words in.
+        XCUIDevice.shared.appearance = .dark
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        sleep(2)  // the appearance change is not instant
+        listen.tap()
+        expectField(app, "a bowl")
+        shot("9l-listening-dark")
+        listen.tap()
+        expectField(app, "a bowl of oats with mild")
+        XCUIDevice.shared.appearance = .light
+
+        // The microphone refused: the listener's message where the day's messages show, the text kept, typing works.
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        field(app).tap()
+        field(app).typeText("a bowl of oats")
+        listen.tap()
+        expectMessage(app, microphoneRefused)
+        XCTAssertEqual(field(app).value as? String, "a bowl of oats", "the text was lost")
+        XCTAssertFalse(app.staticTexts["listening"].exists, "a refused microphone says it listens")
+        shot("9i-microphone-refused")
+        field(app).typeText(" with milk")
+        XCTAssertEqual(field(app).value as? String, meal, "typing does not work after a refusal")
+        shot("9j-typing-after-refusal")
+
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "speech-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectMessage(app, speechRefused)
+        shot("9k-speech-refused")
+
+        // The largest text: listening, and a refusal, whole.
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchEnvironment["OAT_SPEECH"] = heard
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectField(app, "a bowl")
+        sleep(1)
+        let line = app.staticTexts["listening"]
+        XCTAssertTrue(line.frame.minY >= 0 && line.frame.maxY <= field(app).frame.minY, "the listening line is out of sight: \(line.frame)")
+        XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
+        shot("9m-listening-largest-text")
+        listen.tap()
+        expectField(app, "a bowl of oats with mild")
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectMessage(app, microphoneRefused)
+        let message = app.staticTexts["message"]
+        XCTAssertTrue(message.frame.minY >= 0 && message.frame.maxY <= field(app).frame.minY, "the message is cut or covered: \(message.frame)")
+        sleep(1)
+        shot("9n-refused-largest-text")
+        XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
+    }
+
+    /// Waits for the meal field to hold `text`.
+    @MainActor private func expectField(_ app: XCUIApplication, _ text: String) {
+        let found = expectation(for: NSPredicate(format: "value == %@", text), evaluatedWith: field(app))
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 20), .completed, "the field holds \"\(field(app).value as? String ?? "")\", not \"\(text)\"")
+    }
+
+    /// Waits for the line above the bar to say `text`.
+    @MainActor private func expectListeningLine(_ app: XCUIApplication, _ text: String) {
+        let line = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "listening", text)).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the bar does not say \"\(text)\"")
     }
 
     /// Reads the meal and shows the reply, cancels it, then sends the same text to `refusal` and shows its message.

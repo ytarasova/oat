@@ -3,9 +3,9 @@
 A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
-Status: you can type a meal, check what Oat read, log it, and see the day's
-nutrition: macros, vitamins, minerals and the three things to stay under.
-Voice, photos, suggestions and Apple Health are not built yet.
+Status: you can type or say a meal, check what Oat read, log it, and see the
+day's nutrition: macros, vitamins, minerals and the three things to stay
+under. Photos, suggestions and Apple Health are not built yet.
 
 ## Use it
 
@@ -16,6 +16,20 @@ Voice, photos, suggestions and Apple Health are not built yet.
    the return key. While Oat reads it, "Reading your meal…" shows above
    the bar and a spinner stands where the send button was; a reading can
    take a few seconds. The bar grows to show a long meal whole.
+   To say it instead, tap the microphone beside the field. The first time,
+   the phone asks to allow the microphone and speech recognition. While Oat
+   listens, "Listening. Your words appear in the field." shows above the
+   bar, the field has an outline, and your words appear in it as you speak,
+   after anything you had typed. Tap the stop button (where the microphone
+   was) when you are done: "Getting your last words…" shows for a moment
+   and send is off until they are in. Then the words are ordinary text:
+   fix a misheard word, send it, or clear it. Nothing is sent by itself.
+   Typing, sending, moving to another day, opening Settings or leaving the
+   app ends listening and keeps the words heard. Your speech is turned into
+   words on the phone; only the words are sent, as typed ones are. If the
+   microphone or speech recognition is not allowed, a message says where to
+   allow it (Settings, Oat), and you can still type. The microphone works
+   the same while a meal waits: what you say is sent as a change.
 3. Your words show at the foot of the day, and Oat's reply under them: a
    line saying what it understood, each food by its name in the food table
    with an amount, and what this meal alone adds to the trackers. "This is
@@ -75,7 +89,8 @@ When you send a meal, the words you typed go to OpenRouter with your key,
 with a change also the meal waiting for it (each food, its amount and your
 words for it), and OpenRouter passes them to a model from a provider that keeps none of
 it and trains on none of it. Nothing else of yours goes: no name, account or
-device id, no logged meal, no photo. The foods and every number you see come
+device id, no logged meal, no photo, no sound: a meal you say is turned into
+words on the phone, and only those words go, once you send them. The foods and every number you see come
 from the food table on the phone, never from the model. The one line above
 the foods in Oat's reply is the model's own words: it is told to name what it
 understood and never to give an amount, a figure or a word on health, and Oat
@@ -181,7 +196,9 @@ only the ones above it in this list:
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
 - `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store, and the key store, which keeps the OpenRouter key in the Keychain. Every daily
   target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
-- `Services`: the meal reader, and the listener that turns speech into words on the phone only (no screen uses it yet).
+- `Services`: the meal reader, and the listener that turns speech into words on the phone only, behind the day's
+  microphone. A debug build stands a scripted listener in for it when `OAT_SPEECH` is set (the walk does), since a
+  simulator cannot hear and the walk never records the Mac's microphone.
   The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.
