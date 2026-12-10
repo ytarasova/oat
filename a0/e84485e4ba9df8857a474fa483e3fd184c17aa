@@ -1,0 +1,19 @@
+Oat/Model/Nutrition.swift
+  s_83f557b6235668::t_25161ef3f097f6 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0e84485e4ba9df8857a474fa483e3fd184c17aa",
+  "prompts": {},
+  "sessions": {
+    "s_83f557b6235668": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_83f557b6235668",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
