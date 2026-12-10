@@ -1,6 +1,6 @@
 # The data folder
 
-Four tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+Four tab-separated files with a header row, and `match.tsv` beside them. `make data` builds the four into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
 
 ## foods.tsv
 
@@ -46,3 +46,20 @@ Limits built into the app, the label for food amounts, and the name of the model
 - `learned_items_sent_to_the_model` and `reader_model` are not read by the app yet: the hosted reader that comes in the next plan reads them. The build still requires both.
 - `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
 - `reader_model`: the name of the model that reads a meal into foods and amounts.
+
+## match.tsv
+
+The yardstick the meal reader is held to, not built into the app. One row per sentence: thirty a person would type, then ten changes to a meal that is waiting. `make match` reads every row with the app's reader (`tools/match-check`), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of 40`, and fails unless all pass. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
+
+- `sentence`: what the person says.
+- `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id (`milk = 171269`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id grams` joined by `+` (`my usual porridge = 169705 50 + 171269 200`).
+- `waiting`: for a change, the meal waiting before it, as `id grams` separated by `;`; empty for a new sentence.
+- `expect`: every food the answer must hold, separated by `;`; empty means the answer must hold no food. Each food is words, then grams:
+  - a word: the food's database name must hold it as a whole word, ignoring case, with no stemming and no synonyms. `milk` does not take "Buttermilk" or "Milkshake", and `banana` does not take "Bananas": write the word as the database spells it.
+  - `-word`: the name must not hold it. These lists were chosen by reading every name the words take in today's database, so they hold only foods a person would accept.
+  - `#id`: exactly that food. A change keeps every food it does not touch as `#id` with its waiting grams.
+  - grams: `low-high`, or one number for an exact weight (a stated weight such as "200 g", "half of that", a taught dish).
+  - `?`: the food is optional. Any food in the answer that no expected food takes is a miss.
+- `why`: why the row expects what it does, and why a range is wider than three times its low end.
+
+The reader is the one function `read` in `tools/match-check/main.swift`: the sentence, the waiting meal or none, and what was taught, giving foods and grams or the reason for none. Another reader goes there and nothing else changes. To see, for each food a row expects, how many database foods it takes (and that every id exists): `python3 tools/match.py data/match.tsv Oat/oat.sqlite --foods`.

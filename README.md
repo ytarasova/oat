@@ -50,7 +50,7 @@ make design       # lint DESIGN.md
 make build        # build for the simulator
 make test         # unit tests, in a simulator
 make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
-make match        # by hand, on a Mac with Apple Intelligence: what twenty meals are matched to
+make match        # by hand, on a Mac with the reader's model: forty sentences against what a person accepts (data/match.tsv)
 ```
 
 ## How the code is laid out
