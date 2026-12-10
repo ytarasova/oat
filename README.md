@@ -16,14 +16,26 @@ Voice, photos, suggestions and Apple Health are not built yet.
    the return key. While Oat reads it, "Reading your meal…" shows above
    the bar and a spinner stands where the send button was; a reading can
    take a few seconds. The bar grows to show a long meal whole.
-3. Oat shows what it read under "Is this right?": each food by its name in
-   the food table, with an amount. "This is a guess" under an amount means
-   you did not say how much. Change an amount or remove a food. Nothing is
-   logged yet, and a cleared amount cannot be logged.
-4. Tap "Log meal". "Meal logged" shows above the bar, the meal appears
-   under the nutrient cards, and every nutrient bar moves.
-5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
-6. To see an earlier day, tap the arrow beside "Today". "Back to today"
+3. Your words show at the foot of the day, and Oat's reply under them: a
+   line saying what it understood, each food by its name in the food table
+   with an amount, and what this meal alone adds to the trackers. "This is
+   a guess" under an amount means you did not say how much. Nothing is
+   logged yet.
+4. To change the meal, type the change in the same bar, as you would say
+   it ("no milk", "make it 300 g", "skim, not whole"), and send it; the
+   keyboard stays up for it. Oat replies with the whole meal again with
+   that change; the earlier reply stays above, faded. You can also type a
+   new amount in the newest reply, or remove a food with its cross; a
+   cleared amount cannot be logged. If a change cannot be read, the message
+   says why, your change stays in the bar and the meal waits as it was.
+5. Tap "Log meal" above the bar. The chat goes, "Meal logged" shows above
+   the bar, the meal appears under the nutrient cards, and every nutrient
+   bar moves. "Cancel" drops the meal and the chat and logs nothing. The
+   chat is not saved: closing Oat drops it. A meal waiting stays with
+   today: an earlier day shows none of it, and "Back to today" finds it
+   again.
+6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
+7. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
 
 ### The OpenRouter key
@@ -51,7 +63,8 @@ first if you want it gone.
 ### What leaves the phone
 
 When you send a meal, the words you typed go to OpenRouter with your key,
-and OpenRouter passes them to a model from a provider that keeps none of
+with a change also the meal waiting for it (each food, its amount and your
+words for it), and OpenRouter passes them to a model from a provider that keeps none of
 it and trains on none of it. Nothing else goes: no name, account or device
 id, no logged meal, no photo. The foods and every number you see come from
 the food table on the phone, never from the model.
@@ -130,4 +143,4 @@ only the ones above it in this list:
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.
 - `Screens`: one observable screen model per screen, holding its state and actions.
-- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal; that holds for every view except the "Is this right?" sheet, which still edits and checks the waiting meal until the chat approval change replaces it.
+- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal, and holds no rule: the chat, its waiting meal and every action on them (send, log, cancel, set an amount, remove a food) are the day screen model's.

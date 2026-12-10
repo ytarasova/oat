@@ -47,6 +47,7 @@ struct DayView: View {
             .padding(Theme.screenPadding)
         }
         .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("day")
         .safeAreaInset(edge: .bottom) { bottomBar }
         // A removed meal was in view, at the foot of the day; the day shrinks and the undo bar grows the inset at once,
         // which left the foot of the day, often its "nothing logged" line, under the bars.
@@ -156,7 +157,9 @@ struct DayView: View {
             }
             if screen.pending != nil { replyButtons }
             if let notice = screen.notice {
+                // Whole, never cut: with the keyboard kept up after a send, the largest text cut it to its first lines.
                 Text(notice).font(.caption).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")

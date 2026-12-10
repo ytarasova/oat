@@ -3,8 +3,8 @@ import XCTest
 /// Walks the day screen as a person would and saves a screenshot per step to `SHOTS_DIR`.
 /// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
 /// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
-/// needs no key and reaches no network. The answers name foods by their ids in the database; the walk reads the
-/// names from `data/foods.tsv`.
+/// needs no key and reaches no network. The answers are written by hand and name foods by their ids in the database;
+/// the walk reads the names from `data/foods.tsv`.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
     private let noFood = "Oat found no food in that. Try naming what you ate. Your text is still here."
@@ -16,7 +16,7 @@ final class DayFlowTests: XCTestCase {
     private let unknownFood = "Oat could not match one of the foods. Try again. Your text is still here."
     private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
 
-    @MainActor func testTypeAMealThenRemoveIt() throws {
+    @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let reader = try RecordedReader()
         let app = XCUIApplication()
@@ -28,7 +28,6 @@ final class DayFlowTests: XCTestCase {
         shot("1-empty-day")
 
         // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
-        let foods = try recordedFoods()
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 3))
         field(app).tap()
         field(app).typeText(meal)
@@ -37,59 +36,95 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal…", "no line says the meal is being read")
         XCTAssertFalse(app.buttons["sendMeal"].exists, "the send control can be pressed again while the meal is read")
         shot("2a-reading")
-        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
-        XCTAssertTrue(app.staticTexts["Is this right?"].exists)
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         XCTAssertFalse(app.staticTexts["reading"].exists, "the reading line stays after the answer")
         XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer")
         XCTAssertTrue(String(decoding: reader.requests[1], as: UTF8.self).contains(#""role":"tool""#), "the lookup's foods were not sent back")
-        // Each food the answer names, by the database's name, at the answer's grams. The reader gives one food for each,
-        // so the name is plain text, not a control that offers nothing else.
-        let cards = app.staticTexts.matching(identifier: "food")
-        let amounts = app.textFields.matching(identifier: "amount")
-        XCTAssertEqual(cards.count, foods.count)
-        XCTAssertEqual(app.buttons.matching(identifier: "food").count, 0, "a food's name is a control with nothing else to pick")
-        for (index, food) in foods.enumerated() {
-            XCTAssertEqual(cards.element(boundBy: index).label, food.name)
-            XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
-        }
-        shot("2-is-this-right")
+        // The person's words are their turn; Oat's reply is under it, each food by the database's name at the answer's grams.
+        XCTAssertEqual(said(app).count, 1)
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: \(meal)")
+        XCTAssertEqual(app.staticTexts["reply"].label, "Oat replied: Oats with whole milk.")
+        try expectFoods(app, "oats-and-milk")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 2, "a guessed amount is not marked as a guess")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "hint").firstMatch.label, "How much was it? This is a guess.")
+        XCTAssertEqual(field(app).value as? String ?? "", "", "the sentence stayed in the field after it became a turn")
+        XCTAssertTrue(app.keyboards.element.exists, "the field lost the keyboard after the send")
+        XCTAssertFalse(app.buttons["remove"].exists, "a meal was logged before Log meal")
+        XCTAssertLessThanOrEqual(app.staticTexts["reply"].frame.maxY, app.buttons["cancel"].frame.minY, "the reply is under the bar")
+        shot("2-reply")
 
-        // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
-        // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
-        let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
-        let before = calories.label
-        // Whatever the day's target is, the empty day starts at 0.
-        XCTAssertFalse(before.contains(", 0 of "), "the meal's calories read as an empty day: \(before)")
+        // A change, typed at once without tapping the field: the same reading with the waiting meal in it, and the
+        // whole meal comes back.
+        reader.queue(.file("lookup-skim"), .file("change-skim"))
+        field(app).typeText("skim, not whole")
+        app.buttons["sendMeal"].tap()
+        wait(for: said(app), count: 2)
+        XCTAssertEqual(reader.requests.count, 4)
+        let change = String(decoding: reader.requests[2], as: UTF8.self)
+        XCTAssertTrue(change.contains("waiting_meal") && change.contains("169705") && change.contains("171265"), "the change was sent without the meal it changes")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "earlierReply").count, 1, "the earlier reply went")
+        try expectFoods(app, "change-skim")
+        XCTAssertEqual(app.buttons.matching(identifier: "log").count, 1, "an earlier reply has its own Log meal")
+        XCTAssertEqual(field(app).value as? String ?? "", "")
+        shot("3-change")
+
+        reader.queue(.file("change-oats"))
+        field(app).typeText("make the oats 60 g")
+        app.buttons["sendMeal"].tap()
+        wait(for: said(app), count: 3)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "earlierReply").count, 2)
+        try expectFoods(app, "change-oats")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 1, "a stated amount is called a guess")
+        shot("3b-second-change")
+
+        // A refused change: its message, the text kept, and the meal still waiting as it was.
+        reader.queue(.status(429))
+        field(app).typeText("and a coffee")
+        app.buttons["sendMeal"].tap()
+        expectMessage(app, busy)
+        XCTAssertEqual(field(app).value as? String, "and a coffee", "the change's text was lost")
+        XCTAssertEqual(said(app).count, 3, "a refused change became a turn")
+        try expectFoods(app, "change-oats")
+        XCTAssertTrue(app.buttons["log"].isEnabled, "the waiting meal cannot be logged after a refused change")
+        shot("3c-refused-change")
+        retype(app, "")
+        XCTAssertFalse(app.staticTexts["message"].exists, "the message stays after the text is cleared")
+
+        // An amount set by hand: the meal's numbers follow at once, with no reading; a cleared amount blocks Log meal.
+        // Two protein rows while a meal waits: the day's, then the meal's.
+        let protein = app.descendants(matching: .any).matching(identifier: "nutrient-protein").element(boundBy: 1)
+        let before = protein.label
+        let amounts = app.textFields.matching(identifier: "amount")
         let grams = amounts.element(boundBy: amounts.count - 1)
+        reveal(app, grams)
         grams.tap()
-        grams.typeText("0")
-        XCTAssertNotEqual(calories.label, before, "nutrition did not follow the amount")
-        grams.typeText("0")
-        XCTAssertFalse(app.buttons["log"].isEnabled, "an amount a hundred times the one read can be logged")
-        grams.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue)
-        XCTAssertEqual(calories.label, before)
-        XCTAssertTrue(app.buttons["log"].isEnabled)
-        // A cleared amount is no amount: it cannot be logged as the last number the field held.
         let amount = grams.value as? String ?? ""
         grams.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: amount.count))
         XCTAssertFalse(app.buttons["log"].isEnabled, "a meal with a cleared amount can be logged")
         XCTAssertTrue(app.staticTexts["Enter how much it was."].exists)
-        shot("2d-cleared-amount")
-        grams.typeText(amount)
-        XCTAssertEqual(calories.label, before)
+        shot("3d-cleared-amount")
+        grams.typeText("250")
         XCTAssertTrue(app.buttons["log"].isEnabled)
+        XCTAssertNotEqual(protein.label, before, "the meal's numbers did not follow the amount")
+        XCTAssertEqual(reader.requests.count, 6, "an amount typed by hand was sent to be read")
+        let mealProtein = protein.label
+        shot("3e-amount-by-hand")
 
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10), "meal not in the day")
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal logged", "nothing says the meal went in")
-        XCTAssertEqual(field(app).value as? String, "", "field not cleared after logging")
-        XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
-        shot("3-logged")
+        XCTAssertEqual(said(app).count, 0, "the chat stays after the meal is logged")
+        XCTAssertFalse(app.buttons["log"].exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", ", 250 g")).firstMatch.exists, "the meal's card lacks the amount set by hand")
+        shot("3f-logged")  // before the "Meal logged" offer goes, after five seconds
+        toTop(app)
+        XCTAssertEqual(app.descendants(matching: .any)["nutrient-protein"].firstMatch.label, mealProtein, "the day does not show the meal as logged")
+        shot("3f2-logged-day")
 
         // One of the recorded foods lacks a value in the USDA data, so the day meets "at least".
         app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "\"At least\" means")).firstMatch.waitForExistence(timeout: 5), "no explanation of at least")
-        shot("3b-at-least")
+        shot("3g-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
         reader.queue(.file("no-food"))
@@ -111,7 +146,9 @@ final class DayFlowTests: XCTestCase {
             expectMessage(app, message)
             XCTAssertEqual(field(app).value as? String, meal, "\(name): the typed text was lost")
             XCTAssertFalse(app.buttons["log"].exists, "\(name): a meal was offered")
-            XCTAssertFalse(app.keyboards.element.exists, "\(name): the keyboard stays up over the message")
+            // The field keeps the keyboard; the message is above it, in sight.
+            XCTAssertTrue(app.keyboards.element.exists, "\(name): the field lost the keyboard")
+            XCTAssertLessThanOrEqual(app.staticTexts["message"].frame.maxY, app.keyboards.element.frame.minY, "\(name): the message is under the keyboard")
             XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "\(name): something was logged")
             shot(name)
         }
@@ -140,6 +177,30 @@ final class DayFlowTests: XCTestCase {
         app.launchEnvironment["OAT_READER_URL"] = reader.address
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertEqual(said(app).count, 0, "a chat survived the relaunch")
+
+        // A meal waiting belongs to today's input bar: yesterday shows none of it, back on today it waits as it was,
+        // and Cancel drops it with nothing logged.
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        toTop(app)
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
+        XCTAssertEqual(said(app).count, 0, "yesterday shows today's chat")
+        XCTAssertFalse(app.buttons["log"].exists, "the waiting meal can be logged from yesterday")
+        XCTAssertTrue(app.buttons["backToToday"].exists)
+        shot("4i-yesterday-meal-waiting")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 5), "the waiting meal was lost on the way back to today")
+        XCTAssertEqual(said(app).count, 1)
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal waiting")
+        XCTAssertEqual(said(app).count, 0, "Cancel left the chat")
+        XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "Cancel logged the meal")
+        shot("4j-cancelled")
 
         // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "tomorrow can be opened")
@@ -182,7 +243,7 @@ final class DayFlowTests: XCTestCase {
         sleep(1)
         shot("6b-calendar-dark")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
-        proposalThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-proposal-dark", "6d-message-dark"))
+        replyThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-reply-dark", "6d-message-dark"))
         XCUIDevice.shared.appearance = .light
 
         app.terminate()
@@ -201,34 +262,134 @@ final class DayFlowTests: XCTestCase {
         done.tap()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
-        proposalThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-proposal-largest-text", "7d-message-largest-text"),
-                            stacked: true)
+        replyThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-reply-largest-text", "7d-message-largest-text"),
+                         largest: true)
+
+        // A long meal: eight foods scroll, and the last of them comes into sight above the bar.
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        reader.queue(.file("long-meal"))
+        field(app).tap()
+        field(app).typeText("scrambled eggs, toast, butter, orange juice, coffee, a banana, strawberries and yogurt")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        try expectFoods(app, "long-meal")
+        sleep(1)
+        XCTAssertTrue(said(app).element(boundBy: 0).isHittable, "the chat did not move into view")
+        shot("8-long-meal")
+        let last = app.textFields.matching(identifier: "amount").element(boundBy: 7)
+        reveal(app, last)
+        XCTAssertLessThanOrEqual(last.frame.maxY, app.buttons["cancel"].frame.minY, "the last food is under the bar")
+        sleep(1)
+        shot("8b-long-meal-scrolled")
+        app.buttons["cancel"].tap()
         XCTAssertTrue(reader.allGiven)
     }
 
-    /// Reads the meal and shows the proposal, closes it, then sends the same text to `refusal` and shows its message.
-    @MainActor private func proposalThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
-                                                message: String, shots: (proposal: String, message: String), stacked: Bool = false) {
+    /// Reads the meal and shows the reply, cancels it, then sends the same text to `refusal` and shows its message.
+    @MainActor private func replyThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
+                                             message: String, shots: (reply: String, message: String), largest: Bool = false) {
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"), refusal)
         field(app).tap()
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         sleep(1)
-        if stacked {
+        XCTAssertTrue(app.buttons["log"].isHittable && app.buttons["cancel"].isHittable, "Log meal or Cancel is covered")
+        XCTAssertTrue(app.keyboards.element.exists, "the field lost the keyboard after the send")
+        let words = said(app).element(boundBy: 0)
+        XCTAssertTrue(words.isHittable && words.frame.minY >= 0, "the chat did not move into view: the person's words are at \(words.frame.minY)")
+        shot(shots.reply)
+        if largest {
             // At the largest text "Log meal" beside Cancel broke onto two lines; stacked, each has the full width.
             XCTAssertGreaterThanOrEqual(app.buttons["log"].frame.minY, app.buttons["cancel"].frame.maxY, "the buttons are side by side")
+            // The end of the reply rests above the bar and its fading edge, not under them.
+            toEnd(app)
+            let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrient-"))
+            let lastRow = rows.element(boundBy: rows.count - 1)
+            XCTAssertLessThan(lastRow.frame.maxY, app.buttons["cancel"].frame.minY - 16, "the reply's last row is under the bar")
+            shot(shots.reply + "-end")
         }
-        shot(shots.proposal)
         app.buttons["cancel"].tap()
         XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 5))
+        field(app).tap()
+        field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         expectMessage(app, message)
-        if stacked {
+        if largest {
             // At the largest text the kept meal takes three lines; the field grows rather than cut it to one.
             XCTAssertGreaterThan(field(app).frame.height, app.buttons["sendMeal"].frame.height * 1.5, "the kept text is cut to one line")
         }
         shot(shots.message)
+    }
+
+    /// The person's turns in the chat.
+    @MainActor private func said(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "said")
+    }
+
+    /// Waits until `query` finds `count` elements.
+    @MainActor private func wait(for query: XCUIElementQuery, count: Int) {
+        let found = expectation(for: NSPredicate(format: "count == %d", count), evaluatedWith: query)
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 30), .completed, "expected \(count), found \(query.count)")
+    }
+
+    /// The newest reply lists the foods of the recorded answer `file`, by the database's names, at its grams.
+    @MainActor private func expectFoods(_ app: XCUIApplication, _ file: String) throws {
+        let foods = try recordedFoods(file)
+        let names = app.staticTexts.matching(identifier: "food")
+        let amounts = app.textFields.matching(identifier: "amount")
+        XCTAssertEqual(names.count, foods.count, "\(file): not every food is in the reply")
+        XCTAssertEqual(amounts.count, foods.count, "\(file): an earlier reply's amounts can still be changed")
+        for (index, food) in foods.enumerated() where index < names.count {
+            XCTAssertEqual(names.element(boundBy: index).label, food.name)
+            XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
+        }
+    }
+
+    /// Drags the day down into the keyboard, which puts it away as a person's drag does. A swipe on the day starts at
+    /// its middle, which is on the bar while the keyboard is up, and moves nothing.
+    @MainActor private func putKeyboardAway(_ app: XCUIApplication) {
+        guard app.keyboards.element.exists else { return }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        sleep(1)
+    }
+
+    /// Drags the day by about half the screen, as a finger does in the part of the screen above the bar.
+    @MainActor private func drag(_ app: XCUIApplication, towardTheEnd: Bool) {
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        let (from, to) = towardTheEnd ? (low, high) : (high, low)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
+    }
+
+    /// Scrolls until `element` is in sight above the bar, toward it.
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+        putKeyboardAway(app)
+        for _ in 0..<15 {
+            let bar = app.buttons["cancel"].frame.minY, frame = element.frame
+            if element.exists && frame.minY > 60 && frame.maxY < bar { return }
+            drag(app, towardTheEnd: frame.maxY >= bar)
+        }
+    }
+
+    /// Scrolls to the end of the day: the last tracker row of the waiting meal.
+    @MainActor private func toEnd(_ app: XCUIApplication) {
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrient-"))
+        reveal(app, rows.element(boundBy: rows.count - 1))
+        drag(app, towardTheEnd: true)  // past the last row, so the scroll rests at its end
+        sleep(1)
+    }
+
+    /// Scrolls back to the day's title row; it puts the keyboard away first.
+    @MainActor private func toTop(_ app: XCUIApplication) {
+        putKeyboardAway(app)
+        for _ in 0..<20 where app.buttons["dayBefore"].frame.minY < 40 {
+            drag(app, towardTheEnd: false)
+        }
     }
 
     /// Waits for the day's message to say `text`.
@@ -252,9 +413,9 @@ final class DayFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "meal").firstMatch
     }
 
-    /// The foods and grams the recorded answer gives, each food by its name in `data/foods.tsv`.
-    private func recordedFoods() throws -> [(name: String, grams: Double)] {
-        let url = try XCTUnwrap(Bundle(for: RecordedReader.self).url(forResource: "oats-and-milk", withExtension: "json"))
+    /// The foods and grams the recorded answer `file` gives, each food by its name in `data/foods.tsv`.
+    private func recordedFoods(_ file: String) throws -> [(name: String, grams: Double)] {
+        let url = try XCTUnwrap(Bundle(for: RecordedReader.self).url(forResource: file, withExtension: "json"))
         let completion = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let message = (completion["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]
         let content = try XCTUnwrap(message?["content"] as? String)

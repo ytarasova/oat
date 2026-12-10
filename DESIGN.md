@@ -237,12 +237,29 @@ nutrient, say "at least".
   long meal, and the text kept after a refusal, is read whole, and its
   placeholder wraps like typed text. A microphone and a camera button join
   it later.
-- **Strip edge**: the material strip behind a screen's bottom controls
-  (the day's input bar, the proposal's buttons) fades in over a band above
+- **Strip edge**: the material strip behind the day's bottom controls
+  (the reply buttons, the messages, the input bar) fades in over a band above
   it, twice `card-gap` tall at the default text size and scaled with the text, so
-  a row half under it fades out instead of being cut.
-- **Proposal buttons**: "Cancel" and "Log meal" side by side; at
-  accessibility sizes stacked, each the full width, so neither label wraps.
+  a row half under it fades out instead of being cut. The band is part of
+  the strip's height, so the end of the day rests above it, never in it.
+- **Chat**: a meal typed is approved in a chat at the foot of the day, just
+  above the input bar, never in a sheet. It belongs to today's input bar: a
+  past day shows none of it. Sending moves the chat into view and keeps the
+  keyboard up, so a change can be typed at once. Two kinds of turn, both
+  glass on the sky, no tails, no avatars, no colour:
+  - **Said**: the person's words, `body` ink, right-aligned in a glass box
+    with `rounded.control` corners, two `screen-padding`s in from the left.
+  - **Reply**: a glass card: Oat's one line in `body` ink, then each food:
+    the person's words in `label` muted, the food's name, its amount field
+    and unit, and a hint under a guessed or missing amount ("How much was
+    it? This is a guess."). Under the card, "This meal alone" and the
+    tracker cards for the meal. Only the newest reply has fields and its
+    remove controls; an earlier one is the same card in muted ink, each food
+    as one line, "a guess" in words.
+- **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
+  while a meal waits, so the keyboard never covers them; side by side, and
+  at accessibility sizes stacked, each the full width, so neither label
+  wraps. "Log meal" is the screen's one filled pill.
 - **Primary button**: the single filled pill on a screen.
 
 ## Do's and Don'ts

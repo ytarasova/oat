@@ -1,0 +1,21 @@
+{
+  "id": "gen-recorded-change-skim",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":169705,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"},{\"id\":171269,\"grams\":120,\"amount_stated\":false,\"words\":\"skim\"}],\"reply\":\"Oats with skim milk in place of the whole milk.\"}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1800,
+    "completion_tokens": 64,
+    "total_tokens": 1864
+  }
+}

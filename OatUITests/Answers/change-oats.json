@@ -1,0 +1,21 @@
+{
+  "id": "gen-recorded-change-oats",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":169705,\"grams\":60,\"amount_stated\":true,\"words\":\"a bowl of oats\"},{\"id\":171269,\"grams\":120,\"amount_stated\":false,\"words\":\"skim\"}],\"reply\":\"The oats as you said, with the skim milk kept.\"}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1500,
+    "completion_tokens": 60,
+    "total_tokens": 1560
+  }
+}
