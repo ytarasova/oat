@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 00:54 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 01:03 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 00:54 UTC
+Watched: 2026-12-10 01:03 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -36,7 +36,6 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 1: PR #11 lands once CI is green | CI | 30m |
 | Plan 4: overview (step 2 in flight), trackers in settings, the walk, its review and PR | plan 1 | 4h |
 | Plan 2 steps 2 to 4: hosted reader, built against replayed answers | plan 1 | 4h |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today) | the key | 1h |
@@ -55,7 +54,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
 - [x] Plan 1 step 3: `make nodata` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.3.md)
 - [x] Plan 1 step 4: the whole-branch review's fixes (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.4.md)
-- [ ] Plan 1: whole-branch review and PR
+- [x] Plan 1: whole-branch review and PR; #11 merged into main as 0f61aee (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.5.md)
 - [x] Plan 2 step 1: `data/match.tsv` and `make match` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.1.md)
 - [ ] Plan 2 step 2: the hosted reader service
 - [ ] Plan 2 step 3: every answer checked before it is shown
@@ -132,3 +131,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 00:38 UTC: step 1.4 final at abfaee6 (my rerun: 77 Python and 61 Swift tests, make nodata 0 findings, design lint 0 errors, gitleaks no leaks; the walk passed on the fourth try, alone on the simulator, fifteen screenshots read and pushed to the evidence branch at a0ad8e7); whole-branch review by the opus reviewer over four rounds: no open finding; owner read by a fresh sonnet context: no object; merged into data/app-db at 5cef04c; plan 1's pull request is open as #11 and check-pr passes on its body; CI running. Step 2.1 at 95b97ab (55 Python tests, baseline 6 of 50): its reviewer leaves 1 note on row 35, sent back; owner read at e41f134: no object
 - 2026-12-10 00:43 UTC: PR #11 build check failed on CI: a NUL-byte test passed on Python 3.9 here and failed on CI's newer Python; fixed by me at 2d95524 (bad bytes checked before parsing; Python tests pass on 3.9 and 3.12; not read by a reviewer, said in the PR body); CI rerunning. Step 2.1 final at 9b9c3b3 (my rerun: 55 Python tests, baseline 6 of 50); review by its opus reviewer over five rounds: no open finding; owner read: no object at e41f134; merged into reader/hosted with plan 1's head at 01edc7e (one README conflict resolved by hand; app builds, Python tests pass, make match 6 of 50 after the merge). Ruling: the match list may grow and G4 is every row. Steps 2.2 and 2.3 dispatched together on reader/hosted-s2, opus
 - 2026-12-10 00:54 UTC: PR #11 second CI failure (rollback did not undo a failed save on CI's simulator): fixed at f1fe5dd, each store change in a context of its own; reviewer read both CI fixes, 1 note on a comment, fixed at b65246d; CI running on b65246d. Step 4.2 at f2cc508: my rerun 63 Python and 89 Swift tests, lint 0 errors, twelve new screenshots read; code review 7 findings (1 must-fix: the walk fails on the first day of a week), UX review passes with 6 should-fix, owner read 5 objects; seventeen fixes sent back with a merge of plan 1's head
+- 2026-12-10 01:03 UTC: PR #11 (plan 1) green on b65246d (build, design, secrets, check-pr) and landed into main as 0f61aee by land-stack, under the owner's words that pull requests merge as they pass; branch data/app-db deleted; its body kept as evidence 1.5.md
