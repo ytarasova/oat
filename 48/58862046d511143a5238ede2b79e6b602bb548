@@ -1,0 +1,19 @@
+OatUITests/Scrolling.swift
+  s_496b0bb3edea0d::t_52c4a8fd51b75a 69,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4858862046d511143a5238ede2b79e6b602bb548",
+  "prompts": {},
+  "sessions": {
+    "s_496b0bb3edea0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_496b0bb3edea0d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
