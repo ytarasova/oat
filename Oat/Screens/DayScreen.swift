@@ -171,7 +171,7 @@ struct Exchange: Identifiable, Equatable {
     func setAmount(_ text: String, of item: ProposedItem.ID) {
         guard canEdit, let newest = chat.indices.last, let index = chat[newest].reply.items.firstIndex(where: { $0.id == item }) else { return }
         chat[newest].reply.items[index].amountText = text
-        chat[newest].reply.items[index].amountIsGuess = false
+        if chat[newest].reply.items[index].grams != nil { chat[newest].reply.items[index].amountIsGuess = false }  // a cleared amount is no amount
     }
 
     /// Takes one food out of the waiting meal.
@@ -232,4 +232,9 @@ struct Exchange: Identifiable, Equatable {
             notice = "Oat could not read your meals for this day."
         }
     }
+}
+
+extension DayScreen {
+    var canBringBack: Bool { false }
+    func bringBack() {}
 }
