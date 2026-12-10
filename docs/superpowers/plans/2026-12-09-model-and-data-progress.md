@@ -68,7 +68,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 4 step 2: the overview screen model and view (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.2.md)
 - [x] Plan 4 step 3: trackers in settings (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.3.md)
 - [x] Plan 4 step 4: the walk through four periods and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.4.md)
-- [x] Plan 4: whole-branch review and PR; #13 merged into main as aa96c98 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.5.md)
+- [x] Plan 4 step 5: whole-branch review and PR; #13 merged into main as aa96c98 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.5.md)
 - [x] Plan 5 step 1: the speech service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md)
 - [x] Plan 5 step 2: the microphone in the input bar (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md)
 - [x] Plan 5 step 3: the voice walk and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.3.md)
