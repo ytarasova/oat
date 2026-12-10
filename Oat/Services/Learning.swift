@@ -1,7 +1,7 @@
 import Foundation
 
 /// Learning from an approved meal, and giving it back. Logging a meal keeps its first sentence as a dish with its foods
-/// and grams, and each food's words as the choice of that food. A first sentence said again in the same words is that
+/// and grams, and each food's words as the choice of that food; a change to the meal kept as the dish replaces it. A first sentence said again in the same words is that
 /// dish at once, with no model. Every dish and choice goes to the reader with a new sentence, for the model to use.
 /// "The same words" is a stored key after the plainest tidying; nothing here reads what words mean.
 @MainActor struct Learning {
@@ -18,6 +18,15 @@ import Foundation
         // The same words twice in one meal: the later food is the choice.
         let choices = Dictionary(meal.items.map { (Self.key($0.phrase), $0.food.id) }, uniquingKeysWith: { _, later in later })
         return try memory.learn(dish: Self.key(meal.text), items: items, choices: choices, at: moment)
+    }
+
+    /// After a logged meal is changed: when the dish kept under its words is that meal as it was, the changed meal
+    /// replaces it, with its food choices, as logging it did. When the dish is another meal's, or there is none, the
+    /// change teaches nothing. `meal` carries the logged meal's words.
+    func learn(change meal: ProposedMeal, of before: LoggedMeal, at moment: Date) throws {
+        guard let dish = try memory.dish(Self.key(before.text)),
+              dish.items.elementsEqual(before.items, by: { $0.foodID == $1.foodID && $0.grams == $1.grams }) else { return }
+        _ = try learn(from: meal, at: moment)
     }
 
     /// The dish logged before under these same words, as a meal to approve: its foods at the grams approved, none a
