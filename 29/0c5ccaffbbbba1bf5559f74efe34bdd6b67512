@@ -1,0 +1,25 @@
+DESIGN.md
+  s_337219ff9ad332::t_25400410e00196 287-288
+Oat/Screens/TargetsScreen.swift
+  s_337219ff9ad332::t_843f10d66872d2 33,49-51,54,57,96-97,102-103,112-113,129,139-140,143,147,149,153-157
+OatTests/OverviewTests.swift
+  s_337219ff9ad332::t_07466e651500f0 371
+OatTests/TargetsScreenTests.swift
+  s_337219ff9ad332::t_d2f4f3d4dca84f 17-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "290c5ccaffbbbba1bf5559f74efe34bdd6b67512",
+  "prompts": {},
+  "sessions": {
+    "s_337219ff9ad332": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_337219ff9ad332",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
