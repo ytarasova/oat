@@ -1,0 +1,57 @@
+Oat/Model/Meals.swift
+  s_b2478ec2cb2de9::t_3a871f51b7b6a0 48-50
+Oat/Screens/DayScreen.swift
+  s_b2478ec2cb2de9::t_c217b610e972e7 9-10,122-124,127
+Oat/Screens/ReplyText.swift
+  s_b2478ec2cb2de9::t_d37a7ebb421f1b 11-15
+Oat/Services/HostedReader.swift
+  s_b2478ec2cb2de9::t_294dce27a4bd1b 289-290,307-308
+Oat/Services/reader-instructions.txt
+  s_b2478ec2cb2de9::t_4808c655c4155b 27
+Oat/Services/reader-request.json
+  s_b2478ec2cb2de9::t_785a7f715114f4 66-69,72
+Oat/Views/ConversationView.swift
+  s_b2478ec2cb2de9::t_ad92af9059ccec 12,17,23-35
+OatTests/DayScreenTests.swift
+  s_b2478ec2cb2de9::t_3485cbd0312571 21-24,138-155
+OatTests/Fixtures/openrouter/completion.json
+  s_b2478ec2cb2de9::t_46e20477b40c79 12
+OatTests/Fixtures/openrouter/error-finish.json
+  s_b2478ec2cb2de9::t_c2e1f8e892fcc8 12
+OatTests/Fixtures/openrouter/error-on-stop.json
+  s_b2478ec2cb2de9::t_3e49b3a2ef735b 6
+OatTests/Fixtures/openrouter/refusal-on-stop.json
+  s_b2478ec2cb2de9::t_01cb96e9aa01d7 12
+OatTests/HostedReaderTests.swift
+  s_b2478ec2cb2de9::t_412945bf9c21d9 50-51,53,205-219,565
+OatUITests/Answers/change-oats.json
+  s_b2478ec2cb2de9::t_9dff544c4d031a 12
+OatUITests/Answers/change-skim.json
+  s_b2478ec2cb2de9::t_3a2e255bfad66e 12
+OatUITests/Answers/long-meal.json
+  s_b2478ec2cb2de9::t_4244f5f432315c 12
+OatUITests/Answers/new-meal.json
+  s_b2478ec2cb2de9::t_bb057e1a26011e 1-21
+OatUITests/Answers/no-food.json
+  s_b2478ec2cb2de9::t_334283b405903e 12
+OatUITests/Answers/oats-and-milk.json
+  s_b2478ec2cb2de9::t_224e1f8212aa14 12
+OatUITests/Answers/unknown-food.json
+  s_b2478ec2cb2de9::t_39dcf53c617301 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "57217cb0fc2d9d0eddccb0e50b527274b30cede0",
+  "prompts": {},
+  "sessions": {
+    "s_b2478ec2cb2de9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b2478ec2cb2de9",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
