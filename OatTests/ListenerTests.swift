@@ -82,7 +82,9 @@ private struct Broken: Error {}
     let listener = phone.listener()
     await listener.start()
     phone.say(.words("a pear"))
+    let clock = ContinuousClock(), began = clock.now
     await listener.stop()
+    #expect(clock.now - began < .seconds(1), "the stop did not keep to its wait")
     #expect(phone.finished == 1)
     #expect(phone.released == 1)
     #expect(listener.words == "a pear")
