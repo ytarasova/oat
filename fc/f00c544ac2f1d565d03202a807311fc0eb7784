@@ -1,0 +1,25 @@
+DESIGN.md
+  s_0e01cac5baacd4::t_5c1700e7b8cf45 256-267,269,272-278
+OatUITests/DayFlowTests.swift
+  s_0e01cac5baacd4::t_cb020ca4b8aae3 165-167,176,178,181,183,186-188,190-195,199,201-202,205,211,213-219,221,223-224,227-228,231,233-235,240,242,244-259,268,270,277,279-291,295-297,299-302,304-314,316-322
+README.md
+  s_0e01cac5baacd4::t_237386db1a4356 30-44
+project.yml
+  s_0e01cac5baacd4::t_c12993e1fd1831 29-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fcf00c544ac2f1d565d03202a807311fc0eb7784",
+  "prompts": {},
+  "sessions": {
+    "s_0e01cac5baacd4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0e01cac5baacd4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
