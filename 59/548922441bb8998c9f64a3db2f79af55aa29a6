@@ -1,0 +1,19 @@
+Oat/Views/NutritionView.swift
+  s_bc230cde34f771::t_04590c9608fac5 47-49,115,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "59548922441bb8998c9f64a3db2f79af55aa29a6",
+  "prompts": {},
+  "sessions": {
+    "s_bc230cde34f771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_bc230cde34f771",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
