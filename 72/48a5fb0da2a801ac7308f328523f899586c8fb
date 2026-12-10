@@ -1,0 +1,19 @@
+tools/test_match.py
+  s_df2cd56a7955ba::t_d895e77260de36 97,128-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7248a5fb0da2a801ac7308f328523f899586c8fb",
+  "prompts": {},
+  "sessions": {
+    "s_df2cd56a7955ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_df2cd56a7955ba",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
