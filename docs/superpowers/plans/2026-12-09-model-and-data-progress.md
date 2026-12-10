@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 06:47 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 06:56 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 06:47 UTC
+Watched: 2026-12-10 06:56 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -149,3 +149,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 05:41 UTC: Plan 2's whole-branch review fixes are reviewed and merged into reader/hosted at 2a6a3ac (evidence 2.6.md): 125 Swift and 112 Python tests, 5 of 5 planted faults caught, no open review finding. Requests now carry a fixed User-Agent and Accept-Language; what OpenRouter receives over https is not measured (never contacted). Correction to this file: PR #10 was merged by the run on 2026-12-09 22:57 UTC, not left for the owner as the Waiting line said; the line now says so.
 - 2026-12-10 06:02 UTC: PR #12 (plan 2, reader/hosted into main) is open; check-pr, design and secrets pass, build fails on CI at the walk's no-key step (no message shown on the runner; passes on this Mac); a fresh opus context is finding the cause. Plan 3 step 1 (chat approval) built at 27b0371, 128 Swift and 112 Python on the run's own rerun; its reviews: code 1 must-fix (a hand edit during a read is overwritten) and 3 should-fix, UX fails with 1 must-fix (at the largest text the reply is hidden behind the keyboard), owner read 8 objects; one fix round sent.
 - 2026-12-10 06:47 UTC: PR #12 (plan 2, the hosted reader) merged into main as 05eaea2 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on 41302e2; G5 holds (make secrets and CI's secrets job: no leaks). CI's first failure was a real fault, not the runner: the return key sent only when the text grew by exactly one character, so a fast last letter with return was swallowed; fixed in 3f68651 with a unit test first, reviewed, test cases added in 41302e2 (127 Swift, 112 Python). Not proven and said first in the PR: the real model has not read a meal (G4, the key).
+- 2026-12-10 06:56 UTC: Plan 3 step 1 (chat approval) second round at bfcf901: 139 Swift and 112 Python on the run's own rerun; code re-review 0 must-fix, 1 should-fix; UX review passes with 2 should-fix (a wrongly dropped meal has no way back; a refused change scrolls the reply out of sight); owner read 4 objects. A last small round is sent.
