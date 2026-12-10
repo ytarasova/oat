@@ -58,6 +58,11 @@ struct DayView: View {
         .onChange(of: screen.removed) {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
+        // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
+        .onChange(of: screen.notice) {
+            guard screen.notice != nil, let newest = screen.conversation.last else { return }
+            withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+        }
         // A new reply: the person's words at the top of what shows, the reply under them, and VoiceOver told, since it
         // appears away from where they typed. Only a new one: a past day and back shows the same reply, said already.
         // At accessibility sizes the keyboard and the stacked buttons left no room for a single food, so the keyboard goes

@@ -101,6 +101,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(said(app).count, 3, "a refused change became a turn")
         try expectFoods(app, "change-oats")
         XCTAssertTrue(app.buttons["log"].isEnabled, "the waiting meal cannot be logged after a refused change")
+        // The waiting reply is in sight with the message, wherever the day had been scrolled to.
+        sleep(1)
+        let line = app.staticTexts["reply"]
+        XCTAssertTrue(line.frame.minY >= 0 && line.frame.maxY <= app.buttons["cancel"].frame.minY,
+                      "the waiting reply is out of sight after a refused change: \(line.frame)")
         shot("3c-refused-change")
         retype(app, "")
         XCTAssertFalse(app.staticTexts["message"].exists, "the message stays after the text is cleared")
