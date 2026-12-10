@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 11:55 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 12:29 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 12:18 UTC
+Watched: 2026-12-10 12:29 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -27,7 +27,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 4 whole-branch review fixes (7 items: returning to the app keeps the day, a refused target on closing settings is shown, a failed read cannot wipe a target, a year's timing): branch `overview/periods-s3`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s3`, opus, 1h
+- Plan 3 whole-branch review fixes (11 items: Forget stays on when the count fails, dead code from the sheet, two rules kept twice, a waiting meal scrolled into view, a word on Cancel): branch `chat/approval-s2`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p3s2`, opus, 1h
 
 ## What is left
 
@@ -36,9 +36,9 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 4: the walk's UX review (step 4), its whole-branch review and PR into main | nothing | 1h |
+| Plan 4: PR #13 is open at 290c5cc and passes check-pr; it lands when its CI checks pass | CI | 20m |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
-| Plan 3: the chat walk's UX review (step 4), its whole-branch review and PR into main | nothing | 1h 30m |
+| Plan 3: its whole-branch review fixes (in flight), then its PR into main | nothing | 1h 30m |
 | Plan 5: its whole-branch review and PR (steps 1 to 3 merged into `voice/input` at c720d4f) | plan 3's PR, which it stacks on | 1h |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
@@ -155,3 +155,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 11:39 UTC: Plan 4 step 4 done: the walk opens 4 of 4 periods and a day from the strip on b0ffcd5 (gate G7 holds); UX review passes with three should-fixes left open in 4.4.md
 - 2026-12-10 11:52 UTC: Plan 3 steps 2 and 3 (learning from the person, Forget what Oat learned) landed on chat/approval at 510680f; 165 Swift and 112 Python tests pass on the run's own rerun, 33 of 33 mutant runs killed, 67 screenshots on the evidence branch at fdf3890; three code reads, 0 must-fix open. Plan 4 whole-branch review: 0 must-fix, 6 should-fix, in a fix round
 - 2026-12-10 11:55 UTC: Plan 3 step 4 done: the chat walk passes on 510680f with every step of step 4 (gate G6 holds); UX review of 53 frames passes with five should-fixes carried to the plan's whole-branch fixes
+- 2026-12-10 12:29 UTC: Plan 4: whole-branch review (0 must-fix, 6 should-fix, then 2) fixed at 290c5cc: 199 Swift and 112 Python tests on the run's own rerun; PR #13 (overview/periods into main) is open and passes check-pr; CI pending
