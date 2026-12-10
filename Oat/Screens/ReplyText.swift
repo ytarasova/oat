@@ -1,0 +1,24 @@
+import Foundation
+
+extension ProposedItem {
+    /// "Oats, 40 g", with "a guess" when the person gave no amount, as an earlier reply lists a food.
+    func line(unit: String) -> String {
+        guard grams != nil else { return "\(food.name), no amount" }
+        return "\(food.name), \(amountText) \(unit)" + (amountIsGuess ? ", a guess" : "")
+    }
+}
+
+extension ProposedMeal {
+    /// What the reply says under a food, or nil: an amount missing or no one could eat asks for one; a guess says so.
+    func hint(for item: ProposedItem) -> String? {
+        if !isPlausible(item) { return "Enter how much it was." }
+        return item.amountIsGuess ? "How much was it? This is a guess." : nil
+    }
+
+    /// The reply as one sentence, as VoiceOver reads an earlier reply and announces a new one: Oat's line, then each
+    /// food with its amount.
+    func spoken(unit: String) -> String {
+        let foods = items.isEmpty ? "Nothing left to log" : items.map { $0.line(unit: unit) }.joined(separator: "; ")
+        return "Oat replied: " + (reply.map { "\($0) " } ?? "") + foods + "."
+    }
+}

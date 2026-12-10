@@ -31,5 +31,5 @@ What the person taught:
 
 The answer:
 - foods: one entry for each food, with its id, its grams, amount_stated, and words: the person's own words for that food, copied from the sentence as they wrote them, or for a food kept from the waiting meal, its words as given there. The app refuses words the person did not say.
-- reply: one short line to the person saying what you read. Write no amount in it in digits: the app shows every amount itself, and does not show a line holding a digit.
+- reply: one short line to the person naming what you understood: which foods, and what a change changed. It never states an amount, a count, a size, a weight or any nutrition figure, in digits or in words ("a few", "about half", "double" included): the person sees every amount only from the app's checked foods under your line. The app does not show a line holding a digit.
 - When the sentence names no food or drink, answer with an empty foods list, and a reply that says you found no food in it.

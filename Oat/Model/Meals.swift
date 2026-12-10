@@ -38,7 +38,8 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
 /// A meal read from what the person typed, not logged until they say so.
 struct ProposedMeal: Identifiable, Equatable, Sendable {
     let id = UUID()
-    let text: String
+    /// What the person said for it; in a chat, everything they said, one line each.
+    var text: String
     var items: [ProposedItem]
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double

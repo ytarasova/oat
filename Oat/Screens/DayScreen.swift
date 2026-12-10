@@ -1,13 +1,22 @@
 import Foundation
 import Observation
 
-/// The day screen's state and actions: which day is open, its meals, the meal being read and the undo offers.
+/// One exchange of the chat about a meal: what the person said, and the meal Oat read from it as its reply.
+struct Exchange: Identifiable, Equatable {
+    let id = UUID()
+    let said: String
+    var reply: ProposedMeal
+}
+
+/// The day screen's state and actions: which day is open, its meals, the chat about the meal waiting to be logged,
+/// and the undo offers.
 @MainActor @Observable final class DayScreen {
     let trackers: [Tracker]
     /// The label shown beside a food's amount, from the database's settings.
     let foodUnit: String
     private let meals: MealStore
-    private let read: @Sendable (String) async throws -> Reading
+    /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change.
+    private let read: @Sendable (String, ProposedMeal?) async throws -> Reading
     /// The clock; a test sets it to cross midnight.
     private let now: () -> Date
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
@@ -24,14 +33,16 @@ import Observation
     private(set) var reading = false
     /// What Oat could not do. Cleared when the person types again.
     private(set) var notice: String?
-    var proposal: ProposedMeal?
+    /// The chat about the meal waiting to be logged, oldest first, whatever day is shown. Never stored: a relaunch
+    /// starts with none.
+    private var chat: [Exchange] = []
     /// A meal just removed, kept so it can be brought back.
     private(set) var removed: LoggedMeal?
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
 
     init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String) async throws -> Reading) {
+         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String, ProposedMeal?) async throws -> Reading) {
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
@@ -51,6 +62,15 @@ import Observation
     var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// The chat the screen shows. It belongs to today's input bar: a past day shows none, and it is there again, as it
+    /// was, back on today, and on the new today after midnight.
+    var conversation: [Exchange] { isToday ? chat : [] }
+    /// The meal waiting for approval: the newest reply, with the person's corrections.
+    var pending: ProposedMeal? { conversation.last?.reply }
+    /// While a change is read, the meal it changes is neither logged nor dropped: its answer replaces it.
+    var canLog: Bool { !reading && pending?.canLog == true }
+    var canCancel: Bool { !reading && pending != nil }
 
     /// "Today", "Yesterday", or the weekday and date, with the year when it is not this year.
     var title: String {
@@ -82,6 +102,9 @@ import Observation
         load()
     }
 
+    /// Sends what the person typed, with the meal waiting when there is one: the reader decides whether the words change
+    /// it or are a new meal, and answers with the whole meal either way. Its answer becomes the newest reply. A refusal
+    /// leaves the chat as it was and the text in the field.
     func send() async {
         guard canSend else { return }
         let text = draft.trimmingCharacters(in: .whitespaces)
@@ -89,8 +112,13 @@ import Observation
         notice = nil
         defer { reading = false }
         do {
-            switch try await read(text) {
-            case .meal(let meal): proposal = meal
+            switch try await read(text, pending) {
+            case .meal(var meal):
+                // Everything said in the chat, so a changed meal is not logged under the words of its change alone.
+                meal.text = (chat.map(\.said) + [text]).joined(separator: "\n")
+                chat.append(Exchange(said: text, reply: meal))
+                // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
+                if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
             case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
             case .failed(let failure): notice = failure.message
             }
@@ -100,20 +128,37 @@ import Observation
         }
     }
 
-    /// Logs the open proposal, as the person corrected it. A second tap finds no proposal open and logs nothing;
-    /// a failed save keeps the proposal open with the person's corrections, and the screen where it was.
-    func log(_ meal: ProposedMeal) {
-        guard proposal?.id == meal.id, let entry = meal.logged(at: now()) else { return }
+    /// Logs the waiting meal, as the person corrected it, and ends the chat. A second tap finds no meal waiting and logs
+    /// nothing; a failed save keeps the chat with the person's corrections, and the screen where it was.
+    func log() {
+        guard canLog, let entry = pending?.logged(at: now()) else { return }
         change({ try meals.log(entry) }) {
-            // The meal is eaten now: after midnight, or with a past day opened while it was read, the screen moves
-            // to today so the meal is in sight under its "Meal logged".
+            // The meal is eaten now: after midnight the screen moves to the new today, so the meal is in sight under
+            // its "Meal logged".
             todayDate = dateOf(entry.eatenAt)
             go(to: todayDate)
-            proposal = nil
-            // The field stays editable while a meal is read: text changed since then is the person's next words, kept.
-            if draft.trimmingCharacters(in: .whitespaces) == meal.text { draft = "" }
+            chat = []
             logged = entry
         }
+    }
+
+    /// Drops the waiting meal and its chat; nothing is logged.
+    func cancel() {
+        guard canCancel else { return }
+        chat = []
+        notice = nil
+    }
+
+    /// The amount of one food of the waiting meal, as the person typed it. A typed number needs no reading.
+    func setAmount(_ text: String, of item: ProposedItem.ID) {
+        guard isToday, let newest = chat.indices.last, let index = chat[newest].reply.items.firstIndex(where: { $0.id == item }) else { return }
+        chat[newest].reply.items[index].amountText = text
+    }
+
+    /// Takes one food out of the waiting meal.
+    func removeFood(_ item: ProposedItem.ID) {
+        guard isToday, let newest = chat.indices.last else { return }
+        chat[newest].reply.remove(item)
     }
 
     func remove(_ meal: LoggedMeal) {

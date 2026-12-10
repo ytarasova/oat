@@ -40,8 +40,8 @@ struct OatApp: App {
             let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
             let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.defaultTarget) }
             return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit,
-                                      // No meal waits and nothing is taught yet: the chat approval change passes them.
-                                      read: { [reader] in try await reader.read($0, waiting: nil, taught: []) }))
+                                      // Nothing is taught yet: learning from approved meals passes it.
+                                      read: { [reader] in try await reader.read($0, waiting: $1, taught: []) }))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")

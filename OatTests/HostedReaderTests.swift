@@ -574,23 +574,36 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 @MainActor @Test func theDayScreenReadsWithTheAppsHostedReader() async throws {
     try await withTestKeyStore { keys in
         try keys.save(fakeKey)
-        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")])), ok(try answer([(3, 60, true, "a bowl of oats")]))])
         try await appDay(replay.send, keys: keys) { day in
             await day.send()
             let request = try #require(replay.sent.first)
             #expect(replay.sent.count == 1)
             #expect(request.url == HostedReader.openRouter)
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(fakeKey)")
-            // The sentence goes; no meal is waiting and nothing is taught yet: the chat that passes them is a later change.
-            let input = try input(request)
-            #expect(input["sentence"] as? String == "a bowl of oats")
-            #expect(input["waiting_meal"] == nil)
-            #expect((input["taught_food_choices"] as? [Any])?.isEmpty == true)
-            #expect((input["taught_dishes"] as? [Any])?.isEmpty == true)
-            let meal = try #require(day.proposal)
+            // The sentence goes; no meal is waiting yet and nothing is taught yet: learning passes that.
+            let first = try input(request)
+            #expect(first["sentence"] as? String == "a bowl of oats")
+            #expect(first["waiting_meal"] == nil)
+            #expect((first["taught_food_choices"] as? [Any])?.isEmpty == true)
+            #expect((first["taught_dishes"] as? [Any])?.isEmpty == true)
+            let meal = try #require(day.pending)
             #expect(meal.items.map(\.food) == [try food(3)])
             #expect(meal.items.map(\.grams) == [40])
             #expect(day.notice == nil)
+
+            // A change is the same call, with the meal waiting in it; its answer is the whole meal again.
+            day.draft = "make it sixty grams"
+            await day.send()
+            #expect(replay.sent.count == 2)
+            let change = try input(replay.sent[1])
+            #expect(change["sentence"] as? String == "make it sixty grams")
+            let waiting = try #require(change["waiting_meal"] as? [[String: Any]], "the change was sent without the meal it changes")
+            #expect(waiting.map { $0["id"] as? Int } == [3])
+            #expect(waiting.map { $0["grams"] as? Double } == [40])
+            #expect(waiting.map { $0["words"] as? String } == ["a bowl of oats"])
+            #expect(day.pending?.items.map(\.grams) == [60])
+            #expect(day.conversation.count == 2)
         }
     }
 }
@@ -617,7 +630,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
                 print("\(cause): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
                 #expect(day.notice == failure.message, "\(cause)")
                 #expect(day.draft == "a bowl of oats", "\(cause)")
-                #expect(day.proposal == nil, "\(cause)")
+                #expect(day.pending == nil, "\(cause)")
                 #expect(day.dayMeals.isEmpty, "\(cause)")
                 // Asked once and nothing else read it: no other reader to fall back on.
                 #expect(replay.sent.count == 1, "\(cause)")
@@ -666,11 +679,11 @@ private actor Gate {
             #expect(!day.canSend)
             await day.send()
             #expect(day.reading, "the screen stopped saying it is reading before the answer came")
-            #expect(day.proposal == nil)
+            #expect(day.pending == nil)
             await gate.open()
             await first.value
             #expect(!day.reading)
-            #expect(day.proposal != nil)
+            #expect(day.pending != nil)
             #expect(replay.sent.count == 1, "a second send while reading asked again")
         }
     }
