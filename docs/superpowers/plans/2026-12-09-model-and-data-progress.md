@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 12:29 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 12:53 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 12:29 UTC
+Watched: 2026-12-10 12:53 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -156,3 +156,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 11:52 UTC: Plan 3 steps 2 and 3 (learning from the person, Forget what Oat learned) landed on chat/approval at 510680f; 165 Swift and 112 Python tests pass on the run's own rerun, 33 of 33 mutant runs killed, 67 screenshots on the evidence branch at fdf3890; three code reads, 0 must-fix open. Plan 4 whole-branch review: 0 must-fix, 6 should-fix, in a fix round
 - 2026-12-10 11:55 UTC: Plan 3 step 4 done: the chat walk passes on 510680f with every step of step 4 (gate G6 holds); UX review of 53 frames passes with five should-fixes carried to the plan's whole-branch fixes
 - 2026-12-10 12:29 UTC: Plan 4: whole-branch review (0 must-fix, 6 should-fix, then 2) fixed at 290c5cc: 199 Swift and 112 Python tests on the run's own rerun; PR #13 (overview/periods into main) is open and passes check-pr; CI pending
+- 2026-12-10 12:53 UTC: PR #13: check-pr, design and secrets pass on CI; build fails in the trackers walk on the runner (typing into Protein's target: 'Neither element nor any descendant has keyboard focus'); the implementer is finding the cause. Plan 3 whole-branch fixes at 807c4db: 166 Swift and 112 Python on the run's own rerun, 67 frames read; second read 0 must-fix, 4 should-fix, in a last round
