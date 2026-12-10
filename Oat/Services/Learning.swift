@@ -36,11 +36,13 @@ import Foundation
     func taught() throws -> [Taught] {
         let limit = foods.reader.taughtSent
         let (dishes, choices) = try memory.recent(limit)
-        // A dish ranks 1 and a choice 0, so a dish comes before the choices logged with it at the same moment.
-        let dated: [(used: Date, rank: Int, taught: Taught?)] = try dishes.map { dish in
+        // A dish ranks 1 and a choice 0, so a dish comes before the choices logged with it at the same moment; then the
+        // words, so ties always fall in the same order.
+        let dated: [(used: Date, rank: Int, words: String, taught: Taught?)] = try dishes.map { dish in
             let held = try dish.items.compactMap { item in try foods.food(id: item.foodID).map { FoodAmount(food: $0, grams: item.grams) } }
-            return (dish.lastUsed, 1, held.isEmpty ? nil : .dish(words: dish.words, foods: held))
-        } + choices.map { choice in (choice.lastUsed, 0, try foods.food(id: choice.foodID).map { .choice(words: choice.words, food: $0) }) }
-        return Array(dated.sorted { ($0.used, $0.rank) > ($1.used, $1.rank) }.compactMap(\.taught).prefix(limit))
+            return (dish.lastUsed, 1, dish.words, held.isEmpty ? nil : .dish(words: dish.words, foods: held))
+        } + choices.map { choice in (choice.lastUsed, 0, choice.words, try foods.food(id: choice.foodID).map { .choice(words: choice.words, food: $0) }) }
+        let ordered = dated.sorted { a, b in (a.used, a.rank) != (b.used, b.rank) ? (a.used, a.rank) > (b.used, b.rank) : a.words < b.words }
+        return Array(ordered.compactMap(\.taught).prefix(limit))
     }
 }

@@ -7,13 +7,11 @@ import SwiftData
     var words: String
     /// Stored with the dish, not as a relationship: they are read and written only with it.
     var items: [DishItem]
-    var timesApproved: Int
     var lastUsed: Date
 
-    init(words: String, items: [DishItem], timesApproved: Int, lastUsed: Date) {
+    init(words: String, items: [DishItem], lastUsed: Date) {
         self.words = words
         self.items = items
-        self.timesApproved = timesApproved
         self.lastUsed = lastUsed
     }
 }
@@ -43,7 +41,6 @@ struct DishItem: Codable, Equatable, Sendable {
 struct LearnedDish: Equatable, Sendable {
     let words: String
     let items: [DishItem]
-    let timesApproved: Int
     let lastUsed: Date
 }
 
@@ -81,10 +78,9 @@ struct LearnedChoice: Equatable, Sendable {
         let before = Before(dishWords: words, choiceWords: choiceWords, dish: dish.map(LearnedDish.init), choices: chosen.map(LearnedChoice.init))
         if let dish {
             dish.items = items
-            dish.timesApproved += 1
             dish.lastUsed = moment
         } else {
-            change.insert(Dish(words: words, items: items, timesApproved: 1, lastUsed: moment))
+            change.insert(Dish(words: words, items: items, lastUsed: moment))
         }
         for (words, food) in choices {
             if let choice = chosen.first(where: { $0.words == words }) {
@@ -106,7 +102,7 @@ struct LearnedChoice: Equatable, Sendable {
         for dish in try change.fetch(FetchDescriptor<Dish>(predicate: #Predicate { $0.words == dishWords })) { change.delete(dish) }
         for choice in try change.fetch(FetchDescriptor<FoodChoice>(predicate: #Predicate { choiceWords.contains($0.words) })) { change.delete(choice) }
         if let dish = before.dish {
-            change.insert(Dish(words: dish.words, items: dish.items, timesApproved: dish.timesApproved, lastUsed: dish.lastUsed))
+            change.insert(Dish(words: dish.words, items: dish.items, lastUsed: dish.lastUsed))
         }
         for choice in before.choices { change.insert(FoodChoice(words: choice.words, foodID: choice.foodID, lastUsed: choice.lastUsed)) }
         try change.save()
@@ -117,12 +113,13 @@ struct LearnedChoice: Equatable, Sendable {
         try ModelContext(container).fetch(FetchDescriptor<Dish>(predicate: #Predicate { $0.words == words })).first.map(LearnedDish.init)
     }
 
-    /// Up to `limit` dishes and up to `limit` food choices, each the most recently used first.
+    /// Up to `limit` dishes and up to `limit` food choices, each the most recently used first, and in the order of their
+    /// words when used at the same moment, so the limit always cuts in the same place.
     func recent(_ limit: Int) throws -> (dishes: [LearnedDish], choices: [LearnedChoice]) {
         let read = ModelContext(container)
-        var dishes = FetchDescriptor<Dish>(sortBy: [SortDescriptor(\.lastUsed, order: .reverse)])
+        var dishes = FetchDescriptor<Dish>(sortBy: [SortDescriptor(\.lastUsed, order: .reverse), SortDescriptor(\.words)])
         dishes.fetchLimit = limit
-        var choices = FetchDescriptor<FoodChoice>(sortBy: [SortDescriptor(\.lastUsed, order: .reverse)])
+        var choices = FetchDescriptor<FoodChoice>(sortBy: [SortDescriptor(\.lastUsed, order: .reverse), SortDescriptor(\.words)])
         choices.fetchLimit = limit
         return (try read.fetch(dishes).map(LearnedDish.init), try read.fetch(choices).map(LearnedChoice.init))
     }
@@ -143,7 +140,7 @@ struct LearnedChoice: Equatable, Sendable {
 }
 
 private extension LearnedDish {
-    init(_ dish: Dish) { self.init(words: dish.words, items: dish.items, timesApproved: dish.timesApproved, lastUsed: dish.lastUsed) }
+    init(_ dish: Dish) { self.init(words: dish.words, items: dish.items, lastUsed: dish.lastUsed) }
 }
 
 private extension LearnedChoice {

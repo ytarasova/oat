@@ -725,7 +725,6 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     day.log()
     let dish = try #require(try memory.dish("oats with milk"), "the dish was not kept under its tidied words")
     #expect(dish.items == [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "milk", foodID: 1, grams: 250)], "not the foods and grams approved")
-    #expect(dish.timesApproved == 1)
     #expect(dish.lastUsed == noon)
     #expect(try choices(memory) == ["milk 1", "oats 3"])
     #expect(day.notice == nil)
@@ -764,7 +763,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     await day.send()
     day.setAmount("300", of: try #require(day.pending?.items.last).id)
     day.log()
-    #expect(try memory.dish("oats with milk")?.timesApproved == 2)
+    #expect(try memory.dish("oats with milk")?.items.last?.grams == 300)
     day.undo()
     #expect(try memory.dish("oats with milk") == dish, "undo did not put the dish back as it was")
     clock.now += 60
@@ -844,7 +843,6 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     day.log()
     let dish = try #require(try memory.dish("oats with milk"))
     #expect(dish.items == [DishItem(words: "oats", foodID: 3, grams: 60)], "the dish kept its earlier foods")
-    #expect(dish.timesApproved == 2)
     #expect(dish.lastUsed == clock.now)
     #expect(try memory.count() == (1, 2))
 }
@@ -930,7 +928,10 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     day.draft = "oats and a gone food"
     await day.send()
     #expect(day.pending?.items.map(\.food.id) == [3])
-    #expect(day.pending?.reply == "From what Oat learned. A food you logged before is no longer in Oat.")
+    // The line stays short, so the first amount stays in sight at the largest text; the note comes after the foods.
+    #expect(day.pending?.reply == "From what Oat learned.")
+    #expect(day.pending?.note == "A food you logged before is no longer in Oat.")
+    #expect(day.pending?.spoken(unit: "g") == "Oat replied: From what Oat learned. Oats, 40 g. A food you logged before is no longer in Oat.")
 }
 
 /// What a person ate is theirs: learning it, recalling it and taking it back write no line holding it to the log.
@@ -945,6 +946,19 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     day.undo()
     let lines = try OSLogStore(scope: .currentProcessIdentifier).getEntries().map(\.composedMessage)
     #expect(!lines.contains { $0.contains(marker) }, "a learned sentence is in the log")
+}
+
+/// Things learned at the same moment, more of them than the setting sends: the cut falls in a fixed order, by their
+/// words, not in whatever order the store hands back ties. Kept in the order c, b, a, so the store's own order is not
+/// the words' order.
+@MainActor @Test func tiesPastTheSettingAreCutInTheOrderOfTheirWords() async throws {
+    let memory = MemoryStore(try emptyPersonStore())
+    for words in ["c", "b", "a"] {
+        _ = try memory.learn(dish: "dish \(words)", items: [], choices: [words: 3], at: noon)
+    }
+    let oats = try fixtureFood(3)
+    let sent = try await withSetting("learned_items_sent_to_the_model", "2") { try Learning(memory: memory, foods: $0).taught() }
+    #expect(sent == [.choice(words: "a", food: oats), .choice(words: "b", food: oats)])
 }
 
 @MainActor @Test func aFoodTheDatabaseNoLongerHasIsSkipped() throws {

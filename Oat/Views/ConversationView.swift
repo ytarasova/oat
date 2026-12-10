@@ -88,6 +88,9 @@ private struct EarlierReply: View {
             ForEach(meal.items) { item in
                 Text(item.line(unit: unit)).font(.caption)
             }
+            if let note = meal.note {
+                Text(note).font(.caption)
+            }
         }
         .foregroundStyle(Theme.onSurfaceMuted)
         .fixedSize(horizontal: false, vertical: true)
@@ -121,6 +124,11 @@ private struct NewestReply: View {
                 }
                 if meal.items.isEmpty {
                     Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+                }
+                if let note = meal.note {
+                    Text(note).font(.caption).foregroundStyle(Theme.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("note")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

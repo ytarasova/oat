@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// One exchange of the chat about a meal: what the person said, and the meal Oat read from it as its reply.
 struct Exchange: Identifiable, Equatable {
@@ -134,15 +135,15 @@ struct Exchange: Identifiable, Equatable {
         notice = nil
         defer { reading = false }
         do {
-            // What Oat learned is a help, not a need: a store that cannot be read is no dish and nothing taught, and
-            // the words go to the model as if new.
             let reading: Reading
-            if pending == nil, let recalled = try? learning.recall(text) {
+            if let recalled = recall(text) {
                 var meal = recalled.meal
-                meal.reply = recalled.lostFood ? "\(fromMemory) \(lostFood)" : fromMemory
+                // The line stays short so the first amount stays in sight at the largest text; the note follows the foods.
+                meal.reply = fromMemory
+                meal.note = recalled.lostFood ? lostFood : nil
                 reading = .meal(meal)
             } else {
-                reading = try await read(text, pending, (try? learning.taught()) ?? [])
+                reading = try await read(text, pending, taught())
             }
             switch reading {
             case .meal(var meal):
@@ -160,6 +161,27 @@ struct Exchange: Identifiable, Equatable {
         } catch {
             // The text stays in the field, so nothing typed is lost.
             notice = "Oat could not read that just now. Try again. Your text is still here."
+        }
+    }
+
+    // What Oat learned is a help, not a need: a store that cannot be read is no dish and nothing taught, and the words
+    // go to the model as if new. The failure is logged by its kind only, never a meal's words.
+    private static let log = Logger(subsystem: "app.oat.Oat", category: "learning")
+
+    /// The dish logged before under these words, for a first sentence only; nil when there is none or it cannot be read.
+    private func recall(_ text: String) -> (meal: ProposedMeal, lostFood: Bool)? {
+        guard pending == nil else { return nil }
+        do { return try learning.recall(text) } catch {
+            Self.log.error("What Oat learned could not be read for recall: \((error as NSError).domain) \((error as NSError).code)")
+            return nil
+        }
+    }
+
+    /// What the person taught, for the reader; nothing when it cannot be read.
+    private func taught() -> [Taught] {
+        do { return try learning.taught() } catch {
+            Self.log.error("What Oat learned could not be read for the reader: \((error as NSError).domain) \((error as NSError).code)")
+            return []
         }
     }
 

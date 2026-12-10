@@ -60,8 +60,8 @@ nothing when you tap "Cancel":
   difference ("oats with milk" and "oats and milk") is a new sentence, read
   as usual. Its line says "From what Oat learned.", and its amounts are the
   ones you logged, with no "This is a guess", since they are yours. If a
-  food of that meal is no longer in Oat's food table, it is left out and the
-  line says "A food you logged before is no longer in Oat."
+  food of that meal is no longer in Oat's food table, it is left out and a
+  note under the foods says "A food you logged before is no longer in Oat."
   Log it, change it by hand or by typing a change, or cancel it, as any
   reply. Logging the same words again keeps the newest foods and amounts.
 - Your words for each food and the food you logged for them: if you logged
