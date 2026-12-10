@@ -12,8 +12,6 @@ import Observation
     private let read: @Sendable (String) async throws -> Reading
     /// The clock; a test sets it to cross midnight.
     private let now: () -> Date
-    /// Why a meal cannot be read here, if it cannot; a test sets it.
-    private let unavailableReason: () -> String?
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
     private let calendarNow: () -> Calendar
     private var calendar: Calendar { calendarNow() }
@@ -41,14 +39,12 @@ import Observation
     private(set) var logged: LoggedMeal?
 
     init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, unavailable: @escaping () -> String? = { MealReader.unavailableReason },
-         read: @escaping @Sendable (String) async throws -> Reading) {
+         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
         self.now = now
         calendarNow = calendar
-        unavailableReason = unavailable
         self.read = read
         let today = calendar().dateComponents([.year, .month, .day], from: now())
         todayDate = today
@@ -67,14 +63,7 @@ import Observation
     /// starts after today (`show` stops there), so having no next period is holding today.
     var holdsToday: Bool { period.after(in: calendar, today: today) == nil }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
-    /// Asked each time the screen is drawn: the model can become ready while the screen is open.
-    var unavailable: String? { unavailableReason() }
     var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
-    /// What went wrong, then, where a meal can be typed, why it cannot be read: one never hides the other.
-    var messages: [String] {
-        guard holdsToday, let unavailable, unavailable != notice else { return notice.map { [$0] } ?? [] }
-        return (notice.map { [$0] } ?? []) + [unavailable]
-    }
 
     /// The day: "Today", "Yesterday", or the weekday and date, with the year when it is not this year. A week: "This
     /// week", "Last week", or its first and last days ("23 to 29 November", "November 22 to 28"). A month: "This month",
@@ -220,8 +209,8 @@ import Observation
         do {
             switch try await read(text) {
             case .meal(let meal): proposal = meal
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
-            case .unavailable(let reason): notice = reason
+            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
+            case .failed(let failure): notice = failure.message
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
@@ -240,7 +229,8 @@ import Observation
             kind = .day
             go(to: todayDate)
             proposal = nil
-            draft = ""
+            // The field stays editable while a meal is read: text changed since then is the person's next words, kept.
+            if draft.trimmingCharacters(in: .whitespaces) == meal.text { draft = "" }
             logged = entry
         }
     }

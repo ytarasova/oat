@@ -76,6 +76,7 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     let rows = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/settings.tsv")).map { ($0["key"]!, $0["value"]!) })
     #expect(testFoods.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
+    #expect(testFoods.wordsPerSearch == Int(rows["most_words_in_one_search"]!))
     #expect(testFoods.foodUnit == rows["food_amount_unit"])
     #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
     #expect(testFoods.valuesPerOfEarlierMeals == Double(rows["grams_the_values_of_earlier_meals_are_for"]!))
@@ -92,6 +93,54 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     let testFoods = try fixtureFoods()
     #expect(try testFoods.find("Milk, whole", limit: 5).map(\.name) == ["Milk, whole", "Yogurt, plain, whole milk"])
     #expect(try testFoods.find("milk", limit: 1).count == 1)
+}
+
+@Test func namesThatBeginWithTheFirstWordComeFirst() throws {
+    let testFoods = try fixtureFoods()
+    // "Ice, milk" is the shortest name holding the word, but begins with another; among the names that begin with it,
+    // the one with the most portions in the data (the most common food) comes first.
+    let found = try testFoods.find("milk", limit: 5).map(\.name)
+    #expect(Array(found.prefix(2)) == ["Milk, whole", "Milk, skim"])
+    #expect(Set(found.dropFirst(2)) == ["Ice, milk", "Yogurt, plain, whole milk"])
+}
+
+@Test func whenNoNameHoldsEveryWordTheNamesHoldingMostComeFirst() throws {
+    let testFoods = try fixtureFoods()
+    // No name holds all three; two names hold two of them, ahead of the names holding one.
+    let found = try testFoods.find("whole milk honey", limit: 5).map(\.name)
+    #expect(Set(found.prefix(2)) == ["Milk, whole", "Yogurt, plain, whole milk"])
+    #expect(Set(found.dropFirst(2)) == ["Milk, skim", "Honey", "Ice, milk"])
+    // A word no name holds does not empty the search.
+    #expect(try testFoods.find("honey asdf", limit: 5).map(\.name) == ["Honey"])
+    #expect(try testFoods.find("asdf qwer", limit: 5).isEmpty)
+}
+
+@Test func aSearchReadsEachWordOnceAndNoMoreWordsThanTheSetting() throws {
+    let testFoods = try fixtureFoods()
+    let most = testFoods.wordsPerSearch
+    // A repeated word is read once.
+    #expect(try testFoods.find("milk milk whole milk", limit: 5) == (try testFoods.find("milk whole", limit: 5)))
+    // So a repeated word does not use up the cap and push out the next one.
+    #expect(try testFoods.find(Array(repeating: "milk", count: most).joined(separator: " ") + " honey", limit: 5).map(\.name).contains("Honey"))
+    // At the cap, the last word still counts: words no name holds, then one some name does.
+    let atCap = Array(repeating: "", count: most - 1).enumerated().map { "nosuchword\($0.offset)" } + ["honey"]
+    #expect(try testFoods.find(atCap.joined(separator: " "), limit: 5).map(\.name) == ["Honey"])
+    // Over it, the words past the cap are not read.
+    let overCap = Array(repeating: "", count: most).enumerated().map { "nosuchword\($0.offset)" } + ["honey"]
+    #expect(try testFoods.find(overCap.joined(separator: " "), limit: 5).isEmpty)
+}
+
+/// The app's own database, with every food, as the app bundles it.
+private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite")!)  // the database file, not a food
+
+@Test func aOneWordSearchOfTheRealDatabaseGivesThePlainFoodFirst() throws {
+    // The words a person's sentence gives, and the plain food that should come first, from Fixtures/plain-foods.tsv.
+    for row in try dataRows(fixture("plain-foods.tsv")) {
+        let found = try appFoods.find(row["words"]!, limit: appFoods.foodsPerSearch)
+        print("find \"\(row["words"]!)\" -> \(found.prefix(3).map { "\($0.id) \($0.name)" })")
+        #expect(found.first?.id == Int(row["id"]!), "\(row["words"]!)")
+        #expect(found.first?.name == row["name"], "the fixture's name is the database's")
+    }
 }
 
 @Test func findReadsNoSearchSyntax() throws {
@@ -121,11 +170,11 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
 @Test func aFoodIsFoundByItsIdWithTheSameValuesAsBySearch() throws {
     let testFoods = try fixtureFoods()
     for row in try dataRows(fixture("data/foods.tsv")) {
-        let byId = try #require(try testFoods.food(Int(row["id"]!)!), "no food \(row["id"]!)")
+        let byId = try #require(try testFoods.food(id: Int(row["id"]!)!), "no food \(row["id"]!)")
         #expect(byId.name == row["name"])
         #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
     }
-    #expect(try testFoods.food(999_999) == nil)
+    #expect(try testFoods.food(id: 999_999) == nil)
 }
 
 @Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {

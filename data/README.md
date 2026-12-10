@@ -1,6 +1,6 @@
 # The data folder
 
-Five tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+Five tab-separated files with a header row, and `match.tsv` beside them. `make data` builds the five into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
 
 ## foods.tsv
 
@@ -35,7 +35,7 @@ One row per group, which is one card on the day. Written by hand. The row order 
 
 ## portions.tsv
 
-One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out. The app does not read this file yet: the hosted reader that comes next uses it.
+One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out. The hosted reader's food lookup gives each food's portions to the model, so it can judge an amount; the app does not use that reader yet.
 
 - `food`: the `id` of the food in `foods.tsv`.
 - `name`: the measure, as a person says it.
@@ -46,10 +46,44 @@ One row per household measure of a food, such as "1 cup" or "1 slice". It comes 
 Limits built into the app, the label for food amounts, and the name of the model that reads a meal. Written by hand. These are the app's own, not the person's settings. Every one below must have its row, and every number must be above zero, written in plain digits (a whole number where it counts something): the build stops on a missing or bad one.
 
 - `most_grams_of_one_food_in_a_meal`: the largest amount Oat accepts for one food in one meal. It is an amount a person ate, not a portion size. 5000 g is far past what one person eats at a sitting. The five USDA portions of 5,000 g or more (a whole waxgourd and four whole turkeys) are USDA's own and are not something to eat at one sitting, so the limit does not need to allow them. An amount above the limit is refused: nothing is logged, and the person is asked to say the meal again.
-- `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.
+- `foods_returned_per_search`: how many foods one search shows, and how many one lookup of the hosted reader gives the model. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long. A search puts first the names holding every word (or, when none does, the most of them), then names that begin with the first word, then foods with more rows in `portions.tsv`, the data's own sign of a food in common use, so a one-word search gives the plain food first and 12 is enough.
 - `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal. It describes `foods.tsv` itself, the unit its amounts are in: changing it means changing that file too.
 - `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs. It describes `foods.tsv` itself, the weight its values are for: changing it means changing that file too.
 - `grams_the_values_of_earlier_meals_are_for`: the weight of food the values are for in meals stored by an earlier version of the app, which kept no weight with them (100, the USDA weight the app used then). It describes meals already stored: never change it, and do not change it along with the setting above. Changing `grams_the_nutrient_values_are_for` leaves those meals' totals as they were.
-- `learned_items_sent_to_the_model` and `reader_model`: nothing reads either until the hosted reader that comes in the next plan lands. The build still requires both.
-- `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
-- `reader_model`: the name of the model that reads a meal into foods and amounts. It is the model the next change will use; the owner has not confirmed it yet.
+- `most_words_in_one_search`: the most words one search reads; a word given twice is read once, and the words past this many are not read. Each word adds to the work of a search, and the hosted reader's model writes the words of its lookups, so this keeps one lookup small. 8 is far past the few words that name one food.
+- The six rows from `learned_items_sent_to_the_model` to `most_foods_in_one_answer` are read by the hosted reader (`Oat/Services/HostedReader.swift`) and by `make match`; it is the reader the app reads every meal with. The build requires every one.
+- `learned_items_sent_to_the_model`: how many of the things the person taught Oat (their words for one food, or for a dish) are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
+- `reader_model`: the OpenRouter name of the model that reads a meal into foods and amounts. The owner has not confirmed it yet.
+- `most_requests_to_the_model_for_one_meal`: how many times Oat asks the model while reading one meal. Each time the model either looks foods up or answers; a model still looking foods up after this many is stopped, and the person is asked to name each food plainly. 8 leaves room for a meal of several foods looked up one by one.
+- `most_requests_to_the_model_for_one_meal` also bounds the lookups the model may ask for in one answer: more than this many at once is stopped the same way.
+- `seconds_to_wait_for_the_model`: the longest one request to the model may take, from sending it to the last of its answer, before Oat gives up and says it took too long. With the row above, a whole reading takes at most this many seconds times that many requests. 30 is a starting value.
+- `most_tokens_the_model_may_answer_with`: the most tokens one answer of the model may use. An answer cut off at this length is refused as a whole. 2000 is far past what a meal of ten foods needs.
+- `most_foods_in_one_answer`: the most foods one answer may hold. An answer with more is refused as a whole, as one that does not fit. 40 is far past any meal one person eats; it stops a runaway answer, not a big meal.
+
+## match.tsv
+
+The yardstick the meal reader is held to, not built into the app. One row per sentence: first what a person would type, then changes to a meal that is waiting. `make match` reads every row with the hosted reader (`tools/match-check`; it needs an OpenRouter key, as the top README says), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of M` for the M rows the file holds, and fails unless every row passes. Add a row for anything a person says that the list does not yet cover. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
+
+Two optional values, in `.env` or the environment, send `make match` somewhere other than OpenRouter with no code changed. A release build of the app has neither and always asks OpenRouter; a debug build reads `OAT_READER_URL` from its launch environment (the UI walk uses it, see the top README), never `OAT_READER_MODEL`.
+
+- `OAT_READER_URL`: the full chat-completions address of another server, such as a model running on this Mac (`http://localhost:8080/v1/chat/completions`). Unset, it is OpenRouter's. The key is sent only to OpenRouter's own address over https, so another server is never sent it, and needs no key: with `OAT_READER_URL` set elsewhere, `OPENROUTER_API_KEY` may be left out.
+- `OAT_READER_MODEL`: the model's name on that server. Unset, it is the `reader_model` row of `settings.tsv`.
+
+A server that ignores the answer's shape the request asks for may put words or a code fence around the JSON. The reader does not search the text for JSON: such an answer is refused like any other that does not fit, and the row is a miss with the reason "Oat could not make sense of the answer it got".
+
+- `sentence`: what the person says.
+- `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id with its name (`milk = 171269 [Milk, nonfat, ...]`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id [name] grams` joined by `+` (`my usual porridge = 169705 [Oats] 50 + ...`).
+- `waiting`: for a change, the meal waiting before it, as `id [name] grams` separated by `;`; empty for a new sentence.
+- `expect`: every food the answer must hold, separated by `;`, or `nothing` when the answer must hold no food. An empty cell stops the check, so a mistyped row never passes a reader that returns nothing. A food that has two fair readings is written as two specs joined by `|` (a bread or its toasted twin), and the answer may match either. When the whole row has two fair readings whose foods differ together (porridge cooked in water with a splash of milk, or dry oats with more milk), the readings are separated by `||`, and the answer passes if it fits any one of them. Each spec is words, then grams:
+  - a word: the food's database name must hold it as a whole word, ignoring case, with no stemming and no synonyms. `milk` does not take "Buttermilk" or "Milkshake", and `banana` does not take "Bananas": write the word as the database spells it.
+  - `-word`: the name must not hold it. These lists were chosen by reading every name the words take in today's database, so they hold only foods a person would accept.
+  - `#id`: exactly that food. A change keeps every food it does not touch as `#id` with its waiting grams.
+  - `-#id`: never that food, for the rare name whose words cannot tell it apart (a turkey skin whose name holds "meat").
+  - `[name]`: every id, in `expect`, `waiting` and `taught`, is followed by the food's database name in brackets, so a person can read the row (`#173227 [Beverages, tea, black, brewed, prepared with tap water] 250`). The name is only for reading; `--foods` fails if it is missing or is not the database's name, so it cannot drift.
+  - grams: `low-high`, or one number for an exact weight (a stated weight such as "200 g", "half of that", a taught dish). Both ends pass within 0.01 g, so a reader's 124.999 is still 125.
+  - `?`: the food is optional. Any food in the answer that no expected food takes is a miss.
+- `why`: why the row expects what it does, and why a range is wider than three times its low end.
+
+Every row has as many cells as the header (empty ones included), or the check stops and names the line. The check also stops when the reader gives a different number of answer lines than there are rows.
+
+The reader is the one function `read` in `tools/match-check/main.swift`: the sentence, the waiting meal or none, and what was taught, giving foods and grams or the reason for none. Another reader goes there and nothing else changes. To see, for each spec a row expects, how many database foods it takes, and that every id in `expect`, `waiting` and `taught` exists: `python3 tools/match.py data/match.tsv Oat/oat.sqlite --foods`. It fails when a spec takes no database food, since that row would ask for the impossible.

@@ -43,13 +43,13 @@ private func meal(_ moment: Date, grams: Double) -> LoggedMeal {
 /// 1000, both met. Nothing on any other day.
 private let someMeals = [meal(date(2026, 12, 7), grams: 600), meal(date(2026, 12, 9, hour: 9), grams: 400), meal(date(2026, 11, 25), grams: 500)]
 
-private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
+private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
 @MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
     let store = mealStore(try emptyPersonStore())
     for meal in meals { try store.log(meal) }
     return DayScreen(meals: store, trackers: [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)], foodUnit: "g",
-                     now: { clock.now }, calendar: { calendar }, unavailable: { nil }, read: { _ in .meal(proposed) })
+                     now: { clock.now }, calendar: { calendar }, read: { _ in .meal(proposed) })
 }
 
 @MainActor private func marks(_ screen: DayScreen) -> [StripMark] { screen.strip.flatMap(\.marks).compactMap { $0 } }

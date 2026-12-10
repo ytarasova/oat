@@ -17,6 +17,8 @@ final class FoodStore: @unchecked Sendable {
     let mostGrams: Double
     /// How many foods one search returns.
     let foodsPerSearch: Int
+    /// The most words one search reads.
+    let wordsPerSearch: Int
     /// The label shown beside a food's amount.
     let foodUnit: String
     /// The grams of food each food's nutrient values are for.
@@ -24,6 +26,8 @@ final class FoodStore: @unchecked Sendable {
     /// The grams the nutrient values of a meal stored without a weight are for. Its own setting: it describes meals
     /// already stored, so editing `valuesPer` never rescales them.
     let valuesPerOfEarlierMeals: Double
+    /// How the hosted reader asks its model.
+    let reader: ReaderSettings
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -46,9 +50,15 @@ final class FoodStore: @unchecked Sendable {
             nutrients = read
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
+            wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
             foodUnit = try Self.setting(db, "food_amount_unit")
             valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
             valuesPerOfEarlierMeals = try Self.setting(db, "grams_the_values_of_earlier_meals_are_for")
+            reader = ReaderSettings(model: try Self.setting(db, "reader_model"), taughtSent: try Self.setting(db, "learned_items_sent_to_the_model"),
+                                    requests: try Self.setting(db, "most_requests_to_the_model_for_one_meal"),
+                                    timeout: try Self.setting(db, "seconds_to_wait_for_the_model"),
+                                    answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"),
+                                    mostFoods: try Self.setting(db, "most_foods_in_one_answer"))
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }
@@ -56,26 +66,57 @@ final class FoodStore: @unchecked Sendable {
 
     deinit { sqlite3_close(db) }
 
-    /// Foods whose names hold every word given, closest and shortest names first. This is retrieval only:
-    /// which of them the person meant is the reader's call. Throws when the search itself fails, which is
-    /// never the same as finding nothing.
+    /// Foods whose names hold every word given, closest first; when no name holds every word, the names holding the
+    /// most of them. This is retrieval only: which of them the person meant is the reader's call. Throws when the
+    /// search itself fails, which is never the same as finding nothing.
     func find(_ words: String, limit: Int) throws -> [Food] {
         // Only lower-case letters and digits reach the search: its operators are punctuation or upper-case words,
         // so nothing typed is read as search syntax.
-        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        // Each word once, and no more than the setting's count: every word adds to the search's work.
+        var seen = Set<String>()
+        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { seen.insert($0).inserted }
+            .prefix(wordsPerSearch).map { $0 }
         guard !terms.isEmpty else { return [] }
-        var found: [(id: Int, name: String)] = []
-        try Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
-                       [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
+        // Names holding every word; when none does, names holding any of them, those holding the most first.
+        var found = try ranked(terms.joined(separator: " "), terms, limit: limit)
+        if found.isEmpty && terms.count > 1 { found = try ranked(terms.joined(separator: " OR "), terms, limit: limit) }
         return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
     }
 
-    /// The food whose database id is `id`, or nil when there is none. The walk takes its foods this way, so the meals it
-    /// writes always carry the database's own names and values.
-    func food(_ id: Int) throws -> Food? {
+    /// The foods `match` finds, closest first: those holding the most of `terms`, then those whose name begins with the
+    /// first term, then those with the most portion rows (the data's measure of a food in common use, so the plain food
+    /// comes before its rarer kinds), then the search's own rank, then the shortest name.
+    private func ranked(_ match: String, _ terms: [String], limit: Int) throws -> [(id: Int, name: String)] {
+        let holds = "(f.id in (select rowid from food_search where food_search match ?))"
+        let sql = """
+            select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ?
+            order by \(Array(repeating: holds, count: terms.count).joined(separator: " + ")) desc, \(holds) desc,
+            (select count(*) from portion p where p.food = f.id) desc, bm25(food_search), length(f.name) limit ?
+            """
+        var found: [(id: Int, name: String)] = []
+        // `^` asks for a name whose first word is the term.
+        let values: [Any] = [match] + terms + ["^" + terms[0], limit]
+        try Self.query(db, sql, values) { found.append((Int($0.number(0)), $0.text(1))) }
+        return found
+    }
+
+    /// What `find` returns, each food with its household measures in the order the data gives them.
+    func findWithPortions(_ words: String, limit: Int) throws -> [(food: Food, portions: [Portion])] {
+        try find(words, limit: limit).map { ($0, try portions($0.id)) }
+    }
+
+    /// The food with this id, or nil when the database has none. The reader checks the foods it is given this way, and
+    /// the walk takes its foods this way, so the meals it writes always carry the database's own names and values.
+    func food(id: Int) throws -> Food? {
         var name: String?
         try Self.query(db, "select name from food where id = ?", [id]) { name = $0.text(0) }
         return try name.map { Food(id: id, name: $0, values: try values(id), valuesPer: valuesPer) }
+    }
+
+    private func portions(_ food: Int) throws -> [Portion] {
+        var found: [Portion] = []
+        try Self.query(db, "select name, grams from portion where food = ? order by rowid", [food]) { found.append(Portion(name: $0.text(0), grams: $0.number(1))) }  // nodata: grams is the portion table's column, not a unit shown
+        return found
     }
 
     private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ key: String) throws -> Value {

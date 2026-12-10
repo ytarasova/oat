@@ -4,7 +4,8 @@ import SwiftUI
 
 @main
 struct OatApp: App {
-    @State private var day = Self.openDay(foods: .bundled, store: Self.store)
+    @State private var day = Self.openDay(foods: .bundled, store: Self.store, reader: Self.hostedReader(foods: .bundled))
+    @State private var settings = SettingsScreen(save: KeyStore.openRouter.save, read: KeyStore.openRouter.read, remove: KeyStore.openRouter.remove)
 
     /// The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
     /// A debug build opens another when launched with `-OatStore <path>`: the walk prepares a store of past meals
@@ -19,7 +20,7 @@ struct OatApp: App {
     var body: some Scene {
         WindowGroup {
             switch day {
-            case .success(let day): DayView(screen: day)
+            case .success(let day): DayView(screen: day, settings: settings)
             case .failure(let failure):
                 // The person's meals are never reset to get past this: nothing is logged until the store opens.
                 Text(failure.message)
@@ -39,19 +40,49 @@ struct OatApp: App {
 
     private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
 
-    /// The day screen over the person's store at `store`, or what to tell the person when it cannot be opened.
-    /// Every tracker follows its default in the food database: nothing lets a person set their own yet.
-    @MainActor static func openDay(foods: FoodStore, store: URL) -> Result<DayScreen, CannotOpen> {
+    /// The day screen over the person's store at `store`, reading meals with `reader`, or what to tell the person when
+    /// it cannot be opened. Every tracker follows its default in the food database: nothing lets a person set their own yet.
+    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader) -> Result<DayScreen, CannotOpen> {
         do {
             // A fresh install has no Application Support folder yet; making it touches no file in it.
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
             let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
             let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.defaultTarget) }
-            return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
+            return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit,
+                                      // No meal waits and nothing is taught yet: the chat approval change passes them.
+                                      read: { [reader] in try await reader.read($0, waiting: nil, taught: []) }))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")
             return .failure(CannotOpen(message: "Oat could not open your saved meals, so it cannot log new ones. Nothing has been deleted."))
         }
+    }
+
+    /// The hosted reader as the app builds it, once, with its one network session: its instructions and its request's
+    /// fixed parts from the app's files, with the key from `keys` read at each request. A test replaces `send`.
+    nonisolated static func hostedReader(foods: FoodStore, keys: KeyStore = .openRouter,
+                                         environment: [String: String] = ProcessInfo.processInfo.environment,
+                                         send: HostedReader.Transport? = nil) -> HostedReader {
+        HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
+                     requestParts: bundled("reader-request", "json"), endpoint: readerAddress(environment), key: keys.read,
+                     send: send ?? HostedReader.overTheNetwork(waiting: foods.reader.timeout))
+    }
+
+    /// OpenRouter's address. In a debug build only, `OAT_READER_URL` in the environment names another, so the walk reads
+    /// recorded answers with no key and a model on the Mac can be tried by hand; the reader sends the key to OpenRouter's
+    /// own address only. A release build has no such string and no such way in.
+    private nonisolated static func readerAddress(_ environment: [String: String]) -> URL {
+        #if DEBUG
+        if let address = environment["OAT_READER_URL"], let url = URL(string: address) { return url }
+        #endif
+        return HostedReader.openRouter
+    }
+
+    /// A file the app carries. One that is missing is a broken build, so it stops the app with the reason.
+    private nonisolated static func bundled(_ name: String, _ type: String) -> Data {
+        guard let url = Bundle.main.url(forResource: name, withExtension: type), let data = try? Data(contentsOf: url) else {
+            fatalError("\(name).\(type) is not in the app: build it again with make build")
+        }
+        return data
     }
 }
