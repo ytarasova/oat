@@ -14,6 +14,7 @@ TEA = Food(173227, "Beverages, tea, black, brewed, prepared with tap water", 250
 MILK = Food(171265, "Milk, whole, 3.25% milkfat, with added vitamin D", 30)
 DRY_MILK = Food(171280, "Milk, dry, whole, with added vitamin D", 30)
 SUGAR = Food(169655, "Sugars, granulated", 8)
+BURGER = Food(170693, "Fast foods, hamburger; single, regular patty; plain", 100)  # a database name holding ;
 TEA_WITH_MILK = wants("tea black brewed 150-350; milk -dry -powder 10-60")
 
 
@@ -127,7 +128,7 @@ class Command(unittest.TestCase):
         self.db = os.path.join(folder, "oat.sqlite")
         db = sqlite3.connect(self.db)
         db.execute("create table food (id integer primary key, name text not null)")
-        db.executemany("insert into food values (?, ?)", [(TEA.id, TEA.name), (MILK.id, MILK.name), (SUGAR.id, SUGAR.name)])
+        db.executemany("insert into food values (?, ?)", [(TEA.id, TEA.name), (MILK.id, MILK.name), (SUGAR.id, SUGAR.name), (BURGER.id, BURGER.name)])
         db.commit()
         db.close()
         self.rows = os.path.join(folder, "match.tsv")
@@ -175,6 +176,17 @@ class Command(unittest.TestCase):
         self.assertEqual(result.stdout.count("taught 171265: Milk, whole"), 2)
         self.assertIn("taught 173227: Beverages, tea", result.stdout)
 
+    def test_a_name_holding_a_semicolon_in_every_cell(self):
+        with open(self.rows, "a", encoding="utf-8") as f:
+            f.write(f"my usual\tmy usual = {BURGER.id} [{BURGER.name}] 100\t{BURGER.id} [{BURGER.name}] 100\t#{BURGER.id} [{BURGER.name}] 100\t\n")
+        foods = self.run_check("--foods")
+        self.assertEqual(foods.returncode, 0, foods.stdout + foods.stderr)
+        self.assertIn(f"waiting {BURGER.id}: {BURGER.name}", foods.stdout)
+        self.assertIn(f"taught {BURGER.id}: {BURGER.name}", foods.stdout)
+        result = self.run_check(answers=f"173227:250.0\t171265:30.0\n173227:250.0\n{BURGER.id}:100.0\n")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(result.stdout.endswith("3 of 3\n"))
+
     def test_foods_refuses_an_id_with_no_name(self):
         with open(self.rows, "a", encoding="utf-8") as f:
             f.write(f"no tea\t\t173227 250\t#169655 [{SUGAR.name}] 8\t\n")
@@ -196,7 +208,7 @@ class Command(unittest.TestCase):
         result = self.run_check("--foods")
         self.assertEqual(result.returncode, 1)
         self.assertIn("999 is not in the database", result.stdout)
-        self.assertIn("0  #999 [Pears] 10", result.stdout)
+        self.assertIn("0  #999 10", result.stdout)
 
     def test_foods_refuses_a_food_no_database_food_fits(self):
         with open(self.rows, "a", encoding="utf-8") as f:

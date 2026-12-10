@@ -33,7 +33,7 @@ def words(name):
 def spec(text):
     """One way a food may be written: words, -words, #id, -#id, grams and ? (see data/README.md)."""
     must, never, food, not_foods, low, high, optional = [], [], None, [], None, None, False
-    for token in NAME.sub("", text).split():
+    for token in text.split():
         if token == "?":
             optional = True
         elif token.startswith("-#"):
@@ -49,11 +49,12 @@ def spec(text):
             must.append(token.lower())
     if low is None or (not must and food is None):
         raise ValueError(f"'{text}' needs words or a #id, and grams")
-    return Want(text, must, never, food, not_foods, low, high, optional)
+    return Want(" ".join(text.split()), must, never, food, not_foods, low, high, optional)
 
 
 def wants(cell):
     """The foods one `expect` cell asks for, in its order. Each food is a list of specs, any one of which may take it."""
+    cell = NAME.sub("", cell)  # first: a database name may hold ; or + (170693 "Fast foods, hamburger; single, ...")
     if cell.strip() == "nothing":
         return []
     if not cell.strip():
@@ -130,9 +131,9 @@ def read_rows(path):
 
 def ids(row):
     """The food ids of a row's waiting meal and of what it says the person taught, with where each came from."""
-    for part in filter(str.strip, row["waiting"].split(";")):
+    for part in filter(str.strip, NAME.sub("", row["waiting"]).split(";")):
         yield "waiting", int(part.split()[0])
-    for entry in filter(str.strip, row["taught"].split(";")):
+    for entry in filter(str.strip, NAME.sub("", row["taught"]).split(";")):
         for part in entry.partition("=")[2].split("+"):
             yield "taught", int(part.split()[0])
 
