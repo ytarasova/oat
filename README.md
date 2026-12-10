@@ -56,8 +56,8 @@ it and trains on none of it. Nothing else of yours goes: no name, account or
 device id, no logged meal, no photo. The foods and every number you see come
 from the food table on the phone, never from the model.
 
-Exactly what goes, over https to `openrouter.ai`, in one request and one more
-each time the model looks a food up:
+What goes, over https to `openrouter.ai`, in one request and one more each
+time the model looks a food up:
 
 - The words you typed. A meal waiting for your approval and what you taught
   Oat are sent too once Oat keeps them; today both go empty.
@@ -66,13 +66,16 @@ each time the model looks a food up:
   request to use only providers that keep nothing. After a lookup, the foods
   it found in the food table and the model's own earlier answer in that
   reading.
-- These headers and no others: `Authorization` (the word `Bearer` and your
-  key), `Content-Type: application/json`, `User-Agent: Oat`,
-  `Accept-Language: en`, `Accept: */*`, `Accept-Encoding: gzip, deflate`,
-  `Connection: keep-alive`, and the address and size of the request (`Host`,
-  `Content-Length`). The user agent and language are fixed, the same on every
-  phone: iOS would otherwise send the app's build, the iOS version and your
-  languages.
+- The headers Oat sets: `Authorization` (the word `Bearer` and your key),
+  `Content-Type: application/json`, and a fixed `User-Agent: Oat` and
+  `Accept-Language: en`, the same on every phone: iOS would otherwise send the
+  app's build, the iOS version and your languages.
+- The headers iOS adds itself, which carry only how the request travels. Over
+  plain HTTP to a test server on a Mac (127.0.0.1) they were `Host`,
+  `Content-Length`, `Accept: */*`, `Accept-Encoding: gzip, deflate` and
+  `Connection: keep-alive`. That was measured on the Mac, not against
+  OpenRouter: over https the connection may carry the address and these
+  differently, but none of them names you or your phone.
 
 Like any connection, the request also shows OpenRouter the internet address
 your phone is connecting from.

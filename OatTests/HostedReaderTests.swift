@@ -356,8 +356,8 @@ private final class Wire: @unchecked Sendable {
     // A fixed name and language, the same on every phone: not the person's languages, the app's build or the iOS version.
     #expect(headers["User-Agent"] == "Oat")
     #expect(headers["Accept-Language"] == "en")
-    // Every header that came, and nothing else: the rest are the system's fixed values or the request's own size and address.
-    // OpenRouter is sent the same, with its key in Authorization.
+    // Every header that came over plain HTTP to 127.0.0.1, and nothing else: the rest are the system's transport headers.
+    // OpenRouter is reached over https, where the system may carry these differently; this test does not see that path.
     let body = String(Int(try #require(headers["Content-Length"])) ?? -1)
     #expect(headers == ["Host": "\(url.host!):\(url.port!)", "Content-Type": "application/json", "Connection": "keep-alive", "Accept": "*/*",
                         "User-Agent": "Oat", "Content-Length": body, "Accept-Language": "en", "Accept-Encoding": "gzip, deflate"])
