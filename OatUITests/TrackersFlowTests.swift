@@ -58,8 +58,9 @@ final class TrackersFlowTests: XCTestCase {
 
         // A wrong entry is refused beside the field, and the target stays. The tap is near the tinted box's top edge,
         // 8 points above the line of digits: the whole box takes the tap, not only that line.
-        XCTAssertLessThan(field.frame.height, 44, "the digits' line is as tall as the box, so the tap above it proves nothing")
-        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: -0.4))
+        // The field reports the line of digits on some runs and the whole box on others: the tap is 18 points above
+        // the field's middle either way, inside the 44-point box and off the 20-point line.
+        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: 0.5 - 18 / field.frame.height))
         tapDone(app)
         let refusal = app.staticTexts["targetMessage-\(changed.key)"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")

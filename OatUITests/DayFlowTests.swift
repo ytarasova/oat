@@ -788,7 +788,8 @@ final class DayFlowTests: XCTestCase {
         scrollToStripEnd(app)
         shot("8o-strip-largest-text")
         // The year's first week, which starts in the year before, says its month in words at this size too.
-        for _ in 0..<10 where !app.buttons["periodYear"].isHittable { app.swipeDown() }
+        // No fling: a tap sent while the screen still glided from a swipe missed the button.
+        app.scroll(app.buttons["periodYear"], into: 0.1...0.8)
         app.buttons["periodYear"].tap()
         XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
         let firstWeek = app.buttons.matching(identifier: "mark").firstMatch
