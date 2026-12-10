@@ -53,6 +53,7 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertFalse(masked.isEmpty || masked == "Paste your key", "the field shows nothing in it")
         XCTAssertFalse(masked.contains("test-key"), "the field shows the key")
         XCTAssertTrue(app.buttons["saveKey"].isEnabled)
+        XCTAssertTrue(app.staticTexts["keyPasted"].exists, "nothing says a key is pasted")
         shot("s2-pasted")
         app.buttons["saveKey"].tap()
         XCTAssertTrue(app.staticTexts["keyKept"].waitForExistence(timeout: 10), "no line saying a key is kept")

@@ -29,6 +29,7 @@ struct SettingsView: View {
                     }
                     Link("Get a key at openrouter.ai/keys", destination: URL(string: "https://openrouter.ai/keys")!)
                         .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface).underline()
+                        .multilineTextAlignment(.leading)
                         .frame(minHeight: Theme.buttonHeight, alignment: .leading)
                         .accessibilityIdentifier("getKey")
                     if let kept = screen.kept {
@@ -44,6 +45,12 @@ struct SettingsView: View {
                         .frame(minHeight: Theme.inputBarHeight)
                         .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
                         .accessibilityIdentifier("keyField")
+                    // The field hides what is pasted (a secure field is left out of screenshots and recordings too), so
+                    // this says something is in it.
+                    if screen.canSave {
+                        Text("Key pasted. Tap Save to keep it.").font(.caption).foregroundStyle(Theme.onSurface)
+                            .accessibilityIdentifier("keyPasted")
+                    }
                     Button("Save", action: screen.save)
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
