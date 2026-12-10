@@ -44,7 +44,9 @@ struct NutritionView: View {
         .scrollPosition(id: $shown)
         .scrollIndicators(.hidden)
         // The pages run to the screen's edges, so the next one shows past the column's.
-        .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
+        // The room after the last page lets it stop where every other page stops.
+        .contentMargins(.leading, Theme.screenPadding, for: .scrollContent)
+        .contentMargins(.trailing, Theme.screenPadding + Theme.cardPadding, for: .scrollContent)
         .padding(.horizontal, -Theme.screenPadding)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(reduceMotion ? nil : .default, value: height)
@@ -110,10 +112,10 @@ struct NutritionView: View {
 }
 
 private extension View {
-    /// Cut at `height` from the top when there is one: a page taller than the one shown stays within the card's height
+    /// Cut at `height` from the top, in the card's rounded shape, when there is one: a page taller than the one shown stays within the card's height
     /// and does not lie over what follows the card.
     @ViewBuilder func cut(to height: CGFloat?) -> some View {
-        if let height { frame(height: height, alignment: .top).clipped() } else { self }
+        if let height { frame(height: height, alignment: .top).clipShape(.rect(cornerRadius: Theme.cardRadius)) } else { self }
     }
 }
 
