@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 
 KINDS = ("reach", "limit", "reference")
 # Every setting that must be present: its kind (a positive number, whole or not, or any text) and who reads it.
@@ -19,6 +20,8 @@ APP = "the app reads it"
 NEXT = "the hosted reader that comes next reads it"
 SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_per_search": (int, APP), "food_amount_unit": (str, APP),
             "grams_the_nutrient_values_are_for": (float, APP),
+            # Describes meals already stored, so it never follows the row above.
+            "grams_the_values_of_earlier_meals_are_for": (float, APP),
             "learned_items_sent_to_the_model": (int, NEXT), "reader_model": (str, NEXT)}
 
 
@@ -40,9 +43,29 @@ def rows(path):
 
 
 def main(src, out):
-    if os.path.exists(out):
-        os.remove(out)
+    """Builds beside `out` and moves the result into place only when the whole build worked, so a failed run
+    leaves the old database as it was."""
+    fd, temporary = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(out)), prefix=".oat-build-")
+    os.close(fd)
+    try:
+        build(src, temporary)
+        os.chmod(temporary, 0o644)  # mkstemp makes it private to the owner
+        os.replace(temporary, out)
+    except BaseException:  # sys.exit and Ctrl-C too: nothing half-built stays behind
+        if os.path.exists(temporary):
+            os.remove(temporary)
+        raise
+
+
+def build(src, out):
     db = sqlite3.connect(out)
+    try:
+        fill(src, db)
+    finally:
+        db.close()
+
+
+def fill(src, db):
     db.executescript("""
         pragma foreign_keys = on;
         create table nutrient (key text primary key, name text not null, unit text not null, grp text not null,
@@ -58,7 +81,14 @@ def main(src, out):
     """)
     nutrients = list(rows(f"{src}/nutrients.tsv"))
     per_row = {}
+    seen_keys = set()
     for line, n in enumerate(nutrients, 2):
+        if n["key"] in seen_keys:
+            sys.exit(f"nutrients.tsv line {line}: key {n['key']} is already used on an earlier line")
+        seen_keys.add(n["key"])
+        for field in ("name", "unit", "group"):
+            if not n[field]:
+                sys.exit(f"nutrients.tsv line {line}: {n['key']} has no {field}")
         if n["kind"] not in KINDS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has kind '{n['kind']}', not reach, limit or reference")
         # A target of zero makes every share of it meaningless.
@@ -73,15 +103,31 @@ def main(src, out):
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "", int(n["per_row"])) for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
-    for food in rows(f"{src}/foods.tsv"):
-        ids.add(int(food["id"]))
-        db.execute("insert into food values (?, ?)", (int(food["id"]), food["name"]))
-        db.executemany("insert into food_nutrient values (?, ?, ?)",
-                       [(int(food["id"]), key, float(food[key])) for key in keys if food[key]])
+    for line, food in enumerate(rows(f"{src}/foods.tsv"), 2):
+        if not re.fullmatch(r"[0-9]+", food["id"] or ""):
+            sys.exit(f"foods.tsv line {line}: id '{food['id']}' is not a whole number")
+        food_id = int(food["id"])
+        if food_id in ids:
+            sys.exit(f"foods.tsv line {line}: id {food_id} is already used on an earlier line")
+        ids.add(food_id)
+        amounts = []
+        for key in keys:
+            if key not in food:
+                sys.exit(f"foods.tsv line {line}: no column for the nutrient {key}")
+            if food[key]:
+                # Zero is a real amount; a sign, a comma or text is a typing mistake.
+                if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", food[key]):
+                    sys.exit(f"foods.tsv line {line}: {key} is '{food[key]}', not a number of zero or more")
+                amounts.append((food_id, key, float(food[key])))
+        db.execute("insert into food values (?, ?)", (food_id, food["name"]))
+        db.executemany("insert into food_nutrient values (?, ?, ?)", amounts)
     for line, p in enumerate(rows(f"{src}/portions.tsv"), 2):
-        if int(p["food"]) not in ids:
-            sys.exit(f"portions.tsv line {line}: food {p['food']} is not in foods.tsv")
-        db.execute("insert into portion values (?, ?, ?)", (int(p["food"]), p["name"], float(p["grams"])))
+        if not re.fullmatch(r"[0-9]+", p["food"] or "") or int(p["food"]) not in ids:
+            sys.exit(f"portions.tsv line {line}: food '{p['food']}' is not in foods.tsv")
+        grams = positive(p["grams"], float)
+        if grams is None:
+            sys.exit(f"portions.tsv line {line}: grams is '{p['grams']}', not a number above zero")
+        db.execute("insert into portion values (?, ?, ?)", (int(p["food"]), p["name"], grams))
     seen = set()
     for line, s in enumerate(rows(f"{src}/settings.tsv"), 2):
         if s["key"] in seen:
@@ -97,7 +143,6 @@ def main(src, out):
     db.execute("insert into food_search (rowid, name) select id, name from food")
     db.commit()
     db.execute("vacuum")
-    db.close()
     print(f"{len(ids)} foods, {len(keys)} nutrients")
 
 
