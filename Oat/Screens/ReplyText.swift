@@ -11,6 +11,8 @@ extension ProposedItem {
 extension DayScreen {
     /// The empty field's prompt: while a meal waits, what the field does now, change it or add to it.
     var placeholder: String { pending == nil ? "What did you eat?" : "Change it, or add a food" }
+    /// Said beside Log meal and Cancel while a meal waits, so no one takes the reply for a meal already in the day.
+    var notLoggedYet: String { "Not logged yet." }
     /// A past day's way back; it says when a meal is waiting there, since a past day shows none of the chat.
     var backToToday: String { mealWaiting ? "Back to today, a meal is waiting" : "Back to today" }
 }

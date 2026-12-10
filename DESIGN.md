@@ -260,7 +260,8 @@ nutrient, say "at least".
     remove controls; an earlier one is the same card in muted ink, each food
     as one line, "a guess" in words.
 - **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
-  while a meal waits, so the keyboard never covers them; side by side, and
+  while a meal waits, under a `label` line "Not logged yet.", so the keyboard
+  never covers them; side by side, and
   at accessibility sizes stacked, each the full width, so neither label
   wraps. "Log meal" is the screen's one filled pill.
 - **Primary button**: the single filled pill on a screen.

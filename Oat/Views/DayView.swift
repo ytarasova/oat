@@ -165,7 +165,14 @@ struct DayView: View {
                 // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
                 undoPill("Meal logged", showing: logged)
             }
-            if screen.pending != nil { replyButtons }
+            if screen.pending != nil {
+                // In the strip, so it shows with the keyboard up, over the buttons it is about.
+                Text(screen.notLoggedYet).font(.caption).foregroundStyle(Theme.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("notLogged")
+                replyButtons
+            }
             if let notice = screen.notice {
                 // Whole, never cut: with the keyboard kept up after a send, the largest text cut it to its first lines.
                 Text(notice).font(.caption).foregroundStyle(Theme.onSurface)
