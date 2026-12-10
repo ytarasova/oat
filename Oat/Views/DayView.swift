@@ -6,6 +6,8 @@ struct DayView: View {
     let settings: SettingsScreen
     @State private var openingSettings = false
     @FocusState private var typing: Bool
+    /// Counts the edits the screen refused, so the field is drawn again without them.
+    @State private var fieldRedraws = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -235,7 +237,12 @@ struct DayView: View {
                         .opacity(screen.draft.isEmpty ? 1 : 0)
                         .accessibilityHidden(true)
                     // No title: a title would draw as a second, one-line placeholder over the one above.
-                    TextField("", text: $screen.draft, axis: .vertical)
+                    TextField("", text: Binding(get: { screen.draft }, set: { edited in
+                        screen.draft = edited
+                        // The screen ignores the return key while listening, but the field still showed the line break
+                        // (seen in the walk): it is drawn again from the screen's text.
+                        if screen.draft != edited { fieldRedraws += 1 }
+                    }), axis: .vertical)
                         .accessibilityLabel(screen.placeholder)
                         .lineLimit(1...Theme.inputBarLines)
                         .foregroundStyle(Theme.onSurface)
@@ -248,9 +255,12 @@ struct DayView: View {
                         }
                         .focused($typing)
                         .accessibilityIdentifier("meal")
+                        .id(fieldRedraws)
                 }
                 .font(.subheadline)
                 .padding(.vertical, Theme.unit)
+                // A field drawn again has lost the keyboard; it gets it back.
+                .onChange(of: fieldRedraws) { Task { typing = true } }
                 Group {
                 // An outline symbol in ink, never a second filled pill; off while a meal is read.
                 Button(screen.listenLabel, systemImage: screen.isHearing ? "stop.circle" : "mic", action: toggleListening)
