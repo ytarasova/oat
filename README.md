@@ -3,9 +3,13 @@
 A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
-Status: you can type or say a meal, check what Oat read, log it, and see the
-day's nutrition: macros, vitamins, minerals and the three things to stay
-under. Photos, suggestions and Apple Health are not built yet.
+Status: you can type or say a meal, check what Oat read, log it, and see the day's
+nutrition: macros, vitamins, minerals and the three things to stay under;
+and the daily average of a week, a month or a year, with how many targets
+each day met. In Settings you can change each tracker's daily target, hide
+a tracker, or put its target back to the default. Oat learns your dishes
+and food choices from the meals you log.
+Photos, suggestions and Apple Health are not built yet.
 
 ## Use it
 
@@ -65,6 +69,84 @@ under. Photos, suggestions and Apple Health are not built yet.
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
+8. To see how a whole week, month or year went, tap Week, Month or Year
+   under the title. It is the same screen, not a new page. The title says
+   which one it is ("This week", "Last week", "November 22 – 28" written
+   the way your phone writes dates, "This month", "June 2025", "This
+   year"), and the arrows and the calendar move
+   by that period. The first line says how many of its days you logged
+   ("3 of 7 days logged"; "so far" while the period is not over). The next
+   line says how many targets the average day meets. The cards, under
+   "Daily average of those 3 days", show that average day against each
+   daily target: days with nothing logged are left out.
+9. Under the cards, a ring for each day (for a year, each week, named by
+   its first day) fills as far as that day's share of targets met, with
+   the count under it; today's says "so far". A dashed ring means nothing
+   was logged; a day still to come has no ring. The ⓘ on the card says the
+   same. Tap a day to open it, or a week of the year to open that week.
+   Tap Day to go back to a single day; it is the day you were looking at.
+   "Back to today" always opens today.
+10. Typing or saying a meal while a week, month or year is shown opens today
+   when you send it, where Oat's reply shows as usual. A meal waiting stays
+   with today's Day: on a week, month or year the bar says "Back to today, a
+   meal is waiting" in place of the field and the microphone, so it is seen
+   before anything more is typed, said or logged.
+
+### Your trackers
+
+Every tracker starts at the daily target the food table gives it. To make
+one yours, open Settings (the gear) and scroll to "Trackers", under the key
+card. The trackers are in the same groups and order as on the day.
+
+- To change a daily target, tap its number, type the new one (with a comma
+  or a point, as your phone writes decimals), and tap "Done" above the
+  keyboard or another field. The row then says "Yours" and what the default
+  is. A target is kept as the cards write it: a whole number from ten up,
+  one decimal below.
+- A target that is empty, zero or less, not a number, or many times the
+  default is refused in words under the row, and the old target stays. The
+  refusal says the largest target that row takes.
+- To put a target back, tap "Use default". When a later version changes a
+  default, every tracker you have not changed follows it.
+- To hide a tracker, tap "Hide": it leaves the day and the overview, and the
+  counts of targets met no longer include it. "Show" brings it back, with
+  its target. Trackers shown for reference, such as calories, have no target
+  to change but can be hidden; the row says the daily amount they are
+  measured against.
+- The info button beside "Trackers" says this in one line.
+
+When you close Settings, the day and the week, month or year follow at once.
+Your targets are kept on this phone, beside your meals.
+
+### What Oat learns
+
+Each time you tap "Log meal", Oat keeps two things from that meal, and
+nothing when you tap "Cancel":
+
+- The meal as a dish: the words you began it with, with its foods and
+  amounts as you logged them. Type exactly those words again as a new meal
+  and the reply comes at once, with no key or connection needed. Capitals,
+  spaces at the ends and extra spaces between words do not matter; any other
+  difference ("oats with milk" and "oats and milk") is a new sentence, read
+  as usual. Its line says "From what Oat learned.", and its amounts are the
+  ones you logged, with no "This is a guess", since they are yours. If a
+  food of that meal is no longer in Oat's food table, it is left out and a
+  note under the foods says "A food you logged before is no longer in Oat."
+  Log it, change it by hand or by typing a change, or cancel it, as any
+  reply. Logging the same words again keeps the newest foods and amounts.
+- Your words for each food and the food you logged for them: if you logged
+  "milk" as skim milk, the next meal you type with milk in it goes to the
+  model with that choice, and the model offers skim. A later choice for the
+  same words replaces the earlier one. What you say in the meal still wins.
+
+"Undo" just after "Log meal" takes back what that meal taught as well as the
+meal. Removing a meal later with its bin does not.
+
+To see or forget it: open Settings. "What Oat learned" says how many dishes
+and food choices Oat has kept. Tap "Forget what Oat learned", then "Forget"
+("Keep" goes back): your dishes and food choices go, and your logged meals
+stay. With nothing learned the button says "Nothing learned yet" and does
+nothing.
 
 ### The OpenRouter key
 
@@ -74,8 +156,8 @@ needs an OpenRouter key of your own and a connection. Get one at
 create a key. The credit and the key are yours; Oat has none.
 
 - To add it, tap the gear ("Settings") at the right of the title row, paste
-  the key under "Meal reading" and tap "Save". The field is emptied. The
-  card links to openrouter.ai/keys, and its ⓘ says what the key costs.
+  the key under "Key" and tap "Save". The field is emptied. "Get a key" on
+  the card opens openrouter.ai/keys.
 - To see it, open Settings: it says "Key ending in" and the key's last four
   characters, never more. A key shorter than eight characters shows none.
 - To remove it, open Settings, tap "Remove key", then "Remove key" again to
@@ -92,10 +174,15 @@ first if you want it gone.
 
 When you send a meal, the words you typed go to OpenRouter with your key,
 with a change also the meal waiting for it (each food, its amount and your
-words for it), and OpenRouter passes them to a model from a provider that keeps none of
-it and trains on none of it. Nothing else of yours goes: no name, account or
-device id, no logged meal, no photo, no sound: a meal you say is turned into
-words on the phone, and only those words go, once you send them. The foods and every number you see come
+words for it), and what Oat learned from the meals you logged, and OpenRouter
+passes them to a model from a provider that keeps none of
+it and trains on none of it. What Oat learned is made from your logged meals:
+each dish is the sentence that began a meal you logged, with its foods and
+amounts, so those go too, the most recently used first, up to the count in
+the `learned_items_sent_to_the_model` row of `data/settings.tsv`. Nothing else of
+yours goes: no name, account or device id, no date or time of a meal, no
+photo, no sound: a meal you say is turned into words on the phone, and only
+those words go, once you send them. The foods and every number you see come
 from the food table on the phone, never from the model. The one line above
 the foods in Oat's reply is the model's own words: it is told to name what it
 understood and never to give an amount, a figure or a word on health, and Oat
@@ -107,8 +194,11 @@ time the model looks a food up:
 
 - The words you typed, and with a change the meal waiting for your approval:
   each food's id, name, amount, whether you said the amount, and your words
-  for it. What you taught Oat is sent too once Oat keeps it; today it goes
-  empty.
+  for it. Then what Oat learned from the meals you logged, the most recently
+  used first, up to the `learned_items_sent_to_the_model` setting (50): each
+  dish's words with its foods' ids, names and amounts, and each food choice's
+  words with its food's id and name. A meal answered from what Oat learned
+  sends nothing at all.
 - Oat's own fixed parts: its instructions to the model, the model's name, the
   food lookup the model may call, the shape the answer must take, and the
   request to use only providers that keep nothing. After a lookup, the foods
@@ -160,7 +250,7 @@ The checks CI runs:
 make secrets      # the gitleaks secret scan over the history, and a check that .env is git-ignored; needs mise
 make design       # lint DESIGN.md
 make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
-make shots        # walk the day screen and settings in a simulator, save a screenshot per step to shots/
+make shots        # walk the day screen, the overview, settings and the trackers in a simulator, save a screenshot per step to shots/
 ```
 
 The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
@@ -199,11 +289,14 @@ Foods, nutrients, daily targets, units and limits are rows in `data/` (see
 only the ones above it in this list:
 
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
-- `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store, and the key store, which keeps the OpenRouter key in the Keychain. Every daily
-  target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
-- `Services`: the meal reader, and the listener that turns speech into words on the phone only, behind the day's
-  microphone. A debug build stands a scripted listener in for it when `OAT_SPEECH` is set (the walk does), since a
-  simulator cannot hear and the walk never records the Mac's microphone.
+- `Persistence`: the food store over `oat.sqlite`; over the person's own store, the meal store, the target store
+  (only what the person set for a tracker is kept there; `Tracker.shown` in `Model` lays it over the defaults in
+  `data/nutrients.tsv`) and the memory store, which keeps the dishes and food choices learned from logged meals; and
+  the key store, which keeps the OpenRouter key in the Keychain.
+- `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), the meal reader,
+  and the listener that turns speech into words on the phone only, behind the microphone in the input bar. A debug
+  build stands a scripted listener in for it when `OAT_SPEECH` is set (the walk does), since a simulator cannot hear
+  and the walk never records the Mac's microphone.
   The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.

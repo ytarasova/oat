@@ -142,8 +142,8 @@ import Speech
         case (.listening, .final(let text)), (.finishing, .final(let text)):
             words = text
             end(nil)
-        case (.listening, .failed): end("Oat stopped listening because speech recognition failed. The words so far are kept.")
-        case (.listening, .interrupted): end("Listening stopped for a call or another app. The words so far are kept.")
+        case (.listening, .failed): end("Listening stopped. Try again.")
+        case (.listening, .interrupted): end("Listening stopped for a call or another app. Try again when it ends.")
         case (.finishing, .failed), (.finishing, .interrupted): end(nil)
         // After a stop only the last words count; when idle nothing does.
         default: break
@@ -152,19 +152,19 @@ import Speech
 
     /// Why listening cannot start, and whether the person can allow it in the Settings app; nil when it can.
     private func refusal() async -> (message: String, inSettings: Bool)? {
-        guard await microphone() else { return ("Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.", true) }
+        guard await microphone() else { return ("To speak a meal, allow the microphone for Oat in the Settings app.", true) }
         switch await speech() {
         case .authorized: break
-        case .restricted: return ("This phone's rules do not allow speech recognition. You can still type the meal.", false)
-        default: return ("Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition.", true)
+        case .restricted: return ("This phone does not allow speaking a meal. Type it instead.", false)
+        default: return ("To speak a meal, allow speech recognition for Oat in the Settings app.", true)
         }
         return onDevice() ? nil : (Self.message(for: .notOnDevice), false)
     }
 
     private static func message(for failure: Failure) -> String {
         switch failure {
-        case .notOnDevice: "This phone cannot turn speech into words on the phone for its language, so Oat does not listen. You can still type the meal."
-        case .noMicrophone: "Oat found no microphone it can use. You can still type the meal."
+        case .notOnDevice: "Speaking a meal does not work in this phone's language. Type it instead."
+        case .noMicrophone: "Oat found no microphone. Type the meal instead."
         case .inUse: "The microphone is in use by a call or another app. Try again when it is free."
         case .didNotStart: "The microphone did not start. Try again."
         }

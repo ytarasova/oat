@@ -45,15 +45,27 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 
 /// A copy of the test database with one setting changed, removed when `use` returns.
 func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws -> T) throws -> T {
+    let copy = try copyWithSetting(key, value)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    return try use(FoodStore(path: copy.path))
+}
+
+/// The same, for a test that waits while it uses the store.
+@MainActor func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) async throws -> T) async throws -> T {
+    let copy = try copyWithSetting(key, value)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    return try await use(FoodStore(path: copy.path))
+}
+
+private func copyWithSetting(_ key: String, _ value: String) throws -> URL {
     _ = try fixtureFoods()
     let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
     try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
-    defer { try? FileManager.default.removeItem(at: copy) }
     var db: OpaquePointer?
     sqlite3_open(copy.path, &db)
     #expect(sqlite3_exec(db, "update setting set value = '\(value)' where key = '\(key)'", nil, nil, nil) == SQLITE_OK)
     sqlite3_close(db)
-    return try use(FoodStore(path: copy.path))
+    return copy
 }
 
 @Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
@@ -165,6 +177,16 @@ private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofTy
         #expect(food.values == Dictionary(uniqueKeysWithValues: testFoods.nutrients.compactMap { n in Double(row[n.key]!).map { (n.key, $0) } }))
     }
     #expect(try testFoods.find("Milk, skim", limit: 1).first?.values["iron"] == nil, "the fixture's skim milk has no iron value")
+}
+
+@Test func aFoodIsFoundByItsIdWithTheSameValuesAsBySearch() throws {
+    let testFoods = try fixtureFoods()
+    for row in try dataRows(fixture("data/foods.tsv")) {
+        let byId = try #require(try testFoods.food(id: Int(row["id"]!)!), "no food \(row["id"]!)")
+        #expect(byId.name == row["name"])
+        #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
+    }
+    #expect(try testFoods.food(id: 999_999) == nil)
 }
 
 @Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {

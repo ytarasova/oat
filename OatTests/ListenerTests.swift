@@ -120,17 +120,15 @@ private struct Broken: Error {}
 
 @MainActor @Test func eachRefusalGivesItsMessageAndListensToNothing() async {
     // Only the two the person can allow in Settings say so.
-    let inSettings = ["Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.",
-                      "Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition."]
+    let inSettings = ["To speak a meal, allow the microphone for Oat in the Settings app.",
+                      "To speak a meal, allow speech recognition for Oat in the Settings app."]
     let refusals: [(String, (Phone) -> Void)] = [
-        ("Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.", { $0.microphone = false }),
-        ("Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition.", { $0.speech = .denied }),
-        ("This phone's rules do not allow speech recognition. You can still type the meal.", { $0.speech = .restricted }),
-        ("This phone cannot turn speech into words on the phone for its language, so Oat does not listen. You can still type the meal.",
-         { $0.onDevice = false }),
-        ("This phone cannot turn speech into words on the phone for its language, so Oat does not listen. You can still type the meal.",
-         { $0.startFailure = Listener.Failure.notOnDevice }),
-        ("Oat found no microphone it can use. You can still type the meal.", { $0.startFailure = Listener.Failure.noMicrophone }),
+        ("To speak a meal, allow the microphone for Oat in the Settings app.", { $0.microphone = false }),
+        ("To speak a meal, allow speech recognition for Oat in the Settings app.", { $0.speech = .denied }),
+        ("This phone does not allow speaking a meal. Type it instead.", { $0.speech = .restricted }),
+        ("Speaking a meal does not work in this phone's language. Type it instead.", { $0.onDevice = false }),
+        ("Speaking a meal does not work in this phone's language. Type it instead.", { $0.startFailure = Listener.Failure.notOnDevice }),
+        ("Oat found no microphone. Type the meal instead.", { $0.startFailure = Listener.Failure.noMicrophone }),
         ("The microphone is in use by a call or another app. Try again when it is free.", { $0.startFailure = Listener.Failure.inUse }),
         ("The microphone did not start. Try again.", { $0.startFailure = Listener.Failure.didNotStart }),
         ("The microphone did not start. Try again.", { $0.startFailure = Broken() }),
@@ -144,6 +142,10 @@ private struct Broken: Error {}
         #expect(listener.settingsCanAllow == inSettings.contains(message), "\(message)")
         #expect(!listener.isListening, "\(message)")
         #expect(phone.started == 0, "\(message)")
+        // What to do, never how listening works inside (owner, 2026-12-10).
+        for inside in ["on the phone", "on this phone", "kept", "still here", "recogniser", "service", "model", "provider"] {
+            #expect(!message.localizedCaseInsensitiveContains(inside), "\(message): \(inside)")
+        }
     }
 }
 
@@ -198,7 +200,7 @@ private struct Broken: Error {}
     phone.say(.failed)
     #expect(!listener.isListening)
     #expect(listener.words == "a banana")
-    #expect(listener.message == "Oat stopped listening because speech recognition failed. The words so far are kept.")
+    #expect(listener.message == "Listening stopped. Try again.")
     #expect(phone.released == 1)
 }
 
@@ -210,7 +212,7 @@ private struct Broken: Error {}
     #expect(!listener.isListening)
     #expect(phone.released == 1)
     #expect(listener.words == "rice")
-    #expect(listener.message == "Listening stopped for a call or another app. The words so far are kept.")
+    #expect(listener.message == "Listening stopped for a call or another app. Try again when it ends.")
     phone.say(.words("rice and beans"))  // the old recogniser is no longer heard
     #expect(listener.words == "rice")
     await listener.start()  // listening again starts fresh
@@ -288,7 +290,7 @@ private struct Broken: Error {}
     await box.second?.value
     #expect(phone.started == 0)
     #expect(!listener.isListening)
-    #expect(listener.message == "Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.")
+    #expect(listener.message == "To speak a meal, allow the microphone for Oat in the Settings app.")
 }
 
 @MainActor @Test func aListenerThatGoesAwayLetsGo() async {

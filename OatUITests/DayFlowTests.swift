@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 
 /// Walks the day screen as a person would and saves a screenshot per step to `SHOTS_DIR`.
@@ -7,16 +8,17 @@ import XCTest
 /// the walk reads the names from `data/foods.tsv`. Speaking a meal is walked with scripted words, never heard ones.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
-    private let noFood = "Oat found no food in that. Try naming what you ate. Your text is still here."
+    private let noFood = "Oat found no food in that. Try naming what you ate."
     // The messages the person reads for each refusal, as the app words them.
-    private let keyRefused = "OpenRouter did not accept your key. Check it in Settings. Your text is still here."
-    private let noCredit = "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
-    private let busy = "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here."
-    private let offline = "Oat needs a connection to read a meal. Your text is still here."
-    private let unknownFood = "Oat could not match one of the foods. Try again. Your text is still here."
-    private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
-    private let microphoneRefused = "Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone."
-    private let speechRefused = "Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition."
+    private let keyRefused = "Your key was not accepted. Check it in Settings."
+    private let noCredit = "Your key has no credit left."
+    private let busy = "Try again in a minute."
+    private let offline = "No connection. Try again."
+    // The recorded answer names its unknown food by the person's words "a bowl of oats".
+    private let unknownFood = "Oat could not match \"a bowl of oats\". Try naming it another way."
+    private let noKey = "Add your key in Settings."
+    private let microphoneRefused = "To speak a meal, allow the microphone for Oat in the Settings app."
+    private let speechRefused = "To speak a meal, allow speech recognition for Oat in the Settings app."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
@@ -154,6 +156,8 @@ final class DayFlowTests: XCTestCase {
         shot("3g-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
+        try walkWhatOatLearned(app, reader)
+
         reader.queue(.file("no-food"))
         field(app).tap()
         field(app).typeText("asdf qwer")
@@ -189,7 +193,7 @@ final class DayFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         guard !app.staticTexts["keyKept"].exists else {
             return XCTFail("a key is kept under the walk's Keychain service; the walk stops before it is sent to OpenRouter")
         }
@@ -225,6 +229,10 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(said(app).count, 1)
         try expectFoods(app, "oats-and-milk")
         sleep(1)
+        // The waiting reply comes into view, as after sending: the buttons in the bar are about a meal in sight.
+        let firstFood = app.staticTexts.matching(identifier: "food").firstMatch
+        XCTAssertTrue(firstFood.frame.minY >= 0 && firstFood.frame.maxY <= app.buttons["cancel"].frame.minY,
+                      "the waiting meal is out of sight back on today: \(firstFood.frame)")
         shot("4i1-back-to-today")
 
         // Words the model takes for a new meal, not a change: the meal waiting is dropped, as Cancel would, and the
@@ -255,6 +263,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal waiting")
         XCTAssertEqual(said(app).count, 0, "Cancel left the chat")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "Cancel logged the meal")
+        // Cancel says so, in the undo bar's capsule, with nothing offered back.
+        XCTAssertEqual(app.staticTexts["undoText"].label, "Not logged.", "Cancel made the meal vanish with no word")
+        XCTAssertFalse(app.buttons["undo"].exists, "Cancel offers something back")
         shot("4j-cancelled")
 
         // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.
@@ -376,9 +387,8 @@ final class DayFlowTests: XCTestCase {
         // A third of the way into the field, so the cursor, and the return, land inside the text every run.
         field(app).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
         field(app).typeText("\n")
-        sleep(1)
-        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard did not come back")
-        XCTAssertEqual(field(app).value as? String, "a bowl of oats with", "the return key changed the field while listening")
+        expectField(app, "a bowl of oats with")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard did not come back")
         XCTAssertEqual(listen.label, "Stop listening", "the return key ended listening")
         XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
         XCTAssertEqual(reader.requests.count, 0, "the return key sent the words while listening")
@@ -413,6 +423,17 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(listen.isEnabled, "the microphone is off with a meal waiting")
         XCTAssertTrue(app.buttons["log"].isHittable)
         shot("9h-microphone-meal-waiting")
+        // On this week the meal waiting is out of sight: the bar offers the way back to it in place of the field, and
+        // the microphone goes with the field.
+        app.buttons["periodWeek"].tap()
+        XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
+        XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
+        XCTAssertFalse(listen.exists, "the microphone is offered on a week with a meal waiting")
+        XCTAssertFalse(field(app).exists, "the field is offered on a week with a meal waiting")
+        shot("9h2-week-meal-waiting")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 5), "the meal waiting is gone back on today")
+        XCTAssertTrue(listen.isEnabled, "the microphone is off back on today")
         app.buttons["cancel"].tap()
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
 
@@ -480,8 +501,8 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
         listen.tap()
         expectField(app, "a bowl")
-        sleep(1)
         let line = app.staticTexts["listening"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "no listening line at the largest text")
         XCTAssertTrue(line.frame.minY >= 0 && line.frame.maxY <= field(app).frame.minY, "the listening line is out of sight: \(line.frame)")
         XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
         shot("9m-listening-largest-text")
@@ -497,7 +518,6 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(message.frame.minY >= 0 && message.frame.maxY <= field(app).frame.minY, "the message is cut or covered: \(message.frame)")
         expectOpenSettings(app)
         XCTAssertLessThanOrEqual(app.buttons["openSettings"].frame.maxY, field(app).frame.minY, "Open Settings is under the field")
-        sleep(1)
         shot("9n-refused-largest-text")
         XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
     }
@@ -520,6 +540,155 @@ final class DayFlowTests: XCTestCase {
     @MainActor private func expectListeningLine(_ app: XCUIApplication, _ text: String) {
         let line = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "listening", text)).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the bar does not say \"\(text)\"")
+    }
+
+    /// What Oat learned from the meal just logged, oats at 60 g and, as "milk", skim milk at 250 g. The same words again
+    /// are that meal at once, from memory, with no request; a new sentence goes to the reader with what was learned (its
+    /// answer is hand-written: it proves the screen, not the model); settings says what is kept and forgets it after
+    /// asking; then the same words go to the reader again. It ends at the default text size, light, with no meal waiting.
+    @MainActor private func walkWhatOatLearned(_ app: XCUIApplication, _ reader: RecordedReader) throws {
+        let logged = [(id: 169705, grams: 60.0), (id: 171269, grams: 250.0)]
+        let learnedLine = "Oat has learned 1 dish and 2 food choices."
+        let asked = reader.requests.count
+        func fromMemory() throws {
+            let before = reader.requests.count
+            field(app).tap()
+            field(app).typeText(meal)
+            app.buttons["sendMeal"].tap()
+            XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 10), "no reply from memory")
+            XCTAssertEqual(reader.requests.count, before, "the reader was asked for a meal Oat learned")
+            XCTAssertEqual(app.staticTexts["reply"].label, "Oat replied: From what Oat learned.")
+            try expectFoods(app, logged)
+            XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 0, "an amount the person logged is called a guess")
+            sleep(1)
+            // Oat's line and the first food's amount are in sight above the bar, at every text size.
+            for element in [app.staticTexts["reply"], app.textFields.matching(identifier: "amount").firstMatch] {
+                XCTAssertTrue(element.frame.minY >= 0 && element.frame.maxY <= app.buttons["cancel"].frame.minY, "out of sight: \(element.frame)")
+            }
+        }
+        try fromMemory()
+        shot("9a-from-memory")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9a2-from-memory-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal from memory waiting")
+
+        // "milk" was logged as skim milk: a new sentence with milk in it is sent with that choice, and the dish.
+        reader.queue(.file("taught-milk"))
+        field(app).tap()
+        field(app).typeText("tea with milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(reader.requests.count, asked + 1)
+        let sent = try sentInput(reader.requests[asked])
+        let choices = try XCTUnwrap(sent["taught_food_choices"] as? [[String: Any]]).map { "\($0["words"] as? String ?? "") = \($0["id"] as? Int ?? 0)" }
+        XCTAssertEqual(Set(choices), ["a bowl of oats = 169705", "milk = 171269"], "the food choices learned were not sent")
+        XCTAssertEqual((sent["taught_dishes"] as? [[String: Any]])?.map { $0["words"] as? String }, [meal], "the dish learned was not sent")
+        try expectFoods(app, "taught-milk")
+        sleep(1)
+        shot("9b-taught-choice")
+        app.buttons["cancel"].tap()
+
+        // Settings says what Oat learned, and asks before forgetting it; "Keep" goes back with nothing lost.
+        let learned = app.staticTexts["learned"], forget = app.buttons["forgetLearned"]
+        func openSettings() {
+            toTop(app)
+            app.buttons["settings"].tap()
+            XCTAssertTrue(app.staticTexts["What Oat learned"].waitForExistence(timeout: 10), "no section for what Oat learned")
+            // Down to the card, under the trackers: at the largest text it is many screens down.
+            app.scroll(forget, into: 0.12...0.95)
+        }
+        openSettings()
+        XCTAssertEqual(learned.label, learnedLine)
+        XCTAssertEqual(forget.label, "Forget what Oat learned")
+        XCTAssertTrue(forget.isEnabled)
+        XCTAssertEqual(app.staticTexts["whatOatLearns"].label, "Oat remembers the meals you log.")
+        shot("9c-settings-learned")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9c2-settings-learned-dark")
+        XCUIDevice.shared.appearance = .light
+        forget.tap()
+        XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5), "forgetting did not ask first")
+        XCTAssertEqual(app.staticTexts["forgetQuestion"].label, "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay.")
+        XCTAssertTrue(app.buttons["keepLearned"].exists, "no way back from the question")
+        XCTAssertEqual(learned.label, learnedLine, "what Oat learned went before the person confirmed")
+        sleep(1)
+        shot("9d-forget-question")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9d2-forget-question-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["keepLearned"].tap()
+        XCTAssertTrue(forget.waitForExistence(timeout: 5), "Keep did not go back")
+        XCTAssertEqual(learned.label, learnedLine, "Keep lost what Oat learned")
+        app.buttons["settingsDone"].tap()
+
+        // The largest text: the meal from memory, what Oat learned, the question, and forgetting.
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        try fromMemory()
+        shot("9a3-from-memory-largest-text")
+        app.buttons["cancel"].tap()
+        openSettings()
+        XCTAssertEqual(learned.label, learnedLine)
+        shot("9c3-settings-learned-largest-text")
+        forget.tap()
+        XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        sleep(1)
+        shot("9d3-forget-question-largest-text")
+        app.buttons["confirmForget"].tap()
+        XCTAssertTrue(forget.waitForExistence(timeout: 5))
+        XCTAssertFalse(learned.exists, "what Oat learned is still shown after forgetting")
+        XCTAssertEqual(forget.label, "Nothing learned yet")
+        XCTAssertFalse(forget.isEnabled, "forgetting can be tapped with nothing learned")
+        sleep(1)
+        shot("9e3-forgotten-largest-text")
+        app.buttons["settingsDone"].tap()
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        // The logged meal stays.
+        XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "forgetting removed a logged meal")
+        openSettings()
+        XCTAssertEqual(forget.label, "Nothing learned yet", "what Oat forgot came back after a relaunch")
+        shot("9e-forgotten")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9e2-forgotten-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["settingsDone"].tap()
+
+        // Forgotten, the same words go to the reader again.
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(reader.requests.count, asked + 3, "the words were not read again after forgetting")
+        XCTAssertEqual(app.staticTexts["reply"].label, "Oat replied: Oats with whole milk.")
+        let request = try sentInput(reader.requests[asked + 1])
+        XCTAssertEqual((request["taught_food_choices"] as? [Any])?.count, 0, "a food choice was sent after forgetting")
+        XCTAssertEqual((request["taught_dishes"] as? [Any])?.count, 0, "a dish was sent after forgetting")
+        sleep(1)
+        shot("9f-read-again")
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
+    }
+
+    /// What the app told the model in the request `body`: the person's message, as JSON.
+    private func sentInput(_ body: Data) throws -> [String: Any] {
+        let request = try XCTUnwrap(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try XCTUnwrap(request["messages"] as? [[String: Any]])
+        let content = try XCTUnwrap(messages.first { $0["role"] as? String == "user" }?["content"] as? String)
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
     }
 
     /// Reads the meal and shows the reply, cancels it, then sends the same text to `refusal` and shows its message.
@@ -583,11 +752,19 @@ final class DayFlowTests: XCTestCase {
 
     /// The newest reply lists the foods of the recorded answer `file`, by the database's names, at its grams.
     @MainActor private func expectFoods(_ app: XCUIApplication, _ file: String) throws {
-        let foods = try recordedFoods(file)
+        try expectFoods(app, try recordedFoods(file), file)
+    }
+
+    /// The newest reply lists these foods, by their database ids, at these grams.
+    @MainActor private func expectFoods(_ app: XCUIApplication, _ foods: [(id: Int, grams: Double)]) throws {
+        try expectFoods(app, try foods.map { (try foodName($0.id), $0.grams) }, "from memory")
+    }
+
+    @MainActor private func expectFoods(_ app: XCUIApplication, _ foods: [(name: String, grams: Double)], _ source: String) throws {
         let names = app.staticTexts.matching(identifier: "food")
         let amounts = app.textFields.matching(identifier: "amount")
-        XCTAssertEqual(names.count, foods.count, "\(file): not every food is in the reply")
-        XCTAssertEqual(amounts.count, foods.count, "\(file): an earlier reply's amounts can still be changed")
+        XCTAssertEqual(names.count, foods.count, "\(source): not every food is in the reply")
+        XCTAssertEqual(amounts.count, foods.count, "\(source): an earlier reply's amounts can still be changed")
         for (index, food) in foods.enumerated() where index < names.count {
             XCTAssertEqual(names.element(boundBy: index).label, food.name)
             XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
@@ -611,14 +788,12 @@ final class DayFlowTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
     }
 
-    /// Scrolls until `element` is in sight above the bar, toward it.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+    /// Scrolls until `element` is in sight between the clock and the bar, whose top is "Not logged yet." over the
+    /// buttons while a meal waits.
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         putKeyboardAway(app)
-        for _ in 0..<15 {
-            let bar = app.buttons["cancel"].frame.minY, frame = element.frame
-            if element.exists && frame.minY > 60 && frame.maxY < bar { return }
-            drag(app, towardTheEnd: frame.maxY >= bar)
-        }
+        let note = app.staticTexts["notLogged"], bar = note.exists ? note.frame.minY : app.buttons["cancel"].frame.minY
+        app.scroll(element, into: 0.08...((bar - 8) / app.frame.height), file: file, line: line)
     }
 
     /// Scrolls to the end of the day: the last tracker row of the waiting meal.
@@ -665,13 +840,206 @@ final class DayFlowTests: XCTestCase {
         let message = (completion["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]
         let content = try XCTUnwrap(message?["content"] as? String)
         let answer = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
+        return try XCTUnwrap(answer["foods"] as? [[String: Any]]).map { food in
+            (try foodName(try XCTUnwrap(food["id"] as? Int)), try XCTUnwrap(food["grams"] as? Double))
+        }
+    }
+
+    /// The food's name in `data/foods.tsv`.
+    private func foodName(_ id: Int) throws -> String {
         let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
         let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
-        return try XCTUnwrap(answer["foods"] as? [[String: Any]]).map { food in
-            let id = try XCTUnwrap(food["id"] as? Int)
-            let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
-            return (String(row.split(separator: "\t")[1]), try XCTUnwrap(food["grams"] as? Double))
+        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
+        return String(row.split(separator: "\t")[1])
+    }
+
+    /// The overview over a store of past meals the walk writes before the app opens it (a debug build's `-OatStore`):
+    /// a week, a month and a year with meals, an empty year, a day opened from the strip, Back to today from a year,
+    /// the strip's explanation, dark, the largest text, and a meal typed from a week. Every date is counted from the
+    /// start of last week, so the walk runs the same on any day of the year.
+    @MainActor func testOverviewOfWeekMonthAndYear() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let store = try storeOfPastMeals()
+        addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
+        let reader = try RecordedReader()
+        let app = XCUIApplication()
+        app.launchArguments = ["-OatStore", store.path]
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        let marks = app.buttons.matching(identifier: "mark")
+
+        // This week: the forward arrow is faint, and nothing after it opens.
+        app.buttons["periodWeek"].tap()
+        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["average"].exists, "no line says how many days were logged")
+        XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
+        XCTAssertEqual(marks.count, 7)
+        shot("8-week")
+        scrollToStripEnd(app)
+        let toCome = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label ENDSWITH 'still to come'"))
+        for index in 0..<toCome.count { XCTAssertFalse(toCome.element(boundBy: index).isEnabled, "a day still to come can be opened") }
+        XCTAssertTrue(marks.matching(NSPredicate(format: "label BEGINSWITH 'Today' AND label ENDSWITH 'so far'")).firstMatch.exists, "today's count does not say so far")
+        shot("8a-week-strip")
+
+        // The week before last is named by its dates, as the phone writes a range.
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForNonExistence(timeout: 5), "the week before last has no title of its own")
+        for _ in 0..<10 where !app.buttons["periodWeek"].isHittable { app.swipeDown() }
+        sleep(1)
+        shot("8a2-past-week")
+        // Last week is all past and has meals: a day of it opens as its Day, at its title.
+        app.buttons["dayAfter"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        let logged = marks.matching(NSPredicate(format: "label CONTAINS 'targets met'")).firstMatch
+        XCTAssertTrue(logged.exists, "no day with meals last week")
+        logged.tap()
+        XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 5), "the day opened from the strip shows no meals")
+        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        XCTAssertTrue(app.buttons["periodDay"].isHittable, "the day opened from the strip is not shown from its top")
+        shot("8b-day-from-strip")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+
+        app.buttons["periodMonth"].tap()
+        XCTAssertTrue(app.staticTexts["This month"].waitForExistence(timeout: 5))
+        shot("8c-month")
+        scrollToStripEnd(app)
+        shot("8d-month-strip")
+
+        app.buttons["periodYear"].tap()
+        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
+        shot("8e-year")
+        let stripTitle = app.staticTexts["stripTitle"]
+        scroll(app, toTop: stripTitle)
+        shot("8f-year-strip-top")
+        app.buttons["stripInfo"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Each ring is a week")).firstMatch.waitForExistence(timeout: 5), "no explanation of the rings")
+        shot("8g-strip-info")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
+        scrollToStripEnd(app)
+        shot("8h-year-strip-end")
+
+        // The meals cover less than a year, so the year before last is always empty.
+        let year = Calendar.current.component(.year, from: .now)
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts[String(year - 1)].waitForExistence(timeout: 5))
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts[String(year - 2)].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["emptyPeriod"].exists, "an empty year does not say so")
+        XCTAssertFalse(app.descendants(matching: .any)["average"].exists, "an empty year shows an average")
+        shot("8i-empty-year")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5), "Back to today from a year did not open today")
+        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        shot("8j-back-to-today")
+
+        app.buttons["periodWeek"].tap()
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("8k-week-dark")
+        scrollToStripEnd(app)
+        shot("8l-week-strip-dark")
+        XCUIDevice.shared.appearance = .light
+        sleep(1)
+
+        // A meal typed on a week is read on today's Day. The microphone is beside the field there too.
+        XCTAssertTrue(app.buttons["listen"].isEnabled, "no microphone beside the field on this week")
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
+        XCTAssertTrue(app.staticTexts["Today"].exists, "the meal is not read on today's Day")
+        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        shot("8m-meal-from-week")
+        // Back on the week the meal waiting is out of sight and cannot be logged; the bar says it waits.
+        app.buttons["periodWeek"].tap()
+        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
+        XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
+        XCTAssertFalse(app.buttons["log"].exists, "the meal waiting can be logged behind the week")
+        XCTAssertFalse(app.buttons["listen"].exists, "the microphone is offered on a week with a meal waiting")
+        sleep(1)
+        shot("8m2-week-meal-waiting")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 5), "the meal waiting is gone back on today")
+        app.buttons["cancel"].tap()
+        XCTAssertTrue(reader.allGiven)
+
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        app.buttons["periodWeek"].tap()
+        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("8n-week-largest-text")
+        scrollToStripEnd(app)
+        shot("8o-strip-largest-text")
+        // The year's first week, which starts in the year before, says its month in words at this size too.
+        // No fling: a tap sent while the screen still glided from a swipe missed the button.
+        app.scroll(app.buttons["periodYear"], into: 0.1...0.8)
+        app.buttons["periodYear"].tap()
+        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
+        let firstWeek = app.buttons.matching(identifier: "mark").firstMatch
+        scroll(app, toTop: firstWeek)
+        shot("8p-year-strip-largest-text")
+        app.terminate()
+    }
+
+    /// Swipes until the strip's last mark is above the bar at the foot of the screen, so the whole strip is in the shot.
+    @MainActor private func scrollToStripEnd(_ app: XCUIApplication) {
+        let marks = app.buttons.matching(identifier: "mark")
+        XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: 5), "no strip")
+        let bar = field(app).exists ? field(app) : app.buttons["backToToday"]
+        for _ in 0..<20 {
+            // Read again each time, after the list settles: mid-scroll the marks can be missing from a snapshot.
+            guard marks.firstMatch.waitForExistence(timeout: 5) else { break }
+            guard marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 else { break }
+            app.swipeUp()
+            sleep(1)
         }
+    }
+
+    /// Scrolls until `element` sits near the top, under the status bar: a band from there just taller than the element.
+    @MainActor private func scroll(_ app: XCUIApplication, toTop element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
+        app.scroll(element, into: 0.09...(0.09 + max(0.15, element.frame.height / app.frame.height + 0.05)))
+    }
+
+    /// Writes past meals through the app's own meal store, of foods read from the database the app bundles by their id,
+    /// so their names and values are the data folder's: today's breakfast, six days of last week, and days in the four
+    /// months before it. Dates count back from the start of last week, which every day of the year has.
+    @MainActor private func storeOfPastMeals() throws -> URL {
+        let foods = FoodStore(path: try XCTUnwrap(Bundle(for: DayFlowTests.self).path(forResource: "oat", ofType: "sqlite"), "the walk's bundle has no oat.sqlite"))
+        func item(_ id: Int, _ grams: Double) throws -> LoggedItem {
+            let food = try XCTUnwrap(try foods.food(id: id), "no food \(id) in the database")
+            return LoggedItem(name: food.name, grams: grams, values: food.values, valuesPer: food.valuesPer, foodID: food.id)
+        }
+        // USDA ids: oats, whole milk, boiled lentils, raw spinach, cooked farmed Atlantic salmon.
+        let breakfast = [try item(169705, 80), try item(171265, 250)]
+        let lunch = [try item(172421, 300), try item(168462, 100)]
+        let dinner = [try item(175168, 150)]
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).store")
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let calendar = Calendar.current, now = Date.now, today = calendar.startOfDay(for: now)
+        let lastWeek = calendar.date(byAdding: .day, value: -7, to: calendar.dateInterval(of: .weekOfYear, for: now)!.start)!
+        func at(_ days: Int, _ hour: Int) -> Date {
+            calendar.date(byAdding: .hour, value: hour, to: calendar.date(byAdding: .day, value: days, to: lastWeek)!)!
+        }
+        // Today's breakfast, eaten by now whatever the hour.
+        try meals.log(LoggedMeal(eatenAt: max(today, min(now.addingTimeInterval(-60), calendar.date(byAdding: .hour, value: 8, to: today)!)), text: "oats and milk", items: breakfast))
+        // Every day of last week but its fourth, then days before it.
+        for (index, days) in [0, 1, 2, 4, 5, 6, -6, -4, -12, -21, -30, -45, -60, -75, -100, -120].enumerated() {
+            try meals.log(LoggedMeal(eatenAt: at(days, 8), text: "oats and milk", items: breakfast))
+            if index % 2 == 0 { try meals.log(LoggedMeal(eatenAt: at(days, 13), text: "lentils and spinach", items: lunch)) }
+            if index % 3 != 0 { try meals.log(LoggedMeal(eatenAt: at(days, 19), text: "salmon", items: dinner)) }
+        }
+        return url
     }
 
     @MainActor private func shot(_ name: String) {

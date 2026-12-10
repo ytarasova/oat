@@ -13,6 +13,13 @@ extension DayScreen {
     var placeholder: String { pending == nil ? "What did you eat?" : "Change it, or add a food" }
     /// Said beside Log meal and Cancel while a meal waits, so no one takes the reply for a meal already in the day.
     var notLoggedYet: String { "Not logged yet." }
+    /// Oat's line over a dish said again in the same words: it comes from what the person logged, not from the model.
+    /// Short, so at the largest text the first food's amount is still in sight under it.
+    var fromMemory: String { "From what Oat learned." }
+    /// Under the foods of that meal when one of them is no longer in the food database, so it is not silently left out.
+    var lostFood: String { "A food you logged before is no longer in Oat." }
+    /// After Cancel, in the undo bar's capsule, with no button: the meal went and nothing was logged.
+    var cancelledNote: String? { cancelled == nil ? nil : "Not logged." }
     /// Beside the note that a new meal dropped the one waiting: the way to have it back.
     var bringBackLabel: String { "Bring it back" }
     /// A past day's way back; it says when a meal is waiting there, since a past day shows none of the chat.
@@ -34,7 +41,7 @@ extension DayScreen {
 
 extension Exchange {
     /// Said over a reply whose words began another meal, so the person knows the one before is gone, or nil.
-    var droppedNote: String? { dropsEarlierMeal ? "A new meal. The one before was dropped, not logged." : nil }
+    var droppedNote: String? { reply.startsNewMeal ? "A new meal. The one before was dropped, not logged." : nil }
 }
 
 extension ProposedMeal {
@@ -45,9 +52,9 @@ extension ProposedMeal {
     }
 
     /// The reply as one sentence, as VoiceOver reads an earlier reply and announces a new one: Oat's line, then each
-    /// food with its amount.
+    /// food with its amount, then Oat's note.
     func spoken(unit: String) -> String {
         let foods = items.isEmpty ? "Nothing left to log" : items.map { $0.line(unit: unit) }.joined(separator: "; ")
-        return "Oat replied: " + (reply.map { "\($0) " } ?? "") + foods + "."
+        return "Oat replied: " + (reply.map { "\($0) " } ?? "") + foods + "." + (note.map { " \($0)" } ?? "")
     }
 }

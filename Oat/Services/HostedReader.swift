@@ -240,17 +240,17 @@ struct HostedReader: Sendable {
         let taughtDishes: [SentDish]
     }
 
-    /// The person's message: the sentence, the waiting meal and what they taught, up to the setting's count, and nothing else.
+    /// The person's message: the sentence, the waiting meal and what they taught, and nothing else. What is taught comes
+    /// already cut to the setting's count, by the learning that chose it.
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
-        let sent = taught.prefix(settings.taughtSent)
         let input = Input(sentence: text, waitingMeal: waiting?.items.map {
                               SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess && $0.grams != nil)  // a cleared amount was not said
                           },
-                          taughtFoodChoices: sent.compactMap {
+                          taughtFoodChoices: taught.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
                               return SentChoice(words: words, id: food.id, name: food.name)
                           },
-                          taughtDishes: sent.compactMap {
+                          taughtDishes: taught.compactMap {
                               guard case .dish(let words, let foods) = $0 else { return nil }
                               return SentDish(words: words, foods: foods.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams) })
                           })
@@ -312,7 +312,7 @@ struct HostedReader: Sendable {
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try answer.foods.map { item in
-            guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood }
+            guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood(words: item.words) }
             return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }

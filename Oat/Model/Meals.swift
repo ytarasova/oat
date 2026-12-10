@@ -36,8 +36,7 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
 }
 
 /// A meal read from what the person typed, not logged until they say so.
-struct ProposedMeal: Identifiable, Equatable, Sendable {
-    let id = UUID()
+struct ProposedMeal: Equatable, Sendable {
     /// What the person said for it; in a chat, the words that began the meal, not its changes.
     var text: String
     var items: [ProposedItem]
@@ -48,6 +47,8 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     /// The model's word that these words began another meal rather than changing the one waiting, which is then
     /// dropped. Always false when no meal was waiting.
     var startsNewMeal = false
+    /// Oat's own word about the meal, shown after its foods; nil for none.
+    var note: String? = nil
 
     /// False for a missing amount, or one no one could have eaten; the reader and the person can both give one.
     func isPlausible(_ item: ProposedItem) -> Bool { item.grams.map { $0 > 0 && $0 <= mostGrams } ?? false }

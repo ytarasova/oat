@@ -264,16 +264,6 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(foods.map { $0["grams"] as? Double } == [50, 200, 10])
 }
 
-@Test func onlyTheSettingsCountOfTaughtThingsIsSent() async throws {
-    let skim = try food(2), oats = try food(3)
-    let taught: [Taught] = [.choice(words: "milk", food: skim), .choice(words: "porridge", food: oats), .dish(words: "my bowl", foods: [FoodAmount(food: oats, grams: 50)])]
-    let replay = Replay([ok(try answer([(2, 250, false, "milk")]))])
-    _ = try await reader(replay) { $0.taughtSent = 2 }.read("milk", waiting: nil, taught: taught)
-    let sent = try input(replay.sent[0])
-    #expect((sent["taught_food_choices"] as? [[String: Any]])?.map { $0["words"] as? String } == ["milk", "porridge"])
-    #expect((sent["taught_dishes"] as? [[String: Any]])?.isEmpty == true)
-}
-
 @Test func anEmptyListIsNothingFound() async throws {
     let replay = Replay([ok(try answer([], reply: "I found no food in that."))])
     #expect(try await reader(replay).read("hello there", waiting: nil, taught: []) == .nothingFound)
@@ -631,7 +621,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 @Test func anUnknownFoodShowsNothingOfTheMeal() async throws {
     // The first food is real; the second is not in the database, so the whole meal is refused.
     let replay = Replay([ok(try answer([(3, 40, false, "oats"), (999_999, 100, false, "golden flakes")]))])
-    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood))
+    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood(words: "golden flakes")))
 }
 
 @Test func anAmountNoOneCouldEatShowsNothingOfTheMeal() async throws {
@@ -671,8 +661,13 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// Every way a reading can fail, one of each.
+let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRefused, .noCredit, .refused, .modelUnavailable, .requestFailed,
+                                       .busy, .serviceFailed, .offline, .timedOut, .cutShort, .malformed, .unknownFood(words: "golden flakes"),
+                                       .impossibleAmount, .tooManyRequests]
+
 @Test func theKeyIsInNoMessageAndNoFailure() async throws {
-    for failure in ReadFailure.allCases {
+    for failure in everyReadFailure {
         #expect(!failure.message.contains(fakeKey))
         #expect(!String(describing: failure).contains(fakeKey))
         #expect(!String(reflecting: failure).contains(fakeKey))
@@ -685,22 +680,28 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
-@Test func everyMessageIsPlainAndSaysTheTextStays() {
-    for failure in ReadFailure.allCases {
-        #expect(failure.message.hasSuffix("Your text is still here."), "\(failure)")
+/// The person reads only what to do: no code, no jargon, and nothing of how a meal is read, who reads it or who pays
+/// (owner, 2026-12-10).
+@Test func everyMessageSaysOnlyWhatToDo() {
+    for failure in everyReadFailure {
         let number = failure.message.first { $0.isNumber }
         #expect(number == nil, "\(failure): no codes")
-        for jargon in ["HTTP", "API", "error", "JSON", "token", "status"] {
+        for jargon in ["HTTP", "API", "error", "JSON", "token", "status", "OpenRouter", "service", "model", "provider", "account",
+                       "still here"] {
             #expect(!failure.message.localizedCaseInsensitiveContains(jargon), "\(failure): \(jargon)")
         }
     }
-    #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
 }
 
-@Test func theServiceIsCalledOpenRouterAndAnUnmatchedFoodIsNotThePersonsFault() {
-    // The other messages that name the service call it OpenRouter; a food the model named is not the person's doing.
-    #expect(ReadFailure.busy.message == "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here.")
-    #expect(ReadFailure.unknownFood.message == "Oat could not match one of the foods. Try again. Your text is still here.")
+@Test func theOwnersWordsForTheKeyAndTheConnection() {
+    #expect(ReadFailure.keyUnreadable.message == "Paste your key again in \(SettingsScreen.title).")
+    #expect(ReadFailure.keyRefused.message == "Your key was not accepted. Check it in \(SettingsScreen.title).")
+    #expect(ReadFailure.noCredit.message == "Your key has no credit left.")
+    #expect(ReadFailure.busy.message == "Try again in a minute.")
+    #expect(ReadFailure.offline.message == "No connection. Try again.")
+    #expect(ReadFailure.serviceFailed.message == "Oat could not read that. Try again.")
+    // A food that could not be matched is named by the person's own words for it, so they know which to say another way.
+    #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way.")
 }
 
 // MARK: the day screen reads with it
@@ -711,9 +712,10 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     defer { try? FileManager.default.removeItem(at: folder) }
     let foods = try fixtureFoods()
     let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: send)
-    guard case .success(let day) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+    guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
         Issue.record("the day did not open"); return
     }
+    let day = opened.day
     day.draft = "a bowl of oats"
     try await use(day)
 }
@@ -755,6 +757,37 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// As the app wires its screens: forgetting in settings while "Meal logged" still offers Undo, then Undo, takes the meal
+/// back and brings nothing forgotten back.
+@MainActor @Test func forgettingInTheAppsSettingsLeavesNothingForUndoToBringBack() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let foods = try fixtureFoods()
+        let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: replay.send)
+        guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+            Issue.record("the day did not open"); return
+        }
+        let day = opened.day, settings = opened.settings
+        // Learned once, then logged again from memory, with no request: that lesson's undo would put the first one back.
+        for _ in 0..<2 {
+            day.draft = "a bowl of oats"
+            await day.send()
+            day.log()
+        }
+        #expect(replay.sent.count == 1)
+        settings.appeared()
+        #expect(settings.learned == "Oat has learned 1 dish and 1 food choice.")
+        settings.forgetAll()
+        day.undo()
+        #expect(day.dayMeals.count == 1, "undo did not take the meal back")
+        settings.appeared()
+        #expect(settings.learned == nil, "undo brought back what was forgotten")
+    }
+}
+
 @MainActor @Test func everyRefusalReachesTheDayScreenAsItsMessageAndKeepsTheText() async throws {
     let refused: [(String, Result<(Data, Int), any Error>, ReadFailure)] = [
         ("key refused (401)", .success((try openRouter("error"), 401)), .keyRefused),
@@ -765,7 +798,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         ("no answer in time", .failure(URLError(.timedOut)), .timedOut),
         ("the service failed (500)", .success((try openRouter("error"), 500)), .serviceFailed),
         ("an answer that does not parse", ok(Data("not an answer".utf8)), .malformed),
-        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood),
+        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood(words: "a bowl of oats")),
         ("an amount no one could eat", ok(try answer([(3, 1e300, false, "a bowl of oats")])), .impossibleAmount),
     ]
     try await withTestKeyStore { keys in
@@ -798,8 +831,9 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         let unreadable = Replay([])
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        guard case .success(let day) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
-                                                      reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
+        guard case .success(let opened) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
+                                                         reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
+        let day = opened.day
         day.draft = "a bowl of oats"
         await day.send()
         print("the Keychain refused: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
@@ -812,7 +846,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
             await day.send()
             print("no key: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
             #expect(day.notice == ReadFailure.noKey.message)
-            #expect(day.notice?.contains("Add it in \(SettingsScreen.title).") == true)
+            #expect(day.notice == "Add your key in \(SettingsScreen.title).")
             #expect(day.draft == "a bowl of oats")
             #expect(replay.sent.isEmpty)
         }

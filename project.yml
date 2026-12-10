@@ -26,7 +26,9 @@ targets:
   OatUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [OatUITests]
+    # The walk writes a store of past meals for the overview through the app's own meal store and stored shape, of
+    # foods it reads by id from the database the app bundles (built by `make data` before xcodegen runs).
+    sources: [OatUITests, Oat/Model, Oat/Persistence/MealStore.swift, Oat/Persistence/FoodStore.swift, Oat/oat.sqlite]
     dependencies:
       - target: Oat
     settings:
@@ -45,8 +47,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Oat listens while you say what you ate. The sound stays on this iPhone and is never saved."
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Oat turns your speech into words on this phone. The sound is never stored or sent. The words of a meal are sent to be read, as typed meals are."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Oat listens while you say what you ate."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Oat writes what you say in the meal field."
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1.0"
