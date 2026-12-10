@@ -9,16 +9,16 @@ Voice, photos, suggestions and Apple Health are not built yet.
 
 ## Use it
 
-1. Open Oat. The day starts empty.
-2. Type what you ate in the bar at the bottom, plainly and food by food,
-   for example "oats and milk", and send it. Matching is poor until the
-   hosted reader lands: longer sentences such as "a bowl of oats with
-   milk" can lose a food.
-3. Oat shows what it read under "Is this right?". Tap a food to pick a
-   different one (the one chosen has a tick), change the amount, or remove
-   a food. Nothing is logged yet, and a cleared amount cannot be logged.
-   For now Oat takes the first food the food table finds for each word it
-   reads, so check each one.
+1. Open Oat. The day starts empty. Add your OpenRouter key once in
+   Settings first (below): Oat cannot read a meal without it.
+2. Type what you ate in the bar at the bottom the way you would say it,
+   for example "a bowl of oats with milk", and send it. While Oat reads
+   it, a spinner stands where the send button was; a reading can take a
+   few seconds.
+3. Oat shows what it read under "Is this right?": each food by its name in
+   the food table, with an amount. "This is a guess" under an amount means
+   you did not say how much. Change an amount or remove a food. Nothing is
+   logged yet, and a cleared amount cannot be logged.
 4. Tap "Log meal". "Meal logged" shows above the bar, the meal appears
    under the nutrient cards, and every nutrient bar moves.
 5. To take a meal back out, tap its bin. "Undo" stays for five seconds.
@@ -27,8 +27,8 @@ Voice, photos, suggestions and Apple Health are not built yet.
 
 ### The OpenRouter key
 
-Reading a meal with the hosted reader needs an OpenRouter key of your own
-(the day screen does not use it yet: that is the next step). Get one at
+Oat reads every meal you type by asking a model through OpenRouter, so it
+needs an OpenRouter key of your own and a connection. Get one at
 [openrouter.ai](https://openrouter.ai): make an account, add credit, and
 create a key. The credit and the key are yours; Oat has none.
 
@@ -47,9 +47,23 @@ with each meal you type. Oat does not write it to a file or a log. The key
 outlives deleting the app, as Keychain items do, so remove it in Settings
 first if you want it gone.
 
+### What leaves the phone
+
+When you send a meal, the words you typed go to OpenRouter with your key,
+and OpenRouter passes them to a model from a provider that keeps none of
+it and trains on none of it. Nothing else goes: no name, account or device
+id, no logged meal, no photo. The foods and every number you see come from
+the food table on the phone, never from the model.
+
+When Oat cannot read a meal it says why under the bar and keeps what you
+typed: no key ("Add it in Settings"), a key OpenRouter refused, no credit
+left, too many requests just now, no connection, an answer that came too
+slowly or broken, or an answer Oat's checks refused, such as a food that is
+not in its food table. Send again when the cause is fixed. Nothing is
+logged.
+
 "At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
-nutrient in the USDA data, so the true figure may be higher. Typing a meal
-needs Apple Intelligence switched on; Oat says so when it is not.
+nutrient in the USDA data, so the true figure may be higher.
 
 - What it is for: [intent](docs/superpowers/specs/2026-12-08-oat-intent.md)
 - How it looks: [DESIGN.md](DESIGN.md)
@@ -71,8 +85,16 @@ The checks CI runs:
 make secrets      # the gitleaks secret scan over the history, and a check that .env is git-ignored; needs mise
 make design       # lint DESIGN.md
 make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
-make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
+make shots        # walk the day screen and settings in a simulator, save a screenshot per step to shots/
 ```
+
+The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
+127.0.0.1 (`OatUITests/RecordedReader.swift`, the answers in `OatUITests/Answers/`, foods by their database ids)
+and launches the app with `OAT_READER_URL` pointing at it, along with the failures: 401, 402, 429, a closed
+connection and an unknown food id. Only a debug build reads `OAT_READER_URL`; a release build always asks
+OpenRouter, and the key goes only to an address beginning `https://openrouter.ai/`. To try a model served on this
+Mac by hand, run the app from Xcode with `OAT_READER_URL` set in the scheme's environment to its chat-completions
+address.
 
 By hand:
 
@@ -85,7 +107,8 @@ make match        # every sentence in data/match.tsv through the hosted reader, 
 
 `make match` asks the real model through OpenRouter, so it needs a key and spends its credit. Put the key in a
 file named `.env` at the repo root, which git ignores, as one line: `OPENROUTER_API_KEY=` and the key. Without
-one it stops at once and says "no key: set OPENROUTER_API_KEY in .env".
+one, and with no `OAT_READER_URL`, it stops at once, exit 1, and says "no key: set OPENROUTER_API_KEY in .env, or
+OAT_READER_URL to another server's chat-completions address".
 
 What `make nodata` catches: a food, nutrient key or name, unit, group, bar colour or household measure written as a Swift string (a number only that equals a limit or default target in `data/`), and a layer that imports what it should not. It reads the names from `data/` each run. A `// nodata: <reason>` comment on a line silences the data finding there and is printed on every run.
 

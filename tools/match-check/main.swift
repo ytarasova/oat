@@ -18,7 +18,7 @@ if let address = environment["OAT_READER_URL"] {
     endpoint = url
 }
 let key = environment["OPENROUTER_API_KEY"].flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
-if key == nil && HostedReader.isOpenRouter(endpoint) { fail("no key: set OPENROUTER_API_KEY in .env") }
+if key == nil && HostedReader.isOpenRouter(endpoint) { fail("no key: set OPENROUTER_API_KEY in .env, or OAT_READER_URL to another server's chat-completions address") }
 
 enum Answer {
     case foods([(food: Int, grams: Double)])

@@ -42,13 +42,14 @@ test: data
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test $(AD_HOC)
 
 # Read every sentence of data/match.tsv with the app's hosted reader and judge each answer against what its row accepts.
-# Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI.
+# Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI;
+# with no key and no OAT_READER_URL it stops with one line saying what to set, exit 1.
 # The key is OPENROUTER_API_KEY in the git-ignored .env at the repo root, or already in the environment. The recipe
 # line that reads it is not echoed, and the key reaches the tool only through its environment, never as an argument.
 # OAT_READER_URL and OAT_READER_MODEL, in .env or the environment, point it at another server and model (data/README.md).
 match: data
 	mkdir -p build
-	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift tools/match-check/main.swift -o build/match-check
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
 	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; ./build/match-check Oat/oat.sqlite data/match.tsv > build/match-answers
 	python3 tools/match.py data/match.tsv Oat/oat.sqlite < build/match-answers
 
