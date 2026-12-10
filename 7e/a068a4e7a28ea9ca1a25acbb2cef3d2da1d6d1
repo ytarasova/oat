@@ -1,0 +1,29 @@
+DESIGN.md
+  s_7b9ad6c4493858::t_3c7772405719cc 296-311
+Oat/Screens/TargetsScreen.swift
+  s_7b9ad6c4493858::t_b274a7cc529185 76-77,79
+OatTests/TargetsScreenTests.swift
+  s_7b9ad6c4493858::t_975e1d8628fc15 66-68
+OatUITests/TrackersFlowTests.swift
+  s_7b9ad6c4493858::t_0f09eb62813378 1-192
+README.md
+  s_7b9ad6c4493858::t_db7584a2b56d8e 9-10,51-73,134,172-174
+data/README.md
+  s_7b9ad6c4493858::t_5d64cd49591db3 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ea068a4e7a28ea9ca1a25acbb2cef3d2da1d6d1",
+  "prompts": {},
+  "sessions": {
+    "s_7b9ad6c4493858": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7b9ad6c4493858",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
