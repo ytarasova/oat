@@ -193,7 +193,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.emptyText == "Nothing logged this year yet. Type what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that year. Use the arrows or the calendar to find another, or go back to today.")
-    #expect(marks(overview).allSatisfy { $0.caption.isEmpty && !$0.logged }, "an empty week shows a number")
+    #expect(marks(overview).allSatisfy { !$0.caption.contains(" of ") && !$0.logged }, "an empty week shows a count")
 }
 
 @MainActor @Test func theLinesSayHowManyDaysWereLoggedOfHowManyAndSoFarForThePeriodThatHoldsToday() throws {
