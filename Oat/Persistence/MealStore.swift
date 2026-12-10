@@ -61,22 +61,23 @@ import os
         return read
     }
 
+    // Each change is made in a context of its own and saved at once. Saved at once, because SwiftData saves on its
+    // own schedule and a meal logged just before the app closed was lost. A context of its own, because a failed
+    // save must leave nothing behind for the next read to show, and `rollback()` on the shared context did not
+    // undo the change on every iOS version (seen on CI's simulator): this context is simply dropped.
     func log(_ meal: LoggedMeal) throws {
-        context.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt))
-        try save()
+        let change = ModelContext(container)
+        change.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt))
+        try change.save()
     }
 
     func remove(_ meal: LoggedMeal) throws {
+        let change = ModelContext(container)
         let id: UUID? = meal.id
-        let found = try context.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.id == id }))
+        let found = try change.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.id == id }))
         // Saving a delete that matched nothing succeeds, and the screen would say "Meal removed" over a meal still there.
         guard !found.isEmpty else { throw NoSuchMeal() }
-        for meal in found { context.delete(meal) }
-        try save()
-    }
-
-    /// SwiftData saves on its own schedule; a meal logged or brought back just before the app is closed was lost without this.
-    private func save() throws {
-        do { try context.save() } catch { context.rollback(); throw error }
+        for meal in found { change.delete(meal) }
+        try change.save()
     }
 }
