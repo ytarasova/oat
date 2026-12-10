@@ -230,11 +230,8 @@ def main(root):
             owners[float(value)].append("the setting `%s` in data/settings.tsv" % key)
         except ValueError:
             pass
-    for r in nutrients:
-        try:
-            owners[float(r["target"])].append("the default target of %s in data/nutrients.tsv" % r["name"])
-        except ValueError:
-            pass
+    for r in nutrients:  # make data has already checked every target is a number
+        owners[float(r["target"])].append("the default target of %s in data/nutrients.tsv" % r["name"])
     grams = word("grams")
 
     files = {rel: read_lines(full) for rel, full in swift_files(root)}
