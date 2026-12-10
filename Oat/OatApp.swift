@@ -34,13 +34,14 @@ struct OatApp: App {
 
     /// The day screen over the person's store at `store`, reading meals with `reader`, or what to tell the person when
     /// it cannot be opened. Every tracker follows its default in the food database: nothing lets a person set their own yet.
-    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader) -> Result<DayScreen, CannotOpen> {
+    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader, listener: Listener = listener()) -> Result<DayScreen, CannotOpen> {
         do {
             // A fresh install has no Application Support folder yet; making it touches no file in it.
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
             let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
             let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.defaultTarget) }
             return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit,
+                                      listener: listener,
                                       // Nothing is taught yet: learning from approved meals passes it.
                                       read: { [reader] in try await reader.read($0, waiting: $1, taught: []) }))
         } catch {
@@ -52,8 +53,14 @@ struct OatApp: App {
 
     /// The listener for speaking a meal, told when the app goes to the background so it lets go of the microphone.
     /// A screen that listens gets its listener here, so none can forget that signal.
-    @MainActor static func listener() -> Listener {
-        Listener(leavesForeground: { watch(UIApplication.didEnterBackgroundNotification, call: $0) })
+    /// In a debug build only, `OAT_SPEECH` in the environment puts the walk's scripted words in place of the microphone
+    /// and the recogniser (`Listener.scripted`); a release build has no such way in.
+    @MainActor static func listener(environment: [String: String] = ProcessInfo.processInfo.environment) -> Listener {
+        let leaves: (_ call: @escaping @MainActor () -> Void) -> @MainActor () -> Void = { watch(UIApplication.didEnterBackgroundNotification, call: $0) }
+        #if DEBUG
+        if let script = environment["OAT_SPEECH"] { return .scripted(script, leavesForeground: leaves) }
+        #endif
+        return Listener(leavesForeground: leaves)
     }
 
     /// Calls `call` on the main actor each time `name` is posted, until the closure it returns is called.

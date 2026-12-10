@@ -31,10 +31,20 @@ struct Exchange: Identifiable, Equatable {
     /// midnight passes or the time zone changes.
     private var shownDate: DateComponents
     private(set) var dayMeals: [LoggedMeal] = []
-    var draft = "" { didSet { notice = nil } }
+    /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
+    /// is typing: it ends listening at once and the field holds what it showed, heard words and all.
+    var draft: String {
+        get { heardAfter.map { Self.joined($0, heard: listener.words) } ?? typed }
+        set {
+            if newValue != draft { endListening() }
+            typed = newValue
+            problem = nil
+        }
+    }
     private(set) var reading = false
-    /// What Oat could not do. Cleared when the person types again.
-    private(set) var notice: String?
+    /// What Oat could not do, or why it could not listen. Cleared when the person types again.
+    var notice: String? { problem ?? (heardAfter == nil ? nil : listener.message) }
+    private var problem: String?
     /// The chat about the meal waiting to be logged, oldest first, whatever day is shown. Never stored: a relaunch
     /// starts with none.
     private var chat: [Exchange] = []
@@ -43,8 +53,18 @@ struct Exchange: Identifiable, Equatable {
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
 
+    /// Turns what the person says into words for the field, on the phone.
+    private let listener: Listener
+    /// What the person typed, or what the field held when listening last began.
+    private var typed = ""
+    /// Set while the field follows the listener: the text the heard words come after. The listener keeps its words
+    /// after it stops, so the field keeps them too until the person types or listens again.
+    private var heardAfter: String?
+
     init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String, ProposedMeal?) async throws -> Reading) {
+         calendar: @escaping () -> Calendar = { .current }, listener: Listener,
+         read: @escaping @Sendable (String, ProposedMeal?) async throws -> Reading) {
+        self.listener = listener
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
@@ -63,7 +83,46 @@ struct Exchange: Identifiable, Equatable {
     var day: Date { calendar.date(from: shownDate)! }
     var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
-    var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// Off while the last words are awaited after a stop, so a send never goes without them.
+    var canSend: Bool { !reading && !listener.isFinishing && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var isListening: Bool { listener.isListening }
+    /// After a stop, while the last words are awaited.
+    var isFinishing: Bool { listener.isFinishing }
+    /// From the start of listening until the last words are in.
+    var isHearing: Bool { listener.isListening || listener.isFinishing }
+    /// The microphone is on today only, never while a meal is read, and not while the last words are awaited. While
+    /// listening it is the way to stop.
+    var canListen: Bool { isToday && !reading && !listener.isFinishing }
+
+    /// Listens, the heard words following what the field holds. Never sends: the words are the person's to send.
+    func listen() async {
+        guard canListen, !listener.isListening else { return }
+        heardAfter = draft
+        problem = nil
+        await listener.start()
+    }
+
+    /// Stops the microphone and waits, as long as the listener's own wait, for the last words to land in the field.
+    func stopListening() async { await listener.stop() }
+
+    /// Ends listening at once, without waiting for last words, and keeps what the field shows as typed text. Typing,
+    /// sending, another day and opening settings each call this.
+    func endListening() {
+        listener.cancel()
+        if heardAfter != nil {
+            typed = draft
+            heardAfter = nil
+        }
+    }
+
+    /// The field's text with the heard words after it, one space between unless the text ends in one. A line break heard
+    /// is a space: only the return key sends, so heard words never send by themselves.
+    static func joined(_ kept: String, heard: String) -> String {
+        let heard = heard.split(whereSeparator: \.isNewline).joined(separator: " ")
+        guard !kept.isEmpty, !heard.isEmpty, kept.last?.isWhitespace == false else { return kept + heard }
+        return kept + " " + heard
+    }
 
     /// The chat the screen shows. It belongs to today's input bar: a past day shows none, and it is there again, as it
     /// was, back on today, and on the new today after midnight.
@@ -122,9 +181,11 @@ struct Exchange: Identifiable, Equatable {
     /// leaves the chat as it was and the text in the field.
     func send() async {
         guard canSend else { return }
+        // What the field shows is sent; the microphone is off until the reply is in.
+        endListening()
         let text = draft.trimmingCharacters(in: .whitespaces)
         reading = true
-        notice = nil
+        problem = nil
         defer { reading = false }
         do {
             switch try await read(text, pending) {
@@ -137,12 +198,12 @@ struct Exchange: Identifiable, Equatable {
                 chat.append(Exchange(said: text, reply: meal, dropsEarlierMeal: dropped))
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
-            case .failed(let failure): notice = failure.message
+            case .nothingFound: problem = "Oat found no food in that. Try naming what you ate. Your text is still here."
+            case .failed(let failure): problem = failure.message
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again. Your text is still here."
+            problem = "Oat could not read that just now. Try again. Your text is still here."
         }
     }
 
@@ -164,7 +225,7 @@ struct Exchange: Identifiable, Equatable {
     func cancel() {
         guard canCancel else { return }
         chat = []
-        notice = nil
+        problem = nil
     }
 
     /// The amount of one food of the waiting meal, as the person typed it. A typed number needs no reading.
@@ -205,20 +266,22 @@ struct Exchange: Identifiable, Equatable {
     private func change(_ save: () throws -> Void, then done: () -> Void) {
         do {
             try save()
-            notice = nil
+            problem = nil
             done()
         } catch {
             // The store rolled the change back and the day is read again, so the screen shows what is kept.
-            notice = "Oat could not save that. Try again."
+            problem = "Oat could not save that. Try again."
         }
         load()
     }
 
     private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }
 
+    /// Every move to a day, today's own included, ends listening: a past day has no field to hear into.
     private func go(to date: DateComponents) {
+        endListening()
         shownDate = date
-        notice = nil
+        problem = nil
         removed = nil
         logged = nil
     }
@@ -229,7 +292,7 @@ struct Exchange: Identifiable, Equatable {
         catch {
             // Nothing from the day before may stay under this day's title.
             dayMeals = []
-            notice = "Oat could not read your meals for this day."
+            problem = "Oat could not read your meals for this day."
         }
     }
 

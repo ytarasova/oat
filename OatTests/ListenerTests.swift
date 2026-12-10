@@ -6,8 +6,8 @@ import Testing
 private struct Broken: Error {}
 
 /// Stands in for the phone: its answers to the permission questions, whether it can recognise on the phone, and a
-/// recogniser a test speaks through. No microphone is used.
-@MainActor private final class Phone {
+/// recogniser a test speaks through. No microphone is used. The day screen's tests listen through it too.
+@MainActor final class Phone {
     var microphone = true
     var speech = SFSpeechRecognizerAuthorizationStatus.authorized
     var onDevice = true
@@ -228,6 +228,40 @@ private struct Broken: Error {}
     #expect(phone.released == 1)
     #expect(listener.words == "an apple")
     #expect(listener.message == nil)
+}
+
+@MainActor @Test func aCancelLetsGoAtOnceAndKeepsTheWords() async {
+    let phone = Phone(), listener = phone.listener()
+    listener.cancel()  // when not listening: nothing to let go
+    #expect(phone.released == 0)
+    await listener.start()
+    phone.say(.words("a pear"))
+    listener.cancel()
+    #expect(!listener.isListening)
+    #expect(phone.released == 1)
+    #expect(listener.words == "a pear")
+    #expect(listener.message == nil)
+    phone.say(.final("a pear and"))  // too late
+    #expect(listener.words == "a pear")
+
+    // While a stop waits for the last words, a cancel ends the wait at once.
+    let waiting = Phone()
+    waiting.wait = .seconds(5)
+    let second = waiting.listener()
+    waiting.onFinish = { Task { second.cancel() } }
+    await second.start()
+    let clock = ContinuousClock(), began = clock.now
+    await second.stop()
+    #expect(clock.now - began < .seconds(5), "the cancel did not end the wait")
+    #expect(!second.isFinishing)
+    #expect(waiting.released == 1)
+
+    // While the permission question is open, a cancel means nothing starts.
+    let asking = Phone(), third = asking.listener()
+    asking.whileAsking = { third.cancel() }
+    await third.start()
+    #expect(asking.started == 0)
+    #expect(!third.isListening)
 }
 
 @MainActor @Test func aListenerThatGoesAwayLetsGo() async {

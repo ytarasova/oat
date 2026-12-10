@@ -124,6 +124,10 @@ import Speech
         bound.cancel()
     }
 
+    /// Lets go of everything at once, without waiting for last words: the person has moved on. The words so far are
+    /// kept. Harmless when not listening.
+    func cancel() { end(nil) }
+
     private func hear(_ heard: Heard) {
         switch (state, heard) {
         case (.listening, .words(let text)): words = text
