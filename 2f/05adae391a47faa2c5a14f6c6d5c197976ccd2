@@ -1,0 +1,23 @@
+DESIGN.md
+  s_eae067ba28bb81::t_242189053e7bfd 311-312
+Oat/Views/TargetsView.swift
+  s_eae067ba28bb81::t_19e993f25f671e 47,92-98
+OatUITests/TrackersFlowTests.swift
+  s_eae067ba28bb81::t_71db020ecadd0d 131-132,134,164,167-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2f05adae391a47faa2c5a14f6c6d5c197976ccd2",
+  "prompts": {},
+  "sessions": {
+    "s_eae067ba28bb81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_eae067ba28bb81",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
