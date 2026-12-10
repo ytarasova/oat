@@ -27,6 +27,7 @@ Written before it starts, removed when it lands: each dispatched implementer and
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
 - Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h- Plan 2 step 5, the on-device reader deleted and the app on the hosted reader (the walk on recorded answers; the real-model run waits for the key): branch `reader/hosted-s5` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s5`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s5.md`, opus, 1h 30m
+- Plan 2 step 5, the on-device reader deleted and the app on the hosted reader (the walk on recorded answers; the real-model run waits for the key): branch `reader/hosted-s5` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s5`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s5.md`, opus, 1h 30m
 
 ## What is left
 
