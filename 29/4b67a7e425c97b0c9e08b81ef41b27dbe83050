@@ -1,0 +1,23 @@
+Oat/OatApp.swift
+  s_088112f7ff82a3::t_087606def010c9 57-61,66-68,70-73
+OatTests/HostedReaderTests.swift
+  s_088112f7ff82a3::t_85530ccfdb4502 830-840
+README.md
+  s_088112f7ff82a3::t_a4a84ac7e75e69 118-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "294b67a7e425c97b0c9e08b81ef41b27dbe83050",
+  "prompts": {},
+  "sessions": {
+    "s_088112f7ff82a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_088112f7ff82a3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
