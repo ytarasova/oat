@@ -1,0 +1,21 @@
+OatUITests/DayFlowTests.swift
+  s_5fe436c201babc::t_76512bb1d0fd48 54-58,62-63,66-69,88-92,96,123-124,136-138,214,219-235,338-351
+README.md
+  s_5fe436c201babc::t_90a4e6a03d85b9 22-35,38-43,77-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8ed7636c61def08ae74ec4f6990f8155530569f",
+  "prompts": {},
+  "sessions": {
+    "s_5fe436c201babc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5fe436c201babc",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
