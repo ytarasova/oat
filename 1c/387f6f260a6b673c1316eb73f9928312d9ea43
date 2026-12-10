@@ -1,0 +1,19 @@
+tools/nodata.py
+  s_86eff6267a90ea::t_e5a42446c5465d 233-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1c387f6f260a6b673c1316eb73f9928312d9ea43",
+  "prompts": {},
+  "sessions": {
+    "s_86eff6267a90ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_86eff6267a90ea",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
