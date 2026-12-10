@@ -1,0 +1,19 @@
+tools/match.py
+  s_c729bf652c3a51::t_9f31447347543e 133,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e41f1348b4021bde007abff7dac0ffcbe6c9cf81",
+  "prompts": {},
+  "sessions": {
+    "s_c729bf652c3a51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c729bf652c3a51",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
