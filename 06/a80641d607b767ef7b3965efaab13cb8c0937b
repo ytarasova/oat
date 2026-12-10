@@ -1,0 +1,21 @@
+tools/build_db.py
+  s_d6d9b597682eaf::t_28acb7c56863f3 39-43,46-57,97-99,102,120,136,144
+tools/test_build_db.py
+  s_d6d9b597682eaf::t_916e5fabf5805e 182-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "06a80641d607b767ef7b3965efaab13cb8c0937b",
+  "prompts": {},
+  "sessions": {
+    "s_d6d9b597682eaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d6d9b597682eaf",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
