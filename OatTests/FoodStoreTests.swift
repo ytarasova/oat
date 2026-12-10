@@ -94,6 +94,39 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     #expect(try testFoods.find("milk", limit: 1).count == 1)
 }
 
+@Test func namesThatBeginWithTheFirstWordComeFirst() throws {
+    let testFoods = try fixtureFoods()
+    // "Ice, milk" is the shortest name holding the word, but begins with another; among the names that begin with it,
+    // the one with the most portions in the data (the most common food) comes first.
+    let found = try testFoods.find("milk", limit: 5).map(\.name)
+    #expect(Array(found.prefix(2)) == ["Milk, whole", "Milk, skim"])
+    #expect(Set(found.dropFirst(2)) == ["Ice, milk", "Yogurt, plain, whole milk"])
+}
+
+@Test func whenNoNameHoldsEveryWordTheNamesHoldingMostComeFirst() throws {
+    let testFoods = try fixtureFoods()
+    // No name holds all three; two names hold two of them, ahead of the names holding one.
+    let found = try testFoods.find("whole milk honey", limit: 5).map(\.name)
+    #expect(Set(found.prefix(2)) == ["Milk, whole", "Yogurt, plain, whole milk"])
+    #expect(Set(found.dropFirst(2)) == ["Milk, skim", "Honey", "Ice, milk"])
+    // A word no name holds does not empty the search.
+    #expect(try testFoods.find("honey asdf", limit: 5).map(\.name) == ["Honey"])
+    #expect(try testFoods.find("asdf qwer", limit: 5).isEmpty)
+}
+
+/// The app's own database, with every food, as the app bundles it.
+private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite")!)  // the database file, not a food
+
+@Test func aOneWordSearchOfTheRealDatabaseGivesThePlainFoodFirst() throws {
+    // The words a person's sentence gives, and the plain food that should come first, from Fixtures/plain-foods.tsv.
+    for row in try dataRows(fixture("plain-foods.tsv")) {
+        let found = try appFoods.find(row["words"]!, limit: appFoods.foodsPerSearch)
+        print("find \"\(row["words"]!)\" -> \(found.prefix(3).map { "\($0.id) \($0.name)" })")
+        #expect(found.first?.id == Int(row["id"]!), "\(row["words"]!)")
+        #expect(found.first?.name == row["name"], "the fixture's name is the database's")
+    }
+}
+
 @Test func findReadsNoSearchSyntax() throws {
     let testFoods = try fixtureFoods()
     #expect(try testFoods.find("", limit: 5).isEmpty)

@@ -167,6 +167,15 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(try foods.findWithPortions("milk whole", limit: foods.foodsPerSearch).first?.portions.isEmpty == false, "the fixture's whole milk has portions")
 }
 
+@Test func aLookupWhoseWordsAreAJSONListStillFindsTheFood() async throws {
+    // A model has sent `{"words": "[\"banana\"]"}`: the brackets and quotes are dropped as punctuation, never read as syntax.
+    let replay = Replay([ok(try lookup(#"["banana"]"#, call: "call_list")), ok(try answer([(5, 120, false, "a banana")]))])
+    _ = try meal(try await reader(replay).read("a banana", waiting: nil, taught: []))
+    let content = try #require(try messages(replay.sent[1]).last?["content"] as? String)
+    let rows = try #require(JSONSerialization.jsonObject(with: Data(content.utf8)) as? [[String: Any]])
+    #expect(rows.map { $0["id"] as? Int }.first == 5)
+}
+
 @Test func aWaitingMealIsSentAndTheChangedMealComesBack() async throws {
     let milk = try food(1), oats = try food(3)
     let waiting = ProposedMeal(text: "porridge oats with milk", items: [ProposedItem(phrase: "porridge oats", food: oats, grams: 40, amountIsGuess: true, choices: [oats]),

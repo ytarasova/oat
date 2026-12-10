@@ -63,18 +63,35 @@ final class FoodStore: @unchecked Sendable {
 
     deinit { sqlite3_close(db) }
 
-    /// Foods whose names hold every word given, closest and shortest names first. This is retrieval only:
-    /// which of them the person meant is the reader's call. Throws when the search itself fails, which is
-    /// never the same as finding nothing.
+    /// Foods whose names hold every word given, closest first; when no name holds every word, the names holding the
+    /// most of them. This is retrieval only: which of them the person meant is the reader's call. Throws when the
+    /// search itself fails, which is never the same as finding nothing.
     func find(_ words: String, limit: Int) throws -> [Food] {
         // Only lower-case letters and digits reach the search: its operators are punctuation or upper-case words,
         // so nothing typed is read as search syntax.
-        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
         guard !terms.isEmpty else { return [] }
-        var found: [(id: Int, name: String)] = []
-        try Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
-                       [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
+        // Names holding every word; when none does, names holding any of them, those holding the most first.
+        var found = try ranked(terms.joined(separator: " "), terms, limit: limit)
+        if found.isEmpty && terms.count > 1 { found = try ranked(terms.joined(separator: " OR "), terms, limit: limit) }
         return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
+    }
+
+    /// The foods `match` finds, closest first: those holding the most of `terms`, then those whose name begins with the
+    /// first term, then those with the most portion rows (the data's measure of a food in common use, so the plain food
+    /// comes before its rarer kinds), then the search's own rank, then the shortest name.
+    private func ranked(_ match: String, _ terms: [String], limit: Int) throws -> [(id: Int, name: String)] {
+        let holds = "(f.id in (select rowid from food_search where food_search match ?))"
+        let sql = """
+            select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ?
+            order by \(Array(repeating: holds, count: terms.count).joined(separator: " + ")) desc, \(holds) desc,
+            (select count(*) from portion p where p.food = f.id) desc, bm25(food_search), length(f.name) limit ?
+            """
+        var found: [(id: Int, name: String)] = []
+        // `^` asks for a name whose first word is the term.
+        let values: [Any] = [match] + terms + ["^" + terms[0], limit]
+        try Self.query(db, sql, values) { found.append((Int($0.number(0)), $0.text(1))) }
+        return found
     }
 
     /// What `find` returns, each food with its household measures in the order the data gives them.

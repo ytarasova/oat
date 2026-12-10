@@ -9,7 +9,7 @@
       "type": "function",
       "function": {
         "name": "find_foods",
-        "description": "Finds foods in Oat's food table whose names hold every word given. Answers with a short list of foods, each with its id, its name and its portions: household measures with what each weighs in grams. Finds nothing when one of the words is in no name.",
+        "description": "Finds foods in Oat's food table whose names hold every word given, closest first; when no name holds every word, the names holding most of them. Answers with a short list of foods, each with its id, its name and its portions: household measures with what each weighs in grams.",
         "parameters": {
           "type": "object",
           "properties": {
