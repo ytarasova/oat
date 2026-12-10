@@ -1,0 +1,35 @@
+.github/workflows/ci.yml
+  s_115b6332323103::t_473de2eb1651cd 26
+Makefile
+  s_115b6332323103::t_8d9357d050c630 67-69,77
+OatUITests/Answers/error.json
+  s_115b6332323103::t_0fd644bd079a62 1-8
+OatUITests/Answers/lookup-oats-and-milk.json
+  s_115b6332323103::t_990aed9cd30e7e 1-39
+OatUITests/Answers/no-food.json
+  s_115b6332323103::t_bcf5cd566273eb 1-21
+OatUITests/Answers/oats-and-milk.json
+  s_115b6332323103::t_1963e6f0eb173d 1-21
+OatUITests/Answers/unknown-food.json
+  s_115b6332323103::t_cc3a4fa47c8af8 1-21
+OatUITests/DayFlowTests.swift
+  s_115b6332323103::t_2f4bbee2b81ec3 4-7,9-18,21,23-24,30-32,34,36-39,41-50,85,91,95,100-138,180,199-248
+OatUITests/RecordedReader.swift
+  s_115b6332323103::t_92876efb370982 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "60ca059b144d5e2648d9ffba65505e524a3ebdb4",
+  "prompts": {},
+  "sessions": {
+    "s_115b6332323103": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_115b6332323103",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
