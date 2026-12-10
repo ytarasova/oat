@@ -292,11 +292,12 @@ import Observation
     /// day and the overview follow a target changed or a tracker hidden there.
     func load() {
         trackers = trackersNow()
-        let day = day
         summary = nil
         strip = []
+        let period = period
         guard kind != .day else {
-            do { dayMeals = try meals.meals(from: day, to: calendar.date(byAdding: .day, value: 1, to: day)!) }
+            // The day's end is the period's, the one the overview counts to.
+            do { dayMeals = try meals.meals(from: period.start, to: period.end) }
             catch {
                 // Nothing from the day before may stay under this day's title.
                 dayMeals = []
@@ -305,7 +306,7 @@ import Observation
             return
         }
         dayMeals = []
-        let period = period, parts = period.parts(in: calendar)
+        let parts = period.parts(in: calendar)
         do {
             // A year's first and last weeks reach past it; their marks count their whole week.
             let meals = try meals.meals(from: parts[0].start, to: parts[parts.count - 1].end)
