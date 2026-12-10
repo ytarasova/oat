@@ -239,6 +239,8 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
     // Shown "50 of 50": reached. 49.6 shows as 50, 49.4 as 49.
     #expect(reachTen.text(for: eaten("a", 49.6)) == "50 of 50 g" && reachTen.isMet(by: eaten("a", 49.6)) == true)
     #expect(reachTen.text(for: eaten("a", 49.4)) == "49 of 50 g" && reachTen.isMet(by: eaten("a", 49.4)) == false)
+    // A half rounds up on the card as in the judging: 48.5 shows as 49, never as 48.
+    #expect(reachTen.text(for: eaten("a", 48.5)) == "49 of 50 g")
     // Under ten one decimal is shown: 1.66 shows as 1.7 of 1.7, 1.64 as 1.6.
     let small = Tracker(nutrient: reach, target: 1.7)
     #expect(small.text(for: eaten("a", 1.66)) == "1.7 of 1.7 g" && small.isMet(by: eaten("a", 1.66)) == true)
