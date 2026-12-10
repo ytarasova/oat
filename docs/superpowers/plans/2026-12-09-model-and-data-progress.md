@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 06:56 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 07:22 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 06:56 UTC
+Watched: 2026-12-10 07:22 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -28,7 +28,8 @@ Written before it starts, removed when it lands: each dispatched implementer and
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
 - Plan 4 step 3, trackers in settings, after finishing the merge of `reader/hosted` waiting in its worktree: branch `overview/periods-s3` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s3`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s3.md`, opus, 2h
-- Plan 3 step 1, approval in the chat and the sheet deleted (the walk on recorded answers): branch `chat/approval-s1` (plan branch `chat/approval`, cut from `reader/hosted` at 77b308f), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p3s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p3s1.md`, opus, 2h
+- Plan 3 steps 2 and 3, learning dishes and food choices from the person and "Forget what Oat learned": branch `chat/approval-s2` (plan branch `chat/approval` at 0a8eaf1), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p3s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p3s2.md`, opus, 2h 30m
+- Plan 5 step 2, the microphone in the input bar: branch `voice/input-s2` (plan branch `voice/input`, with `chat/approval` at 0a8eaf1 merged in), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p5s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p5s2.md`, opus, 2h
 
 ## What is left
 
@@ -61,7 +62,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 2 step 4: the key in settings, `make secrets` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.4.md)
 - [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
 - [ ] Plan 2: whole-branch review and PR
-- [ ] Plan 3 step 1: the chat screen model and reply view; the sheet deleted
+- [x] Plan 3 step 1: the chat screen model and reply view; the sheet deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.1.md)
 - [ ] Plan 3 step 2: learning dishes and food choices
 - [ ] Plan 3 step 3: "Forget what Oat learned"
 - [ ] Plan 3 step 4: the chat walk and its UX review
@@ -150,3 +151,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 06:02 UTC: PR #12 (plan 2, reader/hosted into main) is open; check-pr, design and secrets pass, build fails on CI at the walk's no-key step (no message shown on the runner; passes on this Mac); a fresh opus context is finding the cause. Plan 3 step 1 (chat approval) built at 27b0371, 128 Swift and 112 Python on the run's own rerun; its reviews: code 1 must-fix (a hand edit during a read is overwritten) and 3 should-fix, UX fails with 1 must-fix (at the largest text the reply is hidden behind the keyboard), owner read 8 objects; one fix round sent.
 - 2026-12-10 06:47 UTC: PR #12 (plan 2, the hosted reader) merged into main as 05eaea2 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on 41302e2; G5 holds (make secrets and CI's secrets job: no leaks). CI's first failure was a real fault, not the runner: the return key sent only when the text grew by exactly one character, so a fast last letter with return was swallowed; fixed in 3f68651 with a unit test first, reviewed, test cases added in 41302e2 (127 Swift, 112 Python). Not proven and said first in the PR: the real model has not read a meal (G4, the key).
 - 2026-12-10 06:56 UTC: Plan 3 step 1 (chat approval) second round at bfcf901: 139 Swift and 112 Python on the run's own rerun; code re-review 0 must-fix, 1 should-fix; UX review passes with 2 should-fix (a wrongly dropped meal has no way back; a refused change scrolls the reply out of sight); owner read 4 objects. A last small round is sent.
+- 2026-12-10 07:22 UTC: Plan 3 step 1 (approval in the chat, the sheet deleted) is reviewed and landed on chat/approval at 0a8eaf1: 142 Swift and 112 Python tests, 20 of 20 planted faults caught at dd605b4 plus the last fix seen red, UX review passes, 53 screenshots on the evidence branch at 9ffbec1; evidence 3.1.md passes check-pr. The real model is still not run. Next: plan 3 steps 2 and 3 (learning, forget) and plan 5 step 2 (microphone in the input bar).
