@@ -19,7 +19,7 @@ enum Answer {
 let store = FoodStore(path: CommandLine.arguments[1])
 let reader = HostedReader(foods: store, settings: store.reader,
                           instructions: try String(contentsOfFile: "Oat/Services/reader-instructions.txt", encoding: .utf8),
-                          request: try Data(contentsOf: URL(fileURLWithPath: "Oat/Services/reader-request.json")),
+                          requestParts: try Data(contentsOf: URL(fileURLWithPath: "Oat/Services/reader-request.json")),
                           key: { key }, send: HostedReader.overTheNetwork)
 
 /// The reader under test: the sentence, the meal waiting for approval if there is one, and what the person

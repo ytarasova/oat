@@ -219,6 +219,7 @@ private final class Zone: @unchecked Sendable {
     for failure in ReadFailure.allCases {
         let day = try screen { _ in .failed(failure) }
         await day.send()
+        print("\(failure): the day says \"\(day.messages.joined(separator: " | "))\"; the field holds \"\(day.draft)\"; waiting meal: \(day.proposal == nil ? "none" : "shown"); meals logged: \(day.dayMeals.count)")
         #expect(day.notice == failure.message)
         #expect(day.draft == "both")
         #expect(day.proposal == nil)

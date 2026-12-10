@@ -14,7 +14,7 @@ struct HostedReader: Sendable {
     /// What the model is told the task is. It is a text file in the app, so no food or rule about one is in code.
     let instructions: String
     /// The parts of every request that never change: the lookup, the answer's shape and the privacy routing.
-    let request: Data
+    let requestParts: Data
     /// The person's OpenRouter key, or nil when none is set.
     let key: @Sendable () -> String?
     let send: Transport
@@ -25,7 +25,7 @@ struct HostedReader: Sendable {
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
-    /// `taught` is what the person taught Oat, most useful first. Throws only when the food store fails.
+    /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
     func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
         guard let key = key()?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return .failed(.noKey) }
         do {
@@ -136,7 +136,7 @@ struct HostedReader: Sendable {
     /// The fixed parts of the request with the model, the answer's length and the conversation added.
     private func body(_ messages: [Message]) throws -> Data {
         // The app's own file, read by a test: one that is not a JSON object is a broken build.
-        var body = try JSONSerialization.jsonObject(with: request) as! [String: Any]
+        var body = try JSONSerialization.jsonObject(with: requestParts) as! [String: Any]
         body["model"] = settings.model
         body["max_tokens"] = settings.answerTokens
         body["messages"] = try JSONSerialization.jsonObject(with: Self.encoder.encode(messages))
