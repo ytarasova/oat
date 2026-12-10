@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-09 23:53 UTC):** plan 1 step 3, plan 4 step 1 and plan 2 step 1 in flight
+**Now (2026-12-10 00:12 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 00:05 UTC
+Watched: 2026-12-10 00:12 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -55,7 +55,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Baselines read (when: the Log)
 - [x] Plan 1 step 1: the reference database and `make data` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.1.md)
 - [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
-- [ ] Plan 1 step 3: `make nodata`
+- [x] Plan 1 step 3: `make nodata` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.3.md)
 - [ ] G1 unit tests
 - [ ] G2 no domain data in code
 - [ ] G3 the walk
@@ -105,3 +105,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 23:32 UTC: #8 landed by squash after a CI fix (the runner's model never answers; on CI the walk stops at the empty day); meal/days merged up, #9's checks running. Step 1.2 last pass at a9dc710 (20 Python, 49 Swift tests by its report): code review by a fresh opus context: 1 open finding (non-ASCII digits in build_db.py); owner read by a fresh sonnet context: 7 objects, 1 ask (the per-100-g divisor in Swift, views that compute, evidence overclaims, README sentence); sent back as a closing pass. Ruling: LoggedItem stays the stored shape of a meal's items and the amount stays named grams; changing the stored shape risks meals already logged; the label a person sees is data
 - 2026-12-09 23:50 UTC: #9 landed by squash: main holds #6 to #10. Step 1.2 final at f833d75 (two last findings fixed by the orchestrator, each with a test; my rerun: 20 Python, 55 Swift tests, the walk with 15 screenshots, design 0 errors, layer greps empty); code review by a fresh opus context: no open finding; UX review by a fresh opus context: passes; owner read by a fresh sonnet context: no object; merged into data/app-db at 2afa6da; main merged up into data/app-db at 85f8a5f with the CI walk fix carried over; step 1.3 dispatched on sonnet
 - 2026-12-09 23:53 UTC: plan branches overview/periods and reader/hosted cut from data/app-db 85f8a5f; steps 4.1 (sonnet) and 2.1 (opus) dispatched beside 1.3; owner read of the 1.3 and 4.1 briefs by a fresh sonnet context: 6 objects, 3 asks, all sent to the implementers (targets and measure words added to the data check; today counts in an average; a past day is judged by today's targets). Ruling: the period arithmetic lives in Oat/Model, not Oat/Services as the master plan said; it coordinates nothing; costs a move later if it grows a store read. Ruling: make nodata keeps three named exceptions (the field name grams, the on-device reader's prompt until plan 2 deletes it, the four bar colour names) and prints them every run; the owner did not grant them, so they are listed for the owner in the last message
+- 2026-12-10 00:12 UTC: step 1.3 final at 656f7b3 (my rerun: 63 Python tests, make nodata 0 findings, 5 printed exceptions); review by a fresh sonnet context over three rounds: no open finding; owner read by a fresh sonnet context: no object; merged into data/app-db at 5910071. Plan 1's gates and a whole-branch review by a fresh opus context are running. Step 4.1 at a0e8448 (76 Swift tests, 14 of 14 mutants rerun): one-line checks with its reviewer and owner's reader. Step 2.1 at 7248a5f (baseline 5 of 40 on my rerun): review by a fresh opus context: 7 must-fix and 9 notes on the rows and the judge (a false pass on row 24, plain bread rejected, an empty cell passing); sent back
