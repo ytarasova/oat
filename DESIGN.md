@@ -284,8 +284,8 @@ nutrient, say "at least".
   named by their first day, a row for each month under the month's short
   name. At accessibility sizes, one mark to a row with its sentence beside
   it, and only the days that have come.
-- **Day mark**: a `day-mark` ring of ink around the date, drawn 3 points
-  thick (`Theme.markLine`), filled clockwise from the top
+- **Day mark**: a `day-mark` ring of ink around the date, 36 points
+  across (`Theme.markSize`) and drawn 3 points thick (`Theme.markLine`), filled clockwise from the top
   (`Theme.markStart`) as far as the share of targets met, with "9 of 16" in
   `label` under it, so it reads without colour; today's (this week's, in a
   year) says "3 of 16 so far". Nothing logged: a dashed ring, 2 points on

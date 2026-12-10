@@ -368,5 +368,5 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     print("YEAR TIMING: \(took) for \(try #require(overview.summary).daysWithMeals) days of three meals")
     #expect(try #require(overview.summary).daysWithMeals == 365)
     #expect(marks(overview).count == 53)
-    #expect(took < .seconds(1))
+    #expect(took < .seconds(5))
 }

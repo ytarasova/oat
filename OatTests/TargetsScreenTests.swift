@@ -14,6 +14,68 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     return (TargetsScreen(nutrients: [reach, limit, reference], store: store, mostTimesTheDefault: 10, locale: { locale }), store)
 }
 
+@MainActor private final class Flag { var on = false }
+private struct ReadFailed: Error {}
+
+/// A screen whose reads of the store fail while `flag` is on; writes go through.
+@MainActor private func targets(readsFailWhile flag: Flag) throws -> (TargetsScreen, TargetStore) {
+    let store = TargetStore(try emptyPersonStore())
+    let screen = TargetsScreen(nutrients: [reach, limit, reference], store: store, mostTimesTheDefault: 10, locale: { english }) {
+        if flag.on { throw ReadFailed() }
+        return try store.all()
+    }
+    return (screen, store)
+}
+
+@MainActor @Test func closingSettingsForgetsARefusalWithNothingTyped() throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+    _ = try ModelContainer.person(ModelConfiguration(url: url))
+    let (screen, _) = try targets(try .person(ModelConfiguration(url: url, allowsSave: false)))
+    screen.hide("a")
+    #expect(screen.message("a") == "Oat could not save that. Try again.")
+    screen.closed()
+    #expect(screen.message("a") == nil)
+}
+
+@MainActor @Test func hidingARowForgetsWhatWasTypedInIt() throws {
+    let (screen, _) = try targets()
+    screen.type("abc", for: "a")
+    screen.commit("a")
+    #expect(screen.message("a") != nil)
+    screen.hide("a")
+    #expect(screen.text("a") == "50" && screen.message("a") == nil)
+    screen.closed()
+    #expect(screen.message("a") == nil)
+}
+
+@MainActor @Test func aRefusalNamesThePersonsOwnTargetOnceItCanBeRead() throws {
+    let flag = Flag()
+    flag.on = true
+    let (screen, store) = try targets(readsFailWhile: flag)
+    try store.set(TargetChoice(nutrient: "a", target: 60, hidden: false))
+    screen.type("x", for: "a")
+    screen.commit("a")
+    #expect(screen.message("a") == "Oat could not read the targets you set, so nothing was changed. Try again.")
+    flag.on = false
+    screen.commit("a")
+    #expect(screen.message("a") == "That is not a number. The target stays 60 g.")
+}
+
+@MainActor @Test func aChangeKeptButNotReadBackSaysSoAndTheNextChangeReadsFirst() throws {
+    let flag = Flag()
+    let (screen, store) = try targets(readsFailWhile: flag)
+    screen.type("60", for: "a")
+    flag.on = true
+    screen.commit("a")
+    #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
+    #expect(screen.failure == "Oat kept that but could not read your targets again, so some may show an older value.")
+    flag.on = false
+    screen.hide("a")
+    #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: true)])
+    #expect(screen.failure == nil)
+}
+
 @MainActor private func row(_ screen: TargetsScreen, _ key: String) throws -> TargetsScreen.Row {
     try #require(screen.groups.flatMap(\.rows).first { $0.id == key })
 }

@@ -30,6 +30,7 @@ import Observation
 
     private let nutrients: [Nutrient]
     private let store: TargetStore
+    private let read: () throws -> [TargetChoice]
     /// A target more than this many times its default is refused: the data's setting.
     private let mostTimesTheDefault: Double
     /// The person's language and region, asked each time: they can change while the app is open.
@@ -45,12 +46,15 @@ import Observation
     /// What went wrong reading the targets the person set, if it did.
     private(set) var failure: String?
 
-    init(nutrients: [Nutrient], store: TargetStore, mostTimesTheDefault: Double, locale: @escaping () -> Locale = { .current }) {
+    /// `read` is the store's own read unless a test gives one that fails.
+    init(nutrients: [Nutrient], store: TargetStore, mostTimesTheDefault: Double, locale: @escaping () -> Locale = { .current },
+         read: (() throws -> [TargetChoice])? = nil) {
         self.nutrients = nutrients
         self.store = store
+        self.read = read ?? { try store.all() }
         self.mostTimesTheDefault = mostTimesTheDefault
         self.locale = locale
-        do { choices = try store.all() } catch {
+        do { choices = try self.read() } catch {
             choices = []
             failure = "Oat could not read the targets you set, so the day shows the usual ones."
         }
@@ -89,23 +93,24 @@ import Observation
     /// It is kept as the day's cards write it (`Tracker.written`), so the field, the card and whether it is met agree.
     /// The data's default typed in is not the person's own: the tracker then follows the data again.
     func commit(_ key: String) {
-        guard let text = typed[key], let nutrient = nutrient(key) else { return }
+        // Read first: a refusal names the target that stays, which is the person's own only once it is read.
+        guard let text = typed[key], let nutrient = nutrient(key), known(key) else { return }
         let old = "The target stays \(words(target(of: nutrient), nutrient))."
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         let most = nutrient.defaultTarget * mostTimesTheDefault
         guard !trimmed.isEmpty else { refusals[key] = "Type a number. \(old)"; return }
-        guard let read = field.number(from: trimmed)?.doubleValue, read.isFinite else { refusals[key] = "That is not a number. \(old)"; return }
-        let amount = Tracker.written(read)
+        guard let value = field.number(from: trimmed)?.doubleValue, value.isFinite else { refusals[key] = "That is not a number. \(old)"; return }
+        let amount = Tracker.written(value)
         guard amount > 0 else { refusals[key] = "A target must be more than 0. \(old)"; return }
         guard amount <= most else {
             refusals[key] = "That is more than \(words(most, nutrient)), \(number(mostTimesTheDefault)) times the default. \(old)"
             return
         }
-        guard known(key) else { return }
         if save(TargetChoice(nutrient: key, target: amount == Tracker.written(nutrient.defaultTarget) ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
     }
 
-    func hide(_ key: String) { if known(key) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) } }
+    /// A hidden row has no field, so what was typed in it goes with it.
+    func hide(_ key: String) { if known(key), save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) { typed[key] = nil } }
     func show(_ key: String) { if known(key) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: false)) } }
 
     /// Back to the data's default target.
@@ -121,7 +126,7 @@ import Observation
     private func known(_ key: String) -> Bool {
         guard failure != nil else { return true }
         do {
-            choices = try store.all()
+            choices = try read()
             failure = nil
             return true
         } catch {
@@ -131,22 +136,25 @@ import Observation
     }
 
     /// Settings closed: what is still being typed is kept if it can be. What is refused, or could not be saved, stays
-    /// in its field with the reason, so the row says why when settings opens again.
+    /// in its field with the reason, so the row says why when settings opens again. A refusal with nothing typed (a
+    /// hide, a show or a use of the default that failed) is forgotten: nothing would ever clear it.
     func closed() {
         for key in typed.keys { commit(key) }
+        refusals = refusals.filter { typed[$0.key] != nil }
     }
 
     /// Keeps `choice`, then reads every choice back, so the screen shows what the store holds. True when it was kept.
+    /// Kept but not read back: the screen says so, and the next change reads first, so it is not built on old choices.
     @discardableResult private func save(_ choice: TargetChoice) -> Bool {
-        do {
-            try store.set(choice)
-            choices = try store.all()
-            refusals[choice.nutrient] = nil
-            return true
-        } catch {
+        do { try store.set(choice) } catch {
             refusals[choice.nutrient] = "Oat could not save that. Try again."
             return false
         }
+        do { choices = try read() } catch {
+            failure = "Oat kept that but could not read your targets again, so some may show an older value."
+        }
+        refusals[choice.nutrient] = nil
+        return true
     }
 
     private func row(_ nutrient: Nutrient) -> Row {
