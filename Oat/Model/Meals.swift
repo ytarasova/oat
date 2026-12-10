@@ -63,9 +63,9 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     func logged(at moment: Date) -> LoggedMeal? {
         guard canLog else { return nil }
         let items = items.compactMap { item in
-            item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer) }
+            item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer, foodID: item.food.id) }
         }
-        return LoggedMeal(eatenAt: moment, text: text, items: items)
+        return LoggedMeal(eatenAt: moment, text: text, items: items)  // a new meal gets its own id
     }
 }
 
@@ -82,9 +82,11 @@ struct LoggedItem: Codable, Equatable, Sendable {
     /// The grams of food `values` are for. Meals logged before it was stored decode without it; the meal store fills it
     /// in from the database's setting as it reads them, so no item reaches the screen without it.
     var valuesPer: Double?
+    /// The food's id in the database. Meals logged before it was kept decode without it.
+    var foodID: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case name, grams, valuesPer
+        case name, grams, valuesPer, foodID
         // The stored name from before the weight was a setting; kept so earlier meals still decode.
         case values = "per100g"
     }
@@ -100,13 +102,13 @@ struct LoggedItem: Codable, Equatable, Sendable {
 
 /// A meal the person confirmed.
 struct LoggedMeal: Identifiable, Equatable, Sendable {
+    /// Its own, never its time: two meals can be logged in the same instant.
+    var id = UUID()
     let eatenAt: Date
     /// What the person typed.
     let text: String
     let items: [LoggedItem]
 
-    // ponytail: two meals logged in the same instant would share an id; a stored id is the upgrade if that ever happens.
-    var id: Date { eatenAt }
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
     /// Each food on its own line, as the meal's card shows them.
     func lines(unit: String) -> String { items.map { $0.line(unit: unit) }.joined(separator: "\n") }

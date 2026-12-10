@@ -8,8 +8,11 @@ import SwiftData
     var text: String
     /// Stored with the meal, not as a relationship: the items are read and written only with their meal.
     var items: [LoggedItem]
+    /// Empty on a meal stored before meals had an id: the store gives it one on its first read, then keeps it.
+    var id: UUID?
 
-    init(text: String, items: [LoggedItem], eatenAt: Date) {
+    init(id: UUID, text: String, items: [LoggedItem], eatenAt: Date) {
+        self.id = id
         self.text = text
         self.eatenAt = eatenAt
         self.items = items
@@ -32,24 +35,31 @@ import SwiftData
     /// The meals eaten from `start` up to, not at, `end`, newest first. Where a day starts is the screen's to say.
     func meals(from start: Date, to end: Date) throws -> [LoggedMeal] {
         let descriptor = FetchDescriptor<Meal>(predicate: #Predicate { $0.eatenAt >= start && $0.eatenAt < end }, sortBy: [SortDescriptor(\.eatenAt, order: .reverse)])
-        return try context.fetch(descriptor).map { meal in
+        let stored = try context.fetch(descriptor)
+        var gaveAnId = false
+        let read = stored.map { meal in
+            if meal.id == nil { meal.id = UUID(); gaveAnId = true }
             let items = meal.items.map { item in
                 var item = item
                 item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
                 return item
             }
-            return LoggedMeal(eatenAt: meal.eatenAt, text: meal.text, items: items)
+            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items)
         }
+        // Kept so the same meal has the same id next time. On a store that cannot be written the id lasts until the
+        // app closes, and the meals still read.
+        if gaveAnId { try? context.save() }
+        return read
     }
 
     func log(_ meal: LoggedMeal) throws {
-        context.insert(Meal(text: meal.text, items: meal.items, eatenAt: meal.eatenAt))
+        context.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt))
         try save()
     }
 
     func remove(_ meal: LoggedMeal) throws {
-        let eatenAt = meal.eatenAt
-        try context.delete(model: Meal.self, where: #Predicate { $0.eatenAt == eatenAt })
+        let id: UUID? = meal.id
+        try context.delete(model: Meal.self, where: #Predicate { $0.id == id })
         try save()
     }
 

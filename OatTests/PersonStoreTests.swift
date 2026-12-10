@@ -22,7 +22,7 @@ extension MealStore {
 let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
 private let start = Calendar.current.startOfDay(for: noon)
 private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> LoggedMeal {
-    LoggedMeal(eatenAt: moment, text: text, items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: valuesPer)])
+    LoggedMeal(eatenAt: moment, text: text, items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: valuesPer, foodID: both.id)])
 }
 
 @MainActor @Test func aMealIsInItsDayAndNoOther() throws {
@@ -43,6 +43,22 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     let logged = meal("both", at: noon)
     try meals.log(logged)
     #expect(try meals.meals(on: noon) == [logged])
+}
+
+@MainActor @Test func twoMealsLoggedInTheSameInstantAreRemovedOneAtATime() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let first = meal("first", at: noon), second = meal("second", at: noon)
+    #expect(first.id != second.id)
+    try meals.log(first)
+    try meals.log(second)
+    try meals.remove(first)
+    #expect(try meals.meals(on: noon) == [second], "removing one meal removed the other logged at the same time")
+}
+
+@MainActor @Test func aLoggedFoodKeepsItsDatabaseId() throws {
+    let meals = mealStore(try emptyPersonStore())
+    try meals.log(meal("both", at: noon))
+    #expect(try meals.meals(on: noon)[0].items.map(\.foodID) == [both.id])
 }
 
 @MainActor @Test func aLoggedItemKeepsTheWeightItsValuesAreFor() throws {
@@ -87,7 +103,10 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(opened[0].nutrition.isAtLeast("vitaminK"))
     #expect(!opened[0].nutrition.isAtLeast("calories"))
     #expect(opened[1].nutrition.amount("calories") == 106.8)
-    // Opened a second time, the meals read back the same.
+    // The meals had no id and their foods no database id: each meal now has an id of its own, and the foods have none.
+    #expect(opened[0].id != opened[1].id)
+    #expect(opened.flatMap(\.items).allSatisfy { $0.foodID == nil })
+    // Opened a second time, the meals read back the same, ids included: an old meal's id is kept from its first read.
     #expect(try open() == opened)
 }
 

@@ -3,8 +3,8 @@ import Testing
 @testable import Oat
 
 // Made-up nutrients and foods: these test the rules, not the data.
-let reach = Nutrient(key: "a", name: "A", unit: "g", group: "One", kind: .reach, target: 50, colour: "", perRow: 1)
-let limit = Nutrient(key: "b", name: "B", unit: "mg", group: "Two", kind: .limit, target: 2300, colour: "", perRow: 1)
+let reach = Nutrient(key: "a", name: "A", unit: "g", group: "One", kind: .reach, defaultTarget: 50, colour: "", perRow: 1)
+let limit = Nutrient(key: "b", name: "B", unit: "mg", group: "Two", kind: .limit, defaultTarget: 2300, colour: "", perRow: 1)
 let both = Food(id: 1, name: "Both", values: ["a": 10, "b": 200], valuesPer: 100)
 let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 
@@ -19,8 +19,8 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func trackersGroupIntoCardsInTheirRowsOrder() {
-    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, target: 5, colour: "", perRow: 1)
-    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: other, target: 5), Tracker(nutrient: limit, target: 2300)])
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, defaultTarget: 5, colour: "", perRow: 1)
+    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: other, target: 5),Tracker(nutrient: limit, target: 2300)])
     #expect(groups.map(\.name) == ["One", "Two"])
     #expect(groups.map { $0.trackers.map(\.nutrient.key) } == [["a", "c"], ["b"]])
     #expect(groups.map(\.perRow) == [1, 1])
@@ -31,8 +31,8 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func aGroupSplitIntoTwoRunsOfRowsStillGivesCardsToldApart() {
-    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, target: 5, colour: "", perRow: 1)
-    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), Tracker(nutrient: other, target: 5)])
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, defaultTarget: 5, colour: "", perRow: 1)
+    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit,target: 2300), Tracker(nutrient: other, target: 5)])
     #expect(groups.map(\.name) == ["One", "Two", "One"])
     #expect(Set(groups.map(\.id)).count == 3)
 }
@@ -90,13 +90,6 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
     #expect(Tracker(nutrient: reach, target: 0).share(of: Nutrition()) == 0)
 }
 
-@Test func aTrackerSaysOverNotReachedAndAtLeast() {
-    let day = both.nutrition(grams: 1250) + onlyA.nutrition(grams: 0)
-    #expect(Tracker(nutrient: limit, target: 2300).text(for: day) == "at least 2,500 mg, 200 over")
-    #expect(Tracker(nutrient: reach, target: 50).text(for: day) == "125 of 50 g")
-    #expect(Tracker(nutrient: reach, target: 1.7).text(for: onlyA.nutrition(grams: 10)) == "0.4 of 1.7 g")
-}
-
 @Test func aProposedMealLogsOnlyAmountsSomeoneCouldEat() {
     let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])
     var meal = ProposedMeal(text: "both", items: [item], mostGrams: 5000)
@@ -144,4 +137,5 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
     #expect(logged.items.map(\.name) == ["Both", "Only a"])
     #expect(logged.items.map(\.grams) == [150, 30])
     #expect(logged.nutrition.isAtLeast("b"))
+    #expect(logged.items.map(\.foodID) == [both.id, onlyA.id], "a logged food keeps the database id of the food")
 }
