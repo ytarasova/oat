@@ -1,0 +1,19 @@
+OatTests/DayScreenTests.swift
+  s_00797d4001418f::t_9590822883cae9 817-818,820-823,826-829,831,833-835
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3da93f7f63aca7331d7df1cd058cf45ddec7ee12",
+  "prompts": {},
+  "sessions": {
+    "s_00797d4001418f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_00797d4001418f",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
