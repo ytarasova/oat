@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 11:37 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 11:39 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 11:37 UTC
+Watched: 2026-12-10 11:39 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -68,7 +68,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 4 step 1: sums over a period (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.1.md)
 - [x] Plan 4 step 2: the overview screen model and view (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.2.md)
 - [x] Plan 4 step 3: trackers in settings (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.3.md)
-- [ ] Plan 4 step 4: the walk through four periods and its UX review
+- [x] Plan 4 step 4: the walk through four periods and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.4.md)
 - [ ] Plan 4: whole-branch review and PR
 - [x] Plan 5 step 1: the speech service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md)
 - [x] Plan 5 step 2: the microphone in the input bar (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md)
@@ -152,3 +152,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 07:22 UTC: Plan 3 step 1 (approval in the chat, the sheet deleted) is reviewed and landed on chat/approval at 0a8eaf1: 142 Swift and 112 Python tests, 20 of 20 planted faults caught at dd605b4 plus the last fix seen red, UX review passes, 53 screenshots on the evidence branch at 9ffbec1; evidence 3.1.md passes check-pr. The real model is still not run. Next: plan 3 steps 2 and 3 (learning, forget) and plan 5 step 2 (microphone in the input bar).
 - 2026-12-10 10:10 UTC: Plan 5 steps 1 to 3 (the speech service, the microphone in the input bar, the voice walk) are reviewed and merged into voice/input at c720d4f: 171 Swift tests, 112 Python, 23 of 23 planted faults caught, G8 3 of 3, no open must-fix; evidence 5.1.md, 5.2.md, 5.3.md. No word in any screenshot was spoken: the real recogniser has not run. Left for plan 5: its whole-branch review and PR, stacked on plan 3's.
 - 2026-12-10 11:37 UTC: Plan 4 step 3 (trackers in settings) landed on overview/periods at b0ffcd5; 192 Swift and 112 Python tests pass, 21 of 21 mutants killed, 72 screenshots on the evidence branch at ef99258; reviews: 0 must-fix open
+- 2026-12-10 11:39 UTC: Plan 4 step 4 done: the walk opens 4 of 4 periods and a day from the strip on b0ffcd5 (gate G7 holds); UX review passes with three should-fixes left open in 4.4.md
