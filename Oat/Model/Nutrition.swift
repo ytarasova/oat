@@ -19,6 +19,13 @@ struct Nutrition: Equatable, Sendable {
     func amount(_ key: String) -> Double { parts.reduce(0) { $0 + ($1.values[key] ?? 0) * $1.grams / $1.valuesPer } }
     func isAtLeast(_ key: String) -> Bool { parts.contains { $0.values[key] == nil } }
 
+    /// Each of `count` equal shares of this. A nutrient that was "at least" stays "at least".
+    func divided(by count: Int) -> Nutrition {
+        var share = self
+        share.parts = parts.map { Part(values: $0.values, valuesPer: $0.valuesPer, grams: $0.grams / Double(count)) }
+        return share
+    }
+
     static func + (a: Nutrition, b: Nutrition) -> Nutrition {
         var sum = a
         sum.parts += b.parts
