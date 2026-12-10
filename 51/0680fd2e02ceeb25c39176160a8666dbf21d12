@@ -1,0 +1,35 @@
+DESIGN.md
+  s_0eb742060a6134::t_63f41760b66a7e 276-279,281-282
+Oat/Model/Meals.swift
+  s_0eb742060a6134::t_79d0341066ed9d 51-52
+Oat/Persistence/MemoryStore.swift
+  s_0eb742060a6134::t_3181dae75fcd7f 12,83,105,116-117,120,122,143
+Oat/Screens/DayScreen.swift
+  s_0eb742060a6134::t_6ee535462f7065 3,139,141-143,146,167-187
+Oat/Screens/ReplyText.swift
+  s_0eb742060a6134::t_087dec5f3ef750 19,40,43
+Oat/Services/Learning.swift
+  s_0eb742060a6134::t_35b026c88bbc19 39-41,43-46
+Oat/Views/ConversationView.swift
+  s_0eb742060a6134::t_81e8b8c0c7318c 91-93,128-132
+OatTests/DayScreenTests.swift
+  s_0eb742060a6134::t_88f12e1cfdbdd1 766,931-934,951-963
+README.md
+  s_0eb742060a6134::t_fabf890c445b67 63-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "510680fd2e02ceeb25c39176160a8666dbf21d12",
+  "prompts": {},
+  "sessions": {
+    "s_0eb742060a6134": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0eb742060a6134",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
