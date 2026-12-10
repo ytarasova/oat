@@ -1,0 +1,57 @@
+Oat/Model/Meals.swift
+  s_2e3464d53f9ba6::t_f321e6e73a4eb7 53-54
+Oat/Model/Nutrition.swift
+  s_2e3464d53f9ba6::t_38056df9fab0d3 39-44
+Oat/Model/Reader.swift
+  s_2e3464d53f9ba6::t_48cc578b0899cb 1-64
+Oat/OatApp.swift
+  s_2e3464d53f9ba6::t_eb43b031455b5c 48-64
+Oat/Persistence/FoodStore.swift
+  s_2e3464d53f9ba6::t_6b074afec62299 27-28,54-57,79-96
+Oat/Screens/DayScreen.swift
+  s_2e3464d53f9ba6::t_96a481dc87ea5f 107
+Oat/Screens/ReadingText.swift
+  s_2e3464d53f9ba6::t_d1537f91964afa 1-25
+Oat/Services/HostedReader.swift
+  s_2e3464d53f9ba6::t_d13970879feeb5 1-235
+Oat/Services/MealReader.swift
+  s_2e3464d53f9ba6::t_b6a1a70e8bc6e4 9-10
+Oat/Services/reader-instructions.txt
+  s_2e3464d53f9ba6::t_0c39e788419842 1-31
+Oat/Services/reader-request.json
+  s_2e3464d53f9ba6::t_2d66c6dee6c7de 1-73
+OatTests/DayScreenTests.swift
+  s_2e3464d53f9ba6::t_5ad4675054f2ff 218-231
+OatTests/Fixtures/data/portions.tsv
+  s_2e3464d53f9ba6::t_7bfdfc949b68cc 3-4
+OatTests/Fixtures/openrouter/completion.json
+  s_2e3464d53f9ba6::t_c53475486488bf 1-21
+OatTests/Fixtures/openrouter/cut-short.json
+  s_2e3464d53f9ba6::t_2421fdfbe29e69 1-21
+OatTests/Fixtures/openrouter/error-on-choice.json
+  s_2e3464d53f9ba6::t_de1392f59e4c33 1-18
+OatTests/Fixtures/openrouter/error.json
+  s_2e3464d53f9ba6::t_b3296336467e8f 1-9
+OatTests/Fixtures/openrouter/lookup.json
+  s_2e3464d53f9ba6::t_76f21c7e900e2d 1-31
+OatTests/Fixtures/openrouter/refusal.json
+  s_2e3464d53f9ba6::t_0d98d97c9d65fd 1-17
+OatTests/HostedReaderTests.swift
+  s_2e3464d53f9ba6::t_ca5e783a4f7381 1-413
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37fbdac72aaa4d7325bcd85283c7375113f3a767",
+  "prompts": {},
+  "sessions": {
+    "s_2e3464d53f9ba6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2e3464d53f9ba6",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
