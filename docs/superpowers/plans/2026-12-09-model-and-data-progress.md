@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 04:55 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 05:41 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 04:55 UTC
+Watched: 2026-12-10 05:41 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -16,7 +16,7 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
 - An OpenRouter key in `.env` at the repo root, as `OPENROUTER_API_KEY`. It unblocks plan 2 step 5 and G4, and the walks of plans 3 and 4 (G6). Plan 1, plan 2 steps 1 to 4 and plan 4 do not wait for it. Recommended: a key with a small credit limit, made for Oat alone.
-- PR #10 (https://github.com/ytarasova/oat/pull/10): the proposed edit to CONSTITUTION §IX.1 and §IX.2, and the lessons file. Yours to merge or refuse; holds nothing.
+- PR #10 (https://github.com/ytarasova/oat/pull/10), the edit to CONSTITUTION §IX.1 and §IX.2 (meal text may leave the phone to be read) and the lessons file, is already on main: the run merged it on 2026-12-09 22:57 UTC under "PRs into main, as they pass", and this line wrongly went on saying it was yours to merge. The words of the two clauses are yours to rule on (§VIII.3): say so and they are changed or the commit (`d375334`) is reverted. Holds nothing.
 - Which model reads the meals, and so which provider gets the text. The run uses `anthropic/claude-haiku-5.5` and asks OpenRouter for providers that do not keep or train on it. Say another and it is one row in `data/settings.tsv`. Holds nothing.
 - Rulings about people's data for you to see (§VIII.4), each the option that changes least: approving the same words again replaces the learned dish; one button forgets everything learned, forgetting a single dish is not built; nothing is shared; Forget clears the phone only and says so. Holds nothing.
 - The app icon: no image model is available to the run, so the ring drawn by code stays unless you supply an image. Holds nothing.
@@ -27,7 +27,6 @@ Written before it starts, removed when it lands: each dispatched implementer and
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
 - Plan 4 step 3, trackers in settings, after finishing the merge of `reader/hosted` waiting in its worktree: branch `overview/periods-s3` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s3`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s3.md`, opus, 2h
-- Plan 2's whole-branch review fixes (fixed request headers, CI running `make secrets`, a Keychain message, a length limit on a meal, stale data notes): branch `reader/hosted-s6` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s6`, brief in the dispatch, evidence `2.6.md`, opus, 1h 30m
 - Plan 3 step 1, approval in the chat and the sheet deleted (the walk on recorded answers): branch `chat/approval-s1` (plan branch `chat/approval`, cut from `reader/hosted` at 77b308f), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p3s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p3s1.md`, opus, 2h
 
 ## What is left
@@ -146,3 +145,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 04:27 UTC: Plan 5 step 1 (the speech service) is reviewed and merged into voice/input at 685e049: 76 Swift tests, 28 of 28 planted faults caught, no open review finding; evidence 5.1.md passes check-pr. Its box stays unticked until step 3's walk gives UC13 its screenshots and UX review, as check-goal requires. Plan 2 step 5 is in its third small fix round at 6fe8f61 (no must-fix; UX passes).
 - 2026-12-10 04:50 UTC: Plan 2 step 5's code (the on-device reader deleted, the day screen on the hosted reader) is reviewed and merged into reader/hosted at 77b308f: 121 Swift and 112 Python tests, 10 of 10 planted faults caught, UX review passes, no open review finding. Its box stays unticked: the real model has not been run (the key). Steps 2.2 and 2.3 are ticked now that their use cases are proven on the screen. Plan 3 step 1 (chat approval) and plan 4 step 3 (trackers in settings, with reader/hosted merged in) are dispatched.
 - 2026-12-10 04:55 UTC: Plan 2 whole-branch review at 77b308f, by a fresh Opus 5.5 context: no must-fix, 5 should-fix. The one that matters for privacy: the system adds a language header and a user-agent with the iOS version to each request, which the code never set and no test saw; the fix sets both to fixed values. The fixes are dispatched on reader/hosted-s6. The model's reply line is left to plan 3 step 1, which is the first to show it.
+- 2026-12-10 05:41 UTC: Plan 2's whole-branch review fixes are reviewed and merged into reader/hosted at 2a6a3ac (evidence 2.6.md): 125 Swift and 112 Python tests, 5 of 5 planted faults caught, no open review finding. Requests now carry a fixed User-Agent and Accept-Language; what OpenRouter receives over https is not measured (never contacted). Correction to this file: PR #10 was merged by the run on 2026-12-09 22:57 UTC, not left for the owner as the Waiting line said; the line now says so.
