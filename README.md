@@ -47,11 +47,24 @@ The checks CI runs, besides a gitleaks secret scan:
 
 ```sh
 make design       # lint DESIGN.md
-make build        # build for the simulator
-make test         # unit tests, in a simulator
+make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
 make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
-make match        # by hand, on a Mac with Apple Intelligence: what twenty meals are matched to
 ```
+
+By hand:
+
+```sh
+make nodata       # fail when a food, nutrient, unit or limit is written in Swift (make test runs it too)
+make build        # build for the simulator; CI does not run it
+make foods        # rebuild data/foods.tsv and data/portions.tsv from the USDA download
+make match        # on a Mac with Apple Intelligence: what twenty meals are matched to
+```
+
+What `make nodata` catches: a food, nutrient key or name, unit, group, bar colour or household measure written as a Swift string (a number only that equals a limit or default target in `data/`), and a layer that imports what it should not. It reads the names from `data/` each run. A `// nodata: <reason>` comment on a line silences the data finding there and is printed on every run.
+
+What it cannot see: a food or measure word inside a longer sentence, a name built from parts at run time, a bare measure size such as `let cup = 240.0`, a measure word that is not in the data or is used as an identifier (`case cup`), the one-letter unit `g` as an identifier, and layout arguments that continue on the next line.
+
+Its named exceptions, each printed by the check: the field name `grams` (the stored meal shape), the reader's prompt in `Oat/Services/MealReader.swift` (which goes with that file), Swift and SwiftUI names that equal a food (`Date`, `date`, `popover`) as identifiers only, and the bar colour names in `Oat/Theme.swift`.
 
 ## How the code is laid out
 
@@ -64,4 +77,4 @@ only the ones above it in this list:
   target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
 - `Services`: the meal reader.
 - `Screens`: one observable screen model per screen, holding its state and actions.
-- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal.
+- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal; that holds for every view except the "Is this right?" sheet, which still edits and checks the waiting meal until the chat approval change replaces it.
