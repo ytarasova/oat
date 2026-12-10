@@ -62,7 +62,7 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(try meals.meals(on: start) == [kept])
 }
 
-/// The store the meal/days code wrote (`Fixtures/meal-days.store`, two meals, no -shm or -wal file), opened with today's classes.
+/// The store the version on `main` at c4b1289 wrote (`Fixtures/meal-days.store`, two meals, no -shm or -wal file), opened with today's classes.
 @MainActor @Test func mealsLoggedBeforeThisVersionStillOpen() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -89,4 +89,22 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(opened[1].nutrition.amount("calories") == 106.8)
     // Opened a second time, the meals read back the same.
     #expect(try open() == opened)
+}
+
+/// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
+@MainActor @Test func earlierMealsKeepTheirTotalsWhenTheMainSettingChanges() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let copy = folder.appendingPathComponent("default.store")
+    try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
+
+    func calories(_ foods: FoodStore) throws -> Double {
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)).first!.nutrition.amount("calories")
+    }
+    let before = try calories(try fixtureFoods())
+    let after = try withSetting("grams_the_nutrient_values_are_for", "50") { try calories($0) }
+    #expect(abs(before - (311.2 + 152.5)) < 1e-9)
+    #expect(after == before, "editing grams_the_nutrient_values_are_for rescaled a meal logged before the weight was stored")
 }

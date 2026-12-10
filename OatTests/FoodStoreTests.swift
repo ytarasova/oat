@@ -43,6 +43,19 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     return try use(FoodStore(path: copy.path))
 }
 
+/// A copy of the test database with one setting changed, removed when `use` returns.
+func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws -> T) throws -> T {
+    _ = try fixtureFoods()
+    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
+    try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    var db: OpaquePointer?
+    sqlite3_open(copy.path, &db)
+    #expect(sqlite3_exec(db, "update setting set value = '\(value)' where key = '\(key)'", nil, nil, nil) == SQLITE_OK)
+    sqlite3_close(db)
+    return try use(FoodStore(path: copy.path))
+}
+
 @Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
     let testFoods = try fixtureFoods()
     let rows = try dataRows(fixture("data/nutrients.tsv"))
@@ -63,6 +76,14 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
     #expect(testFoods.foodUnit == rows["food_amount_unit"])
     #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
+    #expect(testFoods.valuesPerOfEarlierMeals == Double(rows["grams_the_values_of_earlier_meals_are_for"]!))
+}
+
+@Test func theEarlierMealsWeightDoesNotFollowTheMainSetting() throws {
+    try withSetting("grams_the_nutrient_values_are_for", "50") { changed in
+        #expect(changed.valuesPer == 50)
+        #expect(changed.valuesPerOfEarlierMeals == 100)
+    }
 }
 
 @Test func findReturnsFoodsHoldingEveryWord() throws {

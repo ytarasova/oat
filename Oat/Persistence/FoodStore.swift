@@ -5,7 +5,11 @@ import SQLite3
 /// Built from the `data` folder by `make data` and opened read-only.
 // Unchecked: the connection is opened serialized, so SQLite itself makes it safe to share between tasks.
 final class FoodStore: @unchecked Sendable {
-    static let bundled = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite")!)  // nodata: "oat" is the database file name, not the food Oats
+    static let bundled = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite") ?? missingDatabase())  // nodata: "oat" is the database file name, not the food Oats
+
+    private static func missingDatabase() -> String {
+        fatalError("Oat/oat.sqlite is not in the app: run `make data`, then `xcodegen`, then build again")
+    }
 
     /// In database order, which is the order they are shown in.
     let nutrients: [Nutrient]
@@ -17,6 +21,9 @@ final class FoodStore: @unchecked Sendable {
     let foodUnit: String
     /// The grams of food each food's nutrient values are for.
     let valuesPer: Double
+    /// The grams the nutrient values of a meal stored without a weight are for. Its own setting: it describes meals
+    /// already stored, so editing `valuesPer` never rescales them.
+    let valuesPerOfEarlierMeals: Double
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -41,6 +48,7 @@ final class FoodStore: @unchecked Sendable {
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             foodUnit = try Self.setting(db, "food_amount_unit")
             valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
+            valuesPerOfEarlierMeals = try Self.setting(db, "grams_the_values_of_earlier_meals_are_for")
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }

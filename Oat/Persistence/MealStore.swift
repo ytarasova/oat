@@ -21,7 +21,7 @@ import SwiftData
     /// Held, not only its context: a context whose container is released traps on its next read.
     private let container: ModelContainer
     private var context: ModelContext { container.mainContext }
-    /// The grams the nutrient values of a meal logged before that weight was stored are for: the database's setting.
+    /// The grams the nutrient values of a meal logged before that weight was stored are for: the database's setting of their own.
     private let valuesPerOfEarlierMeals: Double
 
     init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double) {
