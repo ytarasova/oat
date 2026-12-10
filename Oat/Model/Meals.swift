@@ -50,6 +50,8 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     var items: [ProposedItem]
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double
+    /// The reader's one line to the person about what it read. It holds no number: every amount shown is the meal's own.
+    var reply: String? = nil
 
     /// False for a missing amount, or one no one could have eaten; the reader and the person can both give one.
     func isPlausible(_ item: ProposedItem) -> Bool { item.grams.map { $0 > 0 && $0 <= mostGrams } ?? false }
