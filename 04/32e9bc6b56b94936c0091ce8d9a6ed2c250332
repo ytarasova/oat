@@ -1,0 +1,93 @@
+DESIGN.md
+  s_335e6b4e987538::t_b24d8582b96aa5 126-141,215-219,322-382
+Makefile
+  s_335e6b4e987538::t_f946965bd30bd8 68,71
+Oat/Model/Nutrient.swift
+  s_335e6b4e987538::t_b92b5af4c120e9 56-77
+Oat/Model/Nutrition.swift
+  s_335e6b4e987538::t_75f36c5af325d2 22-28
+Oat/Model/Period.swift
+  s_335e6b4e987538::t_df5d86dfbdc3e2 1-58
+Oat/Model/PeriodSummary.swift
+  s_335e6b4e987538::t_97fef27cfe2477 1-47
+Oat/Model/Targets.swift
+  s_335e6b4e987538::t_0143f2cce6f60d 1-25
+Oat/OatApp.swift
+  s_335e6b4e987538::t_c4690a11cc23dc 7-17,22,42-48,50-52,56,58,60-61,63-64
+Oat/Persistence/FoodStore.swift
+  s_335e6b4e987538::t_cdc34ac0d2b9d4 22-23,56,113-114
+Oat/Persistence/TargetStore.swift
+  s_335e6b4e987538::t_ca9da3d4954e7f 1-52
+Oat/Screens/DayScreen.swift
+  s_335e6b4e987538::t_ff4d66c9e62856 14-16,18-20,40-41,43-46,63,67,83-86,90-95,98-100,117-119,122-137,141-228,230-231,237-239,241,243,254-259,323,429-495,504,513-555
+Oat/Screens/TargetsScreen.swift
+  s_335e6b4e987538::t_a89cf1f719fcf4 1-202
+Oat/Screens/TrackerText.swift
+  s_335e6b4e987538::t_3ae1c465cd290c 13-14,16
+Oat/Theme.swift
+  s_335e6b4e987538::t_e18b530e9dc081 38-47
+Oat/Views/DayView.swift
+  s_335e6b4e987538::t_b94461354e9295 3-4,8,19,27,29,32-34,39-52,70-71,97-101,223
+Oat/Views/NutritionView.swift
+  s_335e6b4e987538::t_70ad05ca2ddcf5 21-24,47-52,56,62,64
+Oat/Views/PeriodView.swift
+  s_335e6b4e987538::t_34f0d5273b4f98 1-190
+Oat/Views/SettingsView.swift
+  s_335e6b4e987538::t_f5ab709c512bf7 3-4,7,75-76
+Oat/Views/TargetsView.swift
+  s_335e6b4e987538::t_ed7133795c0d15 1-129
+OatTests/DayScreenTests.swift
+  s_335e6b4e987538::t_31b5055e9d5d74 63,73,75,356,374-411,458,484,506,514,622,639,675,677,686,691-692,710,715,1006
+OatTests/Fixtures/data/settings.tsv
+  s_335e6b4e987538::t_8dcc82f08f7c5d 16
+OatTests/FoodStoreTests.swift
+  s_335e6b4e987538::t_ef172cc425e435 182-191
+OatTests/HostedReaderTests.swift
+  s_335e6b4e987538::t_7780e59c6bb63c 710,713,765,768,829-831
+OatTests/OpenTests.swift
+  s_335e6b4e987538::t_d9eaeab43df042 30,33-38,50,53
+OatTests/OverviewTests.swift
+  s_335e6b4e987538::t_5edd75a28cec8a 1-383
+OatTests/PeriodTests.swift
+  s_335e6b4e987538::t_10fa3e7a1b4f03 1-354
+OatTests/PersonStoreTests.swift
+  s_335e6b4e987538::t_2a362101b0e9c8 7,99-101,123-126,138,145-179,189
+OatTests/TargetsScreenTests.swift
+  s_335e6b4e987538::t_3216eac2c9ef26 1-326
+OatTests/TargetsTests.swift
+  s_335e6b4e987538::t_056453c6f3e02c 1-79
+OatUITests/DayFlowTests.swift
+  s_335e6b4e987538::t_d1c0066a207079 1,669-858
+OatUITests/SettingsFlowTests.swift
+  s_335e6b4e987538::t_cb1e4d1c470e52 52
+OatUITests/TrackersFlowTests.swift
+  s_335e6b4e987538::t_e708985ec443d3 1-258
+README.md
+  s_335e6b4e987538::t_4ad2477edb2e6d 7-11,53-99,232,271-274
+data/README.md
+  s_335e6b4e987538::t_559bb809df9cc7 26,54
+data/settings.tsv
+  s_335e6b4e987538::t_a0bee9d2d045d2 16
+project.yml
+  s_335e6b4e987538::t_fa50921f971dad 29-31
+tools/build_db.py
+  s_335e6b4e987538::t_24b29393f9a9e0 26
+tools/test_build_db.py
+  s_335e6b4e987538::t_0f0facf098021d 18-19,24-25,95,123-124,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0432e9bc6b56b94936c0091ce8d9a6ed2c250332",
+  "prompts": {},
+  "sessions": {
+    "s_335e6b4e987538": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_335e6b4e987538",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
