@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 12:53 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 13:55 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 13:53 UTC
+Watched: 2026-12-10 13:55 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -36,7 +36,6 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 4: PR #13 is open at 290c5cc and passes check-pr; it lands when its CI checks pass | CI | 20m |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
 | Plan 3: its whole-branch review fixes (in flight), then its PR into main | nothing | 1h 30m |
 | Plan 5: its whole-branch review and PR (steps 1 to 3 merged into `voice/input` at c720d4f) | plan 3's PR, which it stacks on | 1h |
@@ -69,7 +68,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 4 step 2: the overview screen model and view (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.2.md)
 - [x] Plan 4 step 3: trackers in settings (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.3.md)
 - [x] Plan 4 step 4: the walk through four periods and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.4.md)
-- [ ] Plan 4: whole-branch review and PR
+- [x] Plan 4: whole-branch review and PR; #13 merged into main as aa96c98 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.5.md)
 - [x] Plan 5 step 1: the speech service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md)
 - [x] Plan 5 step 2: the microphone in the input bar (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md)
 - [x] Plan 5 step 3: the voice walk and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.3.md)
@@ -159,3 +158,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 11:55 UTC: Plan 3 step 4 done: the chat walk passes on 510680f with every step of step 4 (gate G6 holds); UX review of 53 frames passes with five should-fixes carried to the plan's whole-branch fixes
 - 2026-12-10 12:29 UTC: Plan 4: whole-branch review (0 must-fix, 6 should-fix, then 2) fixed at 290c5cc: 199 Swift and 112 Python tests on the run's own rerun; PR #13 (overview/periods into main) is open and passes check-pr; CI pending
 - 2026-12-10 12:53 UTC: PR #13: check-pr, design and secrets pass on CI; build fails in the trackers walk on the runner (typing into Protein's target: 'Neither element nor any descendant has keyboard focus'); the implementer is finding the cause. Plan 3 whole-branch fixes at 807c4db: 166 Swift and 112 Python on the run's own rerun, 67 frames read; second read 0 must-fix, 4 should-fix, in a last round
+- 2026-12-10 13:55 UTC: PR #13 (plan 4: the overview and trackers in settings) merged into main as aa96c98 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on baa7824. G7 holds. CI's first failure led to a real fault fixed at baa7824: only the line of digits in a target's box took a tap. Owner asked to speed up: ruling recorded, fewer review rounds from here. Chat branch merged with the overview work at 2fd47c1, walks running
