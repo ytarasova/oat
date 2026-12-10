@@ -180,7 +180,7 @@ private func show(_ meal: ProposedMeal) throws {
 @Test func aWaitingMealIsSentAndTheChangedMealComesBack() async throws {
     let milk = try food(1), oats = try food(3)
     let waiting = ProposedMeal(text: "porridge oats with milk", items: [ProposedItem(phrase: "porridge oats", food: oats, grams: 40, amountIsGuess: true),
-                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: true)],
+                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)],
                                mostGrams: 5000)
     // The kept food's words are the waiting item's, not the new sentence's.
     let replay = Replay([ok(try answer([(3, 40, false, "porridge oats")]))])
@@ -197,6 +197,8 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(meal.map { $0["name"] as? String } == ["Oats", "Milk, whole"])
     #expect(meal.map { $0["grams"] as? Double } == [40, 200])
     #expect(meal.map { $0["words"] as? String } == ["porridge oats", "milk"])
+    // Whether each amount was said, so the model keeps a said one said across the change.
+    #expect(meal.map { $0["amount_stated"] as? Bool } == [false, true])
 }
 
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {

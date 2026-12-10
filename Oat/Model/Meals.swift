@@ -8,8 +8,8 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     let food: Food
     /// The amount as the person sees and edits it.
     var amountText: String
-    /// True when the text gave no amount and the grams are the reader's estimate.
-    let amountIsGuess: Bool
+    /// True when the text gave no amount and the grams are the reader's estimate; an amount the person types is said.
+    var amountIsGuess: Bool
 
     init(phrase: String, food: Food, grams: Double, amountIsGuess: Bool) {
         self.phrase = phrase

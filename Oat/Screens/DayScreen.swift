@@ -156,6 +156,7 @@ struct Exchange: Identifiable, Equatable {
     func setAmount(_ text: String, of item: ProposedItem.ID) {
         guard canEdit, let newest = chat.indices.last, let index = chat[newest].reply.items.firstIndex(where: { $0.id == item }) else { return }
         chat[newest].reply.items[index].amountText = text
+        chat[newest].reply.items[index].amountIsGuess = false
     }
 
     /// Takes one food out of the waiting meal.

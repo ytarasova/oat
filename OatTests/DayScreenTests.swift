@@ -230,6 +230,10 @@ private actor Gate {
     let meal = try #require(day.pending)
     day.setAmount("45", of: meal.items[1].id)
     #expect(day.pending?.items.map(\.amountText) == ["100", "45"])
+    // An amount the person typed is said, not a guess: no "This is a guess" under it, and it goes to the reader as said.
+    day.setAmount("120", of: meal.items[0].id)
+    #expect(day.pending?.items.map(\.amountIsGuess) == [false, false])
+    #expect(day.pending.map { meal in meal.items.map { meal.hint(for: $0) } } == [nil, nil])
     day.removeFood(meal.items[0].id)
     #expect(day.pending?.items.map(\.food) == [onlyA])
     day.log()

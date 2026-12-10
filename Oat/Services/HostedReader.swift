@@ -215,6 +215,8 @@ struct HostedReader: Sendable {
         let grams: Double?
         /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish.
         var words: String? = nil
+        /// Whether a waiting food's amount was said, by the person or by typing it in, so a kept food stays said; absent in a dish.
+        var amountStated: Bool? = nil
     }
 
     private struct SentChoice: Encodable {
@@ -239,7 +241,9 @@ struct HostedReader: Sendable {
     /// The person's message: the sentence, the waiting meal and what they taught, up to the setting's count, and nothing else.
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
         let sent = taught.prefix(settings.taughtSent)
-        let input = Input(sentence: text, waitingMeal: waiting?.items.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase) },
+        let input = Input(sentence: text, waitingMeal: waiting?.items.map {
+                              SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess)
+                          },
                           taughtFoodChoices: sent.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
                               return SentChoice(words: words, id: food.id, name: food.name)
