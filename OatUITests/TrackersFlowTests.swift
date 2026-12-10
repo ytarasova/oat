@@ -43,6 +43,7 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
         let field = app.textFields["target-\(changed.key)"]
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
+        XCTAssertFalse(app.buttons["targetDone"].exists, "the keyboard's Done shows with no target being typed")
         sleep(1)
         shot("t1-settings-trackers-below")
         reveal(app, app.buttons["trackersInfo"], above: 0.6)
@@ -88,10 +89,7 @@ final class TrackersFlowTests: XCTestCase {
         let lower = app.textFields["target-\(reaches[reaches.count / 2].key)"]
         reveal(app, lower)
         lower.tap()
-        let done = app.buttons["targetDone"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5), "no Done above the keyboard")
-        for _ in 0..<50 where done.frame.maxY > app.frame.height * 0.8 { usleep(100_000) }
-        XCTAssertTrue(app.keyboards.firstMatch.exists, "no number pad")
+        let done = doneAbovePad(app)
         XCTAssertLessThanOrEqual(lower.frame.maxY, done.frame.minY, "the field is under the keyboard")
         sleep(1)
         shot("t5b-number-pad")
@@ -142,7 +140,6 @@ final class TrackersFlowTests: XCTestCase {
         XCUIDevice.shared.appearance = .light
         app.terminate()
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
-        XCUIApplication(bundleIdentifier: "com.apple.springboard").activate()
         app = XCUIApplication()
         app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
@@ -161,22 +158,33 @@ final class TrackersFlowTests: XCTestCase {
         shot("t11-refused-largest-text")
         // What was hidden before the relaunch is still hidden: the choice was kept on the phone.
         XCTAssertTrue(app.buttons["show-\(hidden.key)"].exists, "the hidden tracker is shown again after a relaunch")
-        reveal(app, app.descendants(matching: .any)["targetRow-\(hidden.key)"], above: 0.7)
+        reveal(app, app.buttons["show-\(hidden.key)"], above: 0.75)
+        // A little back down, so the row's name is whole under the sheet's top edge.
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 100)))
+        sleep(1)
         XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
         shot("t12-hidden-after-relaunch")
         app.terminate()
         XCTAssertTrue(reader.allGiven)
     }
 
-    /// One tap on "Done" above the number pad. The bar shows at the screen's foot a moment before the pad comes up and
-    /// then rises with it; a tap sent in that moment lands where the bar was and is lost (measured at the largest text:
-    /// lost three times of three before the rise, kept three of three after it). So the walk waits for the rise.
-    @MainActor private func tapDone(_ app: XCUIApplication) {
-        let done = app.buttons["targetDone"]
+    /// "Done", once it sits on the number pad's top edge. The bar shows at the screen's foot a moment before the pad
+    /// comes up and then rises with it; a tap sent in that moment lands where the bar was and is lost. That was seen
+    /// after a relaunch at the largest text (lost three times of three before the rise, kept three of three after it)
+    /// and not at the default text size; whether the text size or the first keyboard after a launch is the cause is
+    /// not known. So the walk waits for the bar to be in its place.
+    @MainActor private func doneAbovePad(_ app: XCUIApplication) -> XCUIElement {
+        let done = app.buttons["targetDone"], pad = app.keyboards.firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5), "no Done above the keyboard")
-        for _ in 0..<50 where done.frame.maxY > app.frame.height * 0.8 { usleep(100_000) }
-        done.tap()
+        func inPlace() -> Bool { pad.exists && done.frame.maxY <= pad.frame.minY + 1 }
+        for _ in 0..<50 where !inPlace() { usleep(100_000) }
+        XCTAssertTrue(inPlace(), "Done is not on the number pad's top edge: Done \(done.frame), pad \(pad.exists ? pad.frame : .zero)")
+        return done
     }
+
+    /// One tap on "Done" above the number pad.
+    @MainActor private func tapDone(_ app: XCUIApplication) { doneAbovePad(app).tap() }
 
     /// How many targets the week counts, from today's mark: "Today, ..., 9 of 16 targets met so far".
     @MainActor private func targetsCounted(_ app: XCUIApplication) throws -> Int {
