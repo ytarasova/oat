@@ -598,10 +598,12 @@ final class DayFlowTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
     }
 
-    /// Scrolls until `element` is in sight between the clock and the bar.
+    /// Scrolls until `element` is in sight between the clock and the bar, whose top is "Not logged yet." over the
+    /// buttons while a meal waits.
     @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         putKeyboardAway(app)
-        app.scroll(element, into: 0.08...(app.buttons["cancel"].frame.minY / app.frame.height), file: file, line: line)
+        let note = app.staticTexts["notLogged"], bar = note.exists ? note.frame.minY : app.buttons["cancel"].frame.minY
+        app.scroll(element, into: 0.08...((bar - 8) / app.frame.height), file: file, line: line)
     }
 
     /// Scrolls to the end of the day: the last tracker row of the waiting meal.
@@ -809,9 +811,10 @@ final class DayFlowTests: XCTestCase {
         }
     }
 
-    /// Scrolls until `element` sits near the top, under the status bar.
+    /// Scrolls until `element` sits near the top, under the status bar: a band from there just taller than the element.
     @MainActor private func scroll(_ app: XCUIApplication, toTop element: XCUIElement) {
-        app.scroll(element, into: 0.09...0.3)
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
+        app.scroll(element, into: 0.09...(0.09 + max(0.15, element.frame.height / app.frame.height + 0.05)))
     }
 
     /// Writes past meals through the app's own meal store, of foods read from the database the app bundles by their id,

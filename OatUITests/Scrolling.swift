@@ -13,15 +13,16 @@ extension XCUIApplication {
         guard element.waitForExistence(timeout: 5) else { return XCTFail("no \(element) to scroll to", file: file, line: line) }
         let height = frame.height, top = height * band.lowerBound, foot = height * band.upperBound
         var place = settled(element)
-        for _ in 0..<40 {
+        for _ in 0..<60 {
             if element.isHittable && place.minY >= top && place.maxY <= foot { return }
             // Content follows the finger: up (negative) to bring a lower element up, down to bring a higher one down.
             let distance = place.maxY > foot ? foot - place.maxY : top - place.minY
             // The first points of a drag only start it (the touch slop) and move nothing: they are added.
-            let room = height * max(0.1, band.upperBound - band.lowerBound - 0.04)
+            // The finger starts a quarter of the band in from its edge, never on a bar at the foot or the status bar,
+            // and moves at most half the band, or a quarter of the screen when the band is small.
+            let span = band.upperBound - band.lowerBound, room = height * max(0.25, span / 2)
             let step = max(-room, min(room, distance + (distance < 0 ? -slop : slop)))
-            // From just inside the band, so the finger never starts on a bar or the status bar.
-            let start = coordinate(withNormalizedOffset: CGVector(dx: x, dy: step < 0 ? band.upperBound - 0.02 : band.lowerBound + 0.02))
+            let start = coordinate(withNormalizedOffset: CGVector(dx: x, dy: band.lowerBound + span * (step < 0 ? 0.75 : 0.25)))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)), withVelocity: .slow,
                         thenHoldForDuration: 0.2)
             place = settled(element)
