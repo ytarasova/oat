@@ -407,8 +407,8 @@ final class DayFlowTests: XCTestCase {
             toTop(app)
             app.buttons["settings"].tap()
             XCTAssertTrue(app.staticTexts["What Oat learned"].waitForExistence(timeout: 10), "no section for what Oat learned")
-            // Down to the card's control: at the largest text it is two screens down.
-            for _ in 0..<4 where !(forget.isHittable && forget.frame.maxY < app.frame.maxY) { app.swipeUp() }
+            // Down to the card's control, under the trackers: at the largest text it is many screens down.
+            for _ in 0..<40 where !(forget.isHittable && forget.frame.maxY < app.frame.maxY) { app.swipeUp() }
             sleep(1)
         }
         openSettings()
