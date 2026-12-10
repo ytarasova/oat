@@ -1,0 +1,19 @@
+Oat/Screens/DayScreen.swift
+  s_495e3aa54549f1::t_463abe97391580 174,236-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c333e7afc3dbe93ec1a31c5b9c61eb1c76b9cb2",
+  "prompts": {},
+  "sessions": {
+    "s_495e3aa54549f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_495e3aa54549f1",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
