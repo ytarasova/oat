@@ -199,6 +199,27 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     #expect(screen.message("b") == "That is not a number. The target stays 2,300 mg.")
 }
 
+@MainActor @Test func whileTheTargetsCannotBeReadNothingIsChangedAndThenTheyAreReadAgain() throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    let files = ["", "-shm", "-wal"].map { URL(fileURLWithPath: url.path + $0) }
+    defer { for file in files { try? FileManager.default.removeItem(at: file) } }
+    let container = try ModelContainer.person(ModelConfiguration(url: url))
+    let store = TargetStore(container)
+    try store.set(TargetChoice(nutrient: "a", target: 60, hidden: false))
+    // The file is damaged under the open store, so the screen's first read fails.
+    let kept = try files.filter { FileManager.default.fileExists(atPath: $0.path) }.map { ($0, try Data(contentsOf: $0)) }
+    for (file, _) in kept { try Data(repeating: 0xFF, count: 65536).write(to: file) }
+    let screen = TargetsScreen(nutrients: [reach, limit, reference], store: store, mostTimesTheDefault: 10, locale: { english })
+    #expect(screen.failure != nil)
+    screen.hide("a")
+    #expect(screen.message("a") == "Oat could not read the targets you set, so nothing was changed. Try again.")
+    // The file is whole again: the choices are read before the change is built on them, so the person's 60 is kept.
+    for (file, data) in kept { try data.write(to: file) }
+    screen.hide("a")
+    #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: true)])
+    #expect(screen.failure == nil && screen.message("a") == nil)
+}
+
 @MainActor @Test func aFailedSaveSaysSoAndChangesNothing() throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }

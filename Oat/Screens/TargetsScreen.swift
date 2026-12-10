@@ -101,16 +101,33 @@ import Observation
             refusals[key] = "That is more than \(words(most, nutrient)), \(number(mostTimesTheDefault)) times the default. \(old)"
             return
         }
+        guard known(key) else { return }
         if save(TargetChoice(nutrient: key, target: amount == Tracker.shown(nutrient.defaultTarget) ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
     }
 
-    func hide(_ key: String) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) }
-    func show(_ key: String) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: false)) }
+    func hide(_ key: String) { if known(key) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) } }
+    func show(_ key: String) { if known(key) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: false)) } }
 
     /// Back to the data's default target.
     func reset(_ key: String) {
+        guard known(key) else { return }
         typed[key] = nil
         save(TargetChoice(nutrient: key, target: nil, hidden: hidden(key)))
+    }
+
+    /// True when what the person set is known. After a read that failed it is read again first, and the change to
+    /// `key` is refused while it still cannot be: every change keeps the other half of the choice (a hide keeps the
+    /// target, a new target keeps the hiding), and built on choices that were not read it would wipe that half.
+    private func known(_ key: String) -> Bool {
+        guard failure != nil else { return true }
+        do {
+            choices = try store.all()
+            failure = nil
+            return true
+        } catch {
+            refusals[key] = "Oat could not read the targets you set, so nothing was changed. Try again."
+            return false
+        }
     }
 
     /// Settings closed: what is still being typed is kept if it can be. What is refused, or could not be saved, stays
