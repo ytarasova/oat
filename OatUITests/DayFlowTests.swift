@@ -236,7 +236,8 @@ final class DayFlowTests: XCTestCase {
     /// Replaces what the meal field holds with `text`.
     @MainActor private func retype(_ app: XCUIApplication, _ text: String) {
         let meal = field(app)
-        meal.tap()
+        // At the field's right end, so the cursor lands after the text it holds.
+        meal.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         let held = meal.value as? String ?? ""
         meal.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count) + text)
     }

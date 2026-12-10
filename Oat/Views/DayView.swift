@@ -5,6 +5,7 @@ struct DayView: View {
     @Bindable var screen: DayScreen
     let settings: SettingsScreen
     @State private var openingSettings = false
+    @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
@@ -181,6 +182,7 @@ struct DayView: View {
                         send()
                     }
                     .padding(.vertical, Theme.unit)
+                    .focused($typing)
                     .accessibilityIdentifier("meal")
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
@@ -211,25 +213,25 @@ struct DayView: View {
         }
     }
 
-    private func send() { Task { await screen.send() } }
+    /// Sends the meal and puts the keyboard away, so the answer, or the message and the kept text, are in sight.
+    private func send() {
+        typing = false
+        Task { await screen.send() }
+    }
 }
 
 extension View {
     /// The strip behind a screen's bottom controls. Glass alone lets the cards scrolling underneath show through the
     /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
     func barBackground() -> some View {
-        background {
-            // To the screen's foot, under the home indicator, as the plain material background was.
-            Rectangle().fill(.regularMaterial)
-                .ignoresSafeArea(edges: .bottom)
-                .padding(.top, -Theme.cardGap)
-                .mask {
-                    VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Theme.cardGap)
-                        Color.black
-                    }
-                }
-        }
+        // The plain material reaches the screen's foot under the home indicator; the fade is a band of its own just above.
+        background(.regularMaterial)
+            .background(alignment: .top) {
+                Rectangle().fill(.regularMaterial)
+                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                    .frame(height: Theme.cardGap)
+                    .offset(y: -Theme.cardGap)
+            }
     }
 }
 
