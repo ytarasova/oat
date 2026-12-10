@@ -5,7 +5,7 @@ import SQLite3
 /// Built from the `data` folder by `make data` and opened read-only.
 // Unchecked: the connection is opened serialized, so SQLite itself makes it safe to share between tasks.
 final class FoodStore: @unchecked Sendable {
-    static let bundled = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite")!)
+    static let bundled = FoodStore(path: Bundle.main.path(forResource: "oat", ofType: "sqlite")!)  // nodata: "oat" is the database file name, not the food Oats
 
     /// In database order, which is the order they are shown in.
     let nutrients: [Nutrient]

@@ -1,8 +1,13 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design data build test match foods shots icon
+.PHONY: design nodata data build test match foods shots icon
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
+
+# Fails when a food, nutrient, tracker, unit, measure or limit is written in Swift, or a layer imports what it should not.
+# Names are read from data/ at run time. Needs no Mac.
+nodata:
+	python3 tools/nodata.py .
 
 # The reference database the app bundles, built from the data folder. It is not committed.
 data:
@@ -21,6 +26,7 @@ DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 # The Swift tests of the food store and the reader read a small database built from a fixture data folder,
 # so they do not change when the food data does.
 test: data
+	$(MAKE) nodata
 	python3 -m unittest discover -s tools -p 'test_*.py'
 	python3 tools/build_db.py OatTests/Fixtures/data OatTests/Fixtures/food.sqlite
 	xcodegen
