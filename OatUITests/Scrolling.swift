@@ -56,20 +56,22 @@ extension XCUIApplication {
         buttons.matching(NSPredicate(format: "identifier == 'periodMenu' AND label == %@", "\(text), change the view")).firstMatch
     }
 
-    /// Opens the title's menu, as a person taps the title, and taps `item` in it: `periodDay`, `periodWeek`,
-    /// `periodMonth`, `periodYear` or `settings`. A menu's items may come without their identifiers, so an item is also
-    /// found by its words.
+    /// Opens the title's menu, as a person taps the title, and taps `item` in it: a view by its words (`Day`, `Week`,
+    /// `Month`, `Year`) or `settings`. The views are a picker's items, which reach the tests with no identifier
+    /// (measured: an empty one on each, while the Settings button keeps its own), so a view is found by its words.
     @MainActor func choose(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
         let menu = buttons["periodMenu"]
         scroll(menu, into: 0.04...0.6, file: file, line: line)
         menu.tap()
-        let words = item.hasPrefix("period") ? String(item.dropFirst("period".count)) : "Settings"
-        let entry = buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", item, words)).firstMatch
-        guard entry.waitForExistence(timeout: 5) else { return XCTFail("the title's menu has no \(words)", file: file, line: line) }
-        _ = settled(entry)
+        let entry = item == "settings" ? buttons["settings"] : buttons.matching(NSPredicate(format: "label == %@", item)).firstMatch
+        guard entry.waitForExistence(timeout: 5) else { return XCTFail("the title's menu has no \(item)", file: file, line: line) }
+        // One tap. Measured: an item is hittable, in its place, as soon as it exists, and the tap waits for the app to
+        // be idle. A menu still open after it fails here, saying where the item was.
         entry.tap()
-        // A walk saw a tap on Settings lost while the menu was opening: the menu stayed open. Then tap again.
-        if !entry.waitForNonExistence(timeout: 2), entry.isHittable { entry.tap() }
+        if !entry.waitForNonExistence(timeout: 5) {
+            XCTFail("the tap on \(item) did not close the title's menu; the item is at \(entry.frame), hittable: \(entry.isHittable)",
+                    file: file, line: line)
+        }
     }
 
     /// Turns a nutrition card to its page named `name`, as a finger swipes across the page shown, and waits for the

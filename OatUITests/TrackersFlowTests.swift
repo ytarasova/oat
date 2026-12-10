@@ -34,9 +34,9 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10))
-        app.choose("periodWeek")
+        app.choose("Week")
         let before = try targetsCounted(app)
-        app.choose("periodDay")
+        app.choose("Day")
 
         // Settings: the key card first, the trackers under it.
         app.choose("settings")
@@ -114,12 +114,12 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on its page")
         shot("t6b-page-without-hidden")
         app.showPage(changed.group)
-        app.choose("periodWeek")
+        app.choose("Week")
         XCTAssertEqual(try targetsCounted(app), before - 1, "the week does not count one target fewer")
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is in the week")
         sleep(1)
         shot("t7-week-follows")
-        app.choose("periodDay")
+        app.choose("Day")
 
         // Back to the default.
         app.choose("settings")

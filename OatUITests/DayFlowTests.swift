@@ -32,13 +32,16 @@ final class DayFlowTests: XCTestCase {
         shot("1-empty-day")
         // The title is the way to the other views and to settings: a menu, the view shown ticked.
         app.buttons["periodMenu"].tap()
-        let week = app.buttons.matching(NSPredicate(format: "identifier == 'periodWeek' OR label == 'Week'")).firstMatch
+        let item = { (words: String) in app.buttons.matching(NSPredicate(format: "label == %@", words)).firstMatch }
+        let week = item("Week")
         XCTAssertTrue(week.waitForExistence(timeout: 5), "the title opens no menu")
         for words in ["Day", "Month", "Year", "Settings"] {
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", words)).firstMatch.exists, "the menu has no \(words)")
+            XCTAssertTrue(item(words).exists, "the menu has no \(words)")
         }
+        // The tick reaches the tests as the item's selected state.
+        XCTAssertEqual(["Day", "Week", "Month", "Year"].filter { item($0).isSelected }, ["Day"], "the view shown is not the one ticked")
         shot("1b-title-menu")
-        app.buttons.matching(NSPredicate(format: "identifier == 'periodDay' OR label == 'Day'")).firstMatch.tap()
+        item("Day").tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         XCTAssertFalse(week.exists, "the menu stays open")
 
@@ -456,7 +459,7 @@ final class DayFlowTests: XCTestCase {
         shot("9h-microphone-meal-waiting")
         // On this week the meal waiting is out of sight: the bar offers the way back to it in place of the field, and
         // the microphone goes with the field.
-        app.choose("periodWeek")
+        app.choose("Week")
         XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
         XCTAssertFalse(listen.exists, "the microphone is offered on a week with a meal waiting")
@@ -918,7 +921,7 @@ final class DayFlowTests: XCTestCase {
 
         // This week: the forward arrow is faint, and nothing after it opens.
         // Under the title: the caption, the nutrition card at the daily average, then the rings.
-        app.choose("periodWeek")
+        app.choose("Week")
         XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
         let card = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
         XCTAssertLessThan(app.descendants(matching: .any)["average"].frame.maxY, card.frame.minY, "the caption is not above the card")
@@ -953,13 +956,13 @@ final class DayFlowTests: XCTestCase {
         app.buttons["backToToday"].tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
 
-        app.choose("periodMonth")
+        app.choose("Month")
         XCTAssertTrue(app.titled("This month").waitForExistence(timeout: 5))
         shot("8c-month")
         scrollToStripEnd(app)
         shot("8d-month-strip")
 
-        app.choose("periodYear")
+        app.choose("Year")
         XCTAssertTrue(app.titled("This year").waitForExistence(timeout: 5))
         shot("8e-year")
         let stripTitle = app.staticTexts["stripTitle"]
@@ -985,7 +988,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5), "Back to today from a year did not open today")
         shot("8j-back-to-today")
 
-        app.choose("periodWeek")
+        app.choose("Week")
         XCUIDevice.shared.appearance = .dark
         sleep(2)
         shot("8k-week-dark")
@@ -1004,7 +1007,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.titled("Today").exists, "the meal is not read on today's Day")
         shot("8m-meal-from-week")
         // Back on the week the meal waiting is out of sight and cannot be logged; the bar says it waits.
-        app.choose("periodWeek")
+        app.choose("Week")
         XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
@@ -1021,7 +1024,7 @@ final class DayFlowTests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
-        app.choose("periodWeek")
+        app.choose("Week")
         XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
         sleep(1)
         // The title keeps its row; the arrows and the calendar sit on the row under it.
@@ -1035,7 +1038,7 @@ final class DayFlowTests: XCTestCase {
         scrollToStripEnd(app)
         shot("8o-strip-largest-text")
         // The year's first week, which starts in the year before, says its month in words at this size too.
-        app.choose("periodYear")
+        app.choose("Year")
         XCTAssertTrue(app.titled("This year").waitForExistence(timeout: 5))
         let firstWeek = app.buttons.matching(identifier: "mark").firstMatch
         scroll(app, toTop: firstWeek)

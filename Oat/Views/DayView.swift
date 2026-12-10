@@ -180,7 +180,7 @@ struct DayView: View {
         Menu {
             Picker(selection: Binding(get: { screen.kind }, set: screen.pick)) {
                 ForEach(PeriodKind.allCases, id: \.self) { kind in
-                    Text(kind.name).tag(kind).accessibilityIdentifier("period\(kind.name)")
+                    Text(kind.name).tag(kind)
                 }
             } label: { EmptyView() }
             .pickerStyle(.inline)
