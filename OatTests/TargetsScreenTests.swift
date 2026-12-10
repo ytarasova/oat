@@ -213,6 +213,16 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     #expect(screen.failure != nil)
     screen.hide("a")
     #expect(screen.message("a") == "Oat could not read the targets you set, so nothing was changed. Try again.")
+    // A new target, a show and a use of the default are refused the same way; what was typed stays in its field.
+    screen.type("100", for: "b")
+    screen.commit("b")
+    #expect(screen.message("b") == screen.message("a") && screen.text("b") == "100")
+    screen.show("r")
+    #expect(screen.message("r") == screen.message("a"))
+    screen.type("1", for: "r")
+    #expect(screen.message("r") == nil)
+    screen.reset("r")
+    #expect(screen.message("r") == screen.message("a"))
     // The file is whole again: the choices are read before the change is built on them, so the person's 60 is kept.
     for (file, data) in kept { try data.write(to: file) }
     screen.hide("a")
