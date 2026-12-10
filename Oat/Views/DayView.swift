@@ -156,7 +156,7 @@ struct DayView: View {
             }
             if screen.reading {
                 // A reading can take seconds; the spinner alone was small and said nothing.
-                Text("Reading your meal...").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                Text("Reading your meal…").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("reading")
@@ -169,21 +169,31 @@ struct DayView: View {
                     .accessibilityIdentifier("backToToday")
             } else {
             HStack(spacing: Theme.unit) {
-                // It grows to a few lines, so a long meal, and the text kept after a refusal, can be read whole.
-                TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted),
-                          axis: .vertical)
-                    .lineLimit(1...Theme.inputBarLines)
-                    .font(.subheadline).foregroundStyle(Theme.onSurface)
-                    .submitLabel(.send)
-                    // A field that grows takes the return key as a new line, not a submit: a line break sends instead.
-                    .onChange(of: screen.draft) {
-                        guard screen.draft.contains(where: \.isNewline) else { return }
-                        screen.draft = screen.draft.split(whereSeparator: \.isNewline).joined(separator: " ")
-                        send()
-                    }
-                    .padding(.vertical, Theme.unit)
-                    .focused($typing)
-                    .accessibilityIdentifier("meal")
+                // It grows to a few lines, so a long meal, and the text kept after a refusal, can be read whole. The
+                // placeholder is a text of its own beneath the field: the field's own prompt stays on one line, cut short
+                // at large sizes, where this one wraps and the field grows to fit it.
+                ZStack(alignment: .topLeading) {
+                    Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted)
+                        .opacity(screen.draft.isEmpty ? 1 : 0)
+                        .accessibilityHidden(true)
+                    // No title: a title would draw as a second, one-line placeholder over the one above.
+                    TextField("", text: $screen.draft, axis: .vertical)
+                        .accessibilityLabel("What did you eat?")
+                        .lineLimit(1...Theme.inputBarLines)
+                        .foregroundStyle(Theme.onSurface)
+                        .submitLabel(.send)
+                        // A field that grows takes return as a line break, not a submit. One character more than before is
+                        // the return key, which sends; a paste brings more at once, and its line breaks become spaces.
+                        .onChange(of: screen.draft) { before, now in
+                            guard now.contains(where: \.isNewline) else { return }
+                            screen.draft = now.split(whereSeparator: \.isNewline).joined(separator: " ")
+                            if now.count == before.count + 1 { send() }
+                        }
+                        .focused($typing)
+                        .accessibilityIdentifier("meal")
+                }
+                .font(.subheadline)
+                .padding(.vertical, Theme.unit)
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
@@ -223,14 +233,23 @@ struct DayView: View {
 extension View {
     /// The strip behind a screen's bottom controls. Glass alone lets the cards scrolling underneath show through the
     /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
-    func barBackground() -> some View {
+    func barBackground() -> some View { modifier(BarBackground()) }
+}
+
+private struct BarBackground: ViewModifier {
+    /// The fade's height grows with the text, and is taller than a row of it, so a row half under the strip fades out
+    /// instead of being cut.
+    @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
+
+    func body(content: Content) -> some View {
         // The plain material reaches the screen's foot under the home indicator; the fade is a band of its own just above.
-        background(.regularMaterial)
+        content
+            .background(.regularMaterial)
             .background(alignment: .top) {
                 Rectangle().fill(.regularMaterial)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
-                    .frame(height: Theme.cardGap)
-                    .offset(y: -Theme.cardGap)
+                    .frame(height: fade)
+                    .offset(y: -fade)
             }
     }
 }

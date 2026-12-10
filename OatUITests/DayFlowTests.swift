@@ -34,7 +34,7 @@ final class DayFlowTests: XCTestCase {
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "no spinner while the meal is read")
-        XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal...", "no line says the meal is being read")
+        XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal…", "no line says the meal is being read")
         XCTAssertFalse(app.buttons["sendMeal"].exists, "the send control can be pressed again while the meal is read")
         shot("2a-reading")
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
@@ -111,6 +111,7 @@ final class DayFlowTests: XCTestCase {
             expectMessage(app, message)
             XCTAssertEqual(field(app).value as? String, meal, "\(name): the typed text was lost")
             XCTAssertFalse(app.buttons["log"].exists, "\(name): a meal was offered")
+            XCTAssertFalse(app.keyboards.element.exists, "\(name): the keyboard stays up over the message")
             XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "\(name): something was logged")
             shot(name)
         }
@@ -223,6 +224,10 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 5))
         app.buttons["sendMeal"].tap()
         expectMessage(app, message)
+        if stacked {
+            // At the largest text the kept meal takes three lines; the field grows rather than cut it to one.
+            XCTAssertGreaterThan(field(app).frame.height, app.buttons["sendMeal"].frame.height * 1.5, "the kept text is cut to one line")
+        }
         shot(shots.message)
     }
 

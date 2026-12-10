@@ -13,7 +13,7 @@ Voice, photos, suggestions and Apple Health are not built yet.
    Settings first (below): Oat cannot read a meal without it.
 2. Type what you ate in the bar at the bottom the way you would say it,
    for example "a bowl of oats with milk", and send it with the arrow or
-   the return key. While Oat reads it, "Reading your meal..." shows above
+   the return key. While Oat reads it, "Reading your meal…" shows above
    the bar and a spinner stands where the send button was; a reading can
    take a few seconds. The bar grows to show a long meal whole.
 3. Oat shows what it read under "Is this right?": each food by its name in

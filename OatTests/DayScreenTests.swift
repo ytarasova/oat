@@ -61,6 +61,16 @@ private final class Zone: @unchecked Sendable {
     #expect(day.logged == day.dayMeals.first)
 }
 
+@MainActor @Test func whatThePersonTypedWhileTheMealWasReadIsKeptWhenItIsLogged() async throws {
+    let day = try screen()
+    await day.send()
+    // The field stays editable while a meal is read, so the person may have typed more by the time they log it.
+    day.draft = "both and eggs"
+    day.log(try #require(day.proposal))
+    #expect(day.dayMeals.map(\.text) == ["both"])
+    #expect(day.draft == "both and eggs", "what was typed after the meal was read was cleared")
+}
+
 @MainActor @Test func aDoubleTapLogsOnce() async throws {
     let day = try screen()
     await day.send()

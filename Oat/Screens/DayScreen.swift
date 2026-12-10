@@ -110,7 +110,8 @@ import Observation
             todayDate = dateOf(entry.eatenAt)
             go(to: todayDate)
             proposal = nil
-            draft = ""
+            // The field stays editable while a meal is read: text changed since then is the person's next words, kept.
+            if draft.trimmingCharacters(in: .whitespaces) == meal.text { draft = "" }
             logged = entry
         }
     }
