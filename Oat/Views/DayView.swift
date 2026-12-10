@@ -426,9 +426,12 @@ private struct BarBackground: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
 
     func body(content: Content) -> some View {
-        // The plain material reaches the screen's foot under the home indicator; the fade is a band of its own just above.
+        // The plain material reaches the screen's foot under the home indicator, and under the keyboard when it is up: it
+        // stopped at the keyboard's top edge, so the day scrolled under the keyboard showed on the bare window in the
+        // keyboard's round top corners, a letter of a nutrition card's next page at the right (seen in the walk).
+        // The fade is a band of its own just above.
         content
-            .background(.regularMaterial)
+            .background { Rectangle().fill(.regularMaterial).ignoresSafeArea() }
             .background(alignment: .top) {
                 Rectangle().fill(.regularMaterial)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))

@@ -266,7 +266,8 @@ nutrient, so the true amount may be higher."
 - **Large text**: at accessibility sizes, every page goes back to one per
   row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
-  cards scrolling beneath do not show through. Its `height` is the height
+  cards scrolling beneath do not show through; with the keyboard up the
+  strip reaches under it, so nothing shows in its round top corners. Its `height` is the height
   at one line: the field grows to four lines (`Theme.inputBarLines`) so a
   long meal, and the text kept after a refusal, is read whole, and its
   placeholder wraps like typed text. The microphone sits between the field
