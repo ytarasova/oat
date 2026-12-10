@@ -54,7 +54,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
 - [x] Plan 1 step 3: `make nodata` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.3.md)
 - [x] Plan 1 step 4: the whole-branch review's fixes (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.4.md)
-- [x] Plan 1: whole-branch review and PR; #11 merged into main as 0f61aee (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.5.md)
+- [x] Plan 1 step 5: whole-branch review and PR; #11 merged into main as 0f61aee (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.5.md)
 - [x] Plan 2 step 1: `data/match.tsv` and `make match` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.1.md)
 - [ ] Plan 2 step 2: the hosted reader service
 - [ ] Plan 2 step 3: every answer checked before it is shown
