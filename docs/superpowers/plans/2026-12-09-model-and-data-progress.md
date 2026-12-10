@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 17:45 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 17:46 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 17:45 UTC
+Watched: 2026-12-10 17:46 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -27,7 +27,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 3 whole-branch review fixes (11 items: Forget stays on when the count fails, dead code from the sheet, two rules kept twice, a waiting meal scrolled into view, a word on Cancel): branch `chat/approval-s2`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p3s2`, opus, 1h
+- Nothing dispatched. CI is running on PR #15 at f68d5f4 (about 40m); PR #16 follows it.
 
 ## What is left
 
@@ -37,8 +37,9 @@ time left, read again at every state change.
 | Step | Waits on | Time left |
 | --- | --- | --- |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
-| Plan 3: its whole-branch review fixes (in flight), then its PR into main | nothing | 1h 30m |
-| Plan 5: its whole-branch review and PR (steps 1 to 3 merged into `voice/input` at c720d4f) | plan 3's PR, which it stacks on | 1h |
+| Plan 3: PR #15 is open at f68d5f4 and passes check-pr; it lands when its CI checks pass | CI | 40m |
+| Plan 5: PR #16 is open at 149b3b9, stacked on #15, and passes check-pr; it lands after #15, when its CI checks pass | PR #15, then CI | 1h 30m |
+| Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
 ## Steps
@@ -58,12 +59,12 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 2 step 3: every answer checked before it is shown (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.3.md)
 - [x] Plan 2 step 4: the key in settings, `make secrets` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.4.md)
 - [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
-- [ ] Plan 2: whole-branch review and PR
+- [x] Plan 2 step 6: whole-branch review and PR; #12 merged into main as 05eaea2 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.6.md)
 - [x] Plan 3 step 1: the chat screen model and reply view; the sheet deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.1.md)
 - [x] Plan 3 step 2: learning dishes and food choices (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.2.md)
 - [x] Plan 3 step 3: "Forget what Oat learned" (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.3.md)
 - [x] Plan 3 step 4: the chat walk and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.4.md)
-- [ ] Plan 3: whole-branch review and PR
+- [x] Plan 3 step 5: whole-branch review and PR; #15 open (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.5.md)
 - [x] Plan 4 step 1: sums over a period (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.1.md)
 - [x] Plan 4 step 2: the overview screen model and view (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.2.md)
 - [x] Plan 4 step 3: trackers in settings (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.3.md)
@@ -72,15 +73,15 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 5 step 1: the speech service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md)
 - [x] Plan 5 step 2: the microphone in the input bar (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md)
 - [x] Plan 5 step 3: the voice walk and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.3.md)
-- [ ] Plan 5: whole-branch review and PR
-- [ ] G1 unit tests
-- [ ] G2 no domain data in code
-- [ ] G3 the walk
-- [ ] G4 match
-- [ ] G5 no key in the repo
-- [ ] G6 the chat walk
-- [ ] G7 periods
-- [ ] G8 voice
+- [x] Plan 5 step 4: the merge with the chat work, one code read and PR; #16 open, stacked on #15 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.4.md)
+- [x] G1 unit tests: 273 Swift and 112 Python, 0 failures, the run's own `make test` on the tree of dbed3a6 (voice/input, which holds every plan); baseline 27
+- [x] G2 no domain data in code: `make nodata` exit 0, no finding, on acd11ed by the run; baseline 2 files, 224 lines
+- [x] G3 the walk: `make shots` 5 of 5 walks, 118 screenshots, the run's own on dbed3a6; baseline 1 passed
+- [ ] G4 match: waits on the owner's key; the real model has read no meal
+- [x] G5 no key in the repo: gitleaks on 149b3b9, no leaks found
+- [x] G6 the chat walk: the steps of plan 3 step 4 pass inside the same `make shots`, with a recorded reader, not the real model
+- [x] G7 periods: the walk opens 4 of 4 periods and a day from the strip, same run
+- [x] G8 voice: the walk shows the microphone, the listening state and the refusal, 3 of 3, same run; no word was spoken or heard
 
 ## Owner corrections
 
@@ -173,3 +174,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 16:47 UTC: PR #15 (plan 3: approve a meal in the chat, Oat learns the meals you log) open at e13b847, check-pr ok locally; 101 frames read by a fresh context (clean) and pushed at evidence c01ee08; one code read of the merge and after: 0 must-fix, 5 should-fix, owed in the voice PR. Voice branch: merging the chat branch in, with those fixes
 - 2026-12-10 17:15 UTC: Voice branch at acd11ed (voice/input pushed): chat branch merged in (merge 3b01091, 6 conflicts), the five should-fixes of the chat code read and the data-source wording fixed; the run's own rerun: 112 Python and 273 Swift tests pass; the implementer's full walk 5 of 5 with 118 frames. Frame read and one code read in flight. PR #15: check-pr, design, secrets pass, build running
 - 2026-12-10 17:45 UTC: PR #15: CI build failed once in the trackers walk (a key lost typing a target on the runner); the walk now types one key at a time, f68d5f4 pushed, CI rerunning. Voice branch at dbed3a6: one code read 0 must-fix, 1 should-fix fixed (opening the calendar stops listening); the run's own rerun: 273 Swift, 112 Python, full walk 5 of 5, 118 frames
+- 2026-12-10 17:46 UTC: PR #16 (plan 5: say a meal with the microphone) open at 149b3b9, stacked on #15, check-pr ok. Gates G1, G2, G3, G5, G6, G7, G8 hold on the voice branch, which holds every plan; G4 waits on the owner's key
