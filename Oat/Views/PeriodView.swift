@@ -1,54 +1,23 @@
 import SwiftUI
 
-/// Day, Week, Month, Year: four pills in one glass capsule, the one shown filled with ink. Two to a row at
-/// accessibility sizes, where four words do not fit across.
-struct PeriodSwitch: View {
-    let kind: PeriodKind
-    let pick: (PeriodKind) -> Void
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // Not a lazy grid: scrolled out of sight, a lazy grid lets its buttons go.
-        let kinds = PeriodKind.allCases, perRow = typeSize.isAccessibilitySize ? 2 : kinds.count
-        VStack(spacing: 0) {
-            ForEach(Array(stride(from: 0, to: kinds.count, by: perRow)), id: \.self) { first in
-                HStack(spacing: 0) {
-                    ForEach(kinds[first..<first + perRow], id: \.self) { each in
-                        Button(each.name) { pick(each) }
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(each == kind ? Theme.onPrimary : Theme.onSurface)
-                            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                            .background(each == kind ? Theme.primary : Color.clear, in: .capsule)
-                            .contentShape(.capsule)
-                            .accessibilityAddTraits(each == kind ? .isSelected : [])
-                            .accessibilityIdentifier("period\(each.name)")
-                    }
-                }
-            }
-        }
-        .padding(Theme.unit / 2)
-        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
-    }
-}
-
-/// A week, month or year: the strip of its days (a year's weeks) first, then the tracker cards at the daily average
-/// under a heading that says so. With nothing logged, one card says so in place of both.
+/// A week, month or year: a heading that says the card is the daily average, the nutrition card at that average, then
+/// the strip of its days (a year's weeks) under it (owner, 2026-12-10). With nothing logged, one card says so in place
+/// of both.
 struct PeriodView: View {
     let screen: DayScreen
 
     var body: some View {
         if let summary = screen.summary {
-            // With nothing logged every mark would be an empty ring: the card below already says so.
-            if !summary.isEmpty { Strip(screen: screen) }
             if let average = summary.average {
                 // A caption like the cards' own labels: the screen has one title, and this is not it.
                 if let heading = screen.averageHeading {
-                    Text(heading).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+                    Text(heading).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurface)
                         .accessibilityIdentifier("average")
                 }
-                NutritionView(trackers: screen.trackers, nutrition: average)
+                NutritionView(pages: screen.pages, nutrition: average)
+                Strip(screen: screen)
             } else {
+                // With nothing logged every mark would be an empty ring: this card says so in place of the strip too.
                 Text(screen.emptyText)
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)

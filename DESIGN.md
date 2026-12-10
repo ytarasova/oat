@@ -123,16 +123,10 @@ components:
     backgroundColor: "{colors.dark-primary}"
     textColor: "{colors.dark-on-primary}"
     rounded: "{rounded.full}"
-  period-switch:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    typography: "{typography.body}"
-    rounded: "{rounded.card}"
-    height: 44px
-  period-switch-chosen:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
+  page-dot:
+    backgroundColor: "{colors.on-surface}"
     rounded: "{rounded.full}"
+    size: 6px
   day-mark:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -228,15 +222,33 @@ nutrient, so the true amount may be higher."
   Explanations go there, never as a paragraph on the screen.
 - **App icon**: the letter O as a ring of four arcs in the bar colours,
   deepened, on a white disc on the sky. `make icon` redraws it.
-- **Day order**: the tracker cards, one per group in the order of
-  `data/nutrients.tsv`, then the day's meals. "Meal logged" above the input
-  bar says a meal went in while the meals are out of sight.
+- **Day order**: the title row, the nutrition card, then the day's meals.
+  On its first page the card is short enough that the meals are in sight
+  under it. "Meal logged" above the input bar says a meal went in while the
+  meals are out of sight.
+- **Nutrition card**: one glass card with a page per tracker group, in the
+  order of `data/groups.tsv` (today Main, Limits, Vitamins, Minerals),
+  swiped sideways and snapping to a page. The page's group name is the
+  card's `label` heading, with the info button at its right where the page
+  has one. The next page's edge shows at the right (the one before at the
+  left on the last page); the card is a `card-padding` narrower than the
+  column so the edge shows. Under the rows, a `page-dot` per page in ink,
+  the one shown full, the rest at the bar track's opacity. The card is as
+  tall as the page shown, and its height eases to the next page's as the
+  page changes (not under Reduce Motion). A hidden tracker drops from its
+  page; a group with no tracker shown is no page. Nothing inside the card
+  scrolls up and down: at the largest text a page taller than the screen
+  scrolls with the screen. VoiceOver reads each page's name as a heading
+  with "Page 2 of 4"; swiping up or down on the name turns the page.
+  Main comes first only because it is first in the data: every page has
+  the same weight. The same card shows the day, the daily average of a
+  week, month or year, and "This meal alone" under a waiting meal.
 - **Amount field**: digits on a faint tinted box, so they read as something
   to tap and change.
 - **Coloured bar**: 6-point pill in a bar colour on a faint track, with
   eaten and target in `label` beside the name.
 - **Nutrient bar**: the same pill in muted ink, for a nutrient with no bar
-  colour. A group whose rows say two per row (today vitamins and minerals)
+  colour. A page whose rows say two per row (today Vitamins and Minerals)
   sits two to a row with the amount under the bar.
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
@@ -251,7 +263,7 @@ nutrient, so the true amount may be higher."
   a spinner stands in the send button's place.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
-- **Large text**: at accessibility sizes, every group goes back to one per
+- **Large text**: at accessibility sizes, every page goes back to one per
   row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
   cards scrolling beneath do not show through. Its `height` is the height
@@ -309,10 +321,10 @@ nutrient, so the true amount may be higher."
   - **Reply**: a glass card: Oat's one line in `body` ink, then each food:
     the person's words in `label` muted, the food's name, its amount field
     and unit, and a hint under a guessed or missing amount ("How much was
-    it? This is a guess."). Under the card, "This meal alone" and the
-    tracker cards for the meal. Only the newest reply has fields and its
-    remove controls; an earlier one is the same card in muted ink, each food
-    as one line, "a guess" in words.
+    it? This is a guess."). Under the card, "This meal alone" and a
+    nutrition card for the meal, with its own pages. Only the newest reply
+    has fields and its remove controls; an earlier one is the same card in
+    muted ink, each food as one line, "a guess" in words.
 - **Dropped note**: when the model takes the words for a new meal, the one
   waiting is dropped and a glass box with `rounded.control` corners over the
   new reply says so in `label` ink, with "Bring it back" beside it (under it
@@ -346,22 +358,27 @@ nutrient, so the true amount may be higher."
   track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
   grey.
 - **Primary button**: the single filled pill on a screen.
-- **Period switch**: Day, Week, Month, Year under the title, four pills in
-  one glass capsule; the one shown is filled `primary` with `on-primary`
-  text, the rest are ink on the glass. Each pill is at least 44 points tall.
-  At accessibility sizes it is two rows of two. It is a choice, not an
-  action, so it does not count as the screen's filled button.
-- **Overview order**: for a week, month or year, under the switch, the
-  strip first; then a `label` caption like the cards' own ("Daily average
-  of those 3 days", or "The one day you logged"), never a second title,
-  and the tracker cards at the daily average. The arrows move by the period shown. The title of the period that
+- **Title menu**: the title is the way to the other views. It reads
+  "Today", the day's name, "This week" and so on, in `title` ink, with a
+  `chevron.down` after it, and is at least 44 points tall. A tap opens the
+  system menu: Day, Week, Month, Year, the one shown ticked, a divider,
+  then Settings. There is no row of view buttons and no gear: Settings opens
+  only from this menu, and opening it ends listening. VoiceOver calls it by
+  the title and what it does ("Today, change the view"). The back arrow,
+  the calendar and the forward arrow sit at the right of the same row; when
+  the title and they do not fit across at large text, the title keeps its
+  row and they move to the row under it, at the right.
+- **Overview order**: for a week, month or year, under the title row, a
+  `label` caption like the cards' own ("Daily average of those 3 days", or
+  "The one day you logged"), never a second title; then the nutrition card
+  at the daily average; then the strip under it. The arrows move by the period shown. The title of the period that
   holds today is "This week", "This month", "This year"; another week is
   the range of its dates as the phone writes one. Every date is written in
   the phone's own order and language. A year's first week, which starts in
   the year before, keeps its day in its ring and names its month in the
   caption under it ("Dec"). "Back to today" opens
   today's Day.
-- **Strip**: a glass card over the cards, headed by what its marks count,
+- **Strip**: a glass card under the nutrition card, headed by what its marks count,
   with an info button that explains the rings. A week or a month is its
   days under the weekday initials, in weeks of seven; a year is its weeks,
   named by their first day, a row for each month under the month's short
@@ -391,8 +408,9 @@ nutrient, so the true amount may be higher."
 - **Settings order**: the key card first, so it is on the first screen;
   then "Trackers", a `title3` heading like "Key"; only this heading has an
   info button ("Daily targets. Hide a tracker to take it off the day and the
-  overview."), and one glass card per group, named and ordered as on the
-  day; then "What Oat learned" and its card, last.
+  overview."), and one glass card per group, named and ordered as the
+  pages of the day's nutrition card; then "What Oat learned" and its card,
+  last.
 - **Tracker row**: the name in `body` and under it a `label` note in muted
   ink: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not
   a target." (the amount the day measures it against, from the data), or
@@ -410,12 +428,14 @@ nutrient, so the true amount may be higher."
   the keyboard while a target is being typed, and at no other time; leaving
   a field also keeps what was typed. A tap on an amount field selects the
   whole number, so typing replaces it.
-- **Empty period**: a glass card in place of the tracker cards that says
+- **Empty period**: a glass card in place of the nutrition card that says
   nothing is logged and what to do, and no strip. Never rows of zeros.
 
 ## Do's and Don'ts
 
-- Do give every nutrient the same weight; none is the headline.
+- Do give every nutrient the same weight; none is the headline. The same
+  goes for the nutrition card's pages: the first is first only because the
+  data lists it first.
 - Do let the sky show: prefer fewer cards over denser ones.
 - Don't use flat white screens with dense rows and dividers.
 - Don't add a saturated colour outside the four bar colours.

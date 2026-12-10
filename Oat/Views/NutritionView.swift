@@ -1,46 +1,107 @@
 import SwiftUI
 
-/// Every tracker against its daily target, one card per group, in the order the rows give.
-/// No row is larger than the rest.
+/// Every tracker against its daily target: one card with a page per group, swiped sideways, in the order the data gives;
+/// stacked, the cards pushed the day's meals out of sight (owner, 2026-12-10). The next page's edge shows at the right, dots
+/// under the rows say which page, and the card is as tall as the page shown, so what follows it stays in sight. No row
+/// is larger than the rest, and no page weighs more than another.
 struct NutritionView: View {
-    let trackers: [Tracker]
+    let pages: [TrackerGroup]
     let nutrition: Nutrition
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The page shown, by its group's name; nil before the first swipe, which is the first page.
+    @State private var shown: String?
+    /// Each page's own height, so the card takes the height of the one shown.
+    @State private var heights: [String: CGFloat] = [:]
+    /// The width of the column the card stands in.
+    @State private var width: CGFloat = 0
+    /// Where VoiceOver is after it turned the page: the new page's name.
+    @AccessibilityFocusState private var focused: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.cardGap) {
-            ForEach(TrackerGroup.of(trackers), id: \.id) { group in
-                // A group's rows say how many sit side by side; at accessibility sizes there is no room for half a card.
-                let perRow = typeSize.isAccessibilitySize ? 1 : group.perRow
-                VStack(alignment: .leading, spacing: Theme.unit) {
-                    HStack {
-                        Text(group.name).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
-                        Spacer()
-                        // An "at least" amount under a limit reads as an instruction unless it can be explained.
-                        if group.hasAtLeast(in: nutrition) {
-                            InfoButton(label: "What \"at least\" means", id: "atLeastInfo",
-                                       text: "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher.")
-                        }
-                    }
-                    // Not a lazy grid: one made its rows only near the screen, so a jump to the newest reply below
-                    // these cards landed on estimated heights, far off at the largest text (seen in the walk).
-                    Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: Theme.unit) {
-                        ForEach(Array(stride(from: 0, to: group.trackers.count, by: perRow)), id: \.self) { start in
-                            GridRow {
-                                ForEach(group.trackers[start..<min(start + perRow, group.trackers.count)], id: \.nutrient.key) {
-                                    NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
+        let height = (pages.first { $0.id == shown } ?? pages.first).flatMap { heights[$0.id] }
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Theme.cardGap) {
+                ForEach(Array(pages.enumerated()), id: \.element.id) { index, group in
+                    page(group, index: index)
+                        // Narrower than the column by a card's padding, so the next page's edge shows.
+                        .frame(width: max(0, width - Theme.cardPadding))
+                        // Each page as tall as its rows, never squeezed: nothing inside the card scrolls up and down.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[group.id] = $0 }
+                }
+            }
+            .scrollTargetLayout()
+            // The page shown sets the height; a taller page beside it is cut at its foot until it is shown.
+            .frame(height: height, alignment: .top)
+        }
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
+        .scrollPosition(id: $shown)
+        .scrollIndicators(.hidden)
+        // The pages run to the screen's edges, so the next one shows past the column's.
+        .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
+        .padding(.horizontal, -Theme.screenPadding)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .animation(reduceMotion ? nil : .default, value: height)
+        .accessibilityIdentifier("pages")
+    }
+
+    private func page(_ group: TrackerGroup, index: Int) -> some View {
+        // A group's rows say how many sit side by side; at accessibility sizes there is no room for half a card.
+        let perRow = typeSize.isAccessibilitySize ? 1 : group.perRow
+        return VStack(alignment: .leading, spacing: Theme.unit) {
+            HStack {
+                // VoiceOver hears the page's name and where it is; swiping up or down on it turns the page.
+                Text(group.name).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityValue(pages.count > 1 ? "Page \(index + 1) of \(pages.count)" : "")
+                    .accessibilityAdjustableAction { turn($0, from: index) }
+                    .accessibilityFocused($focused, equals: group.id)
+                    .accessibilityIdentifier("pageName")
+                Spacer()
+                // An "at least" amount under a limit reads as an instruction unless it can be explained.
+                if group.hasAtLeast(in: nutrition) {
+                    InfoButton(label: "What \"at least\" means", id: "atLeastInfo",
+                               text: "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher.")
+                }
+            }
+            // Not a lazy grid: one made its rows only near the screen, so a jump to the newest reply below
+            // these cards landed on estimated heights, far off at the largest text (seen in the walk).
+            Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: Theme.unit) {
+                ForEach(Array(stride(from: 0, to: group.trackers.count, by: perRow)), id: \.self) { start in
+                    GridRow {
+                        ForEach(group.trackers[start..<min(start + perRow, group.trackers.count)], id: \.nutrient.key) {
+                            NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Theme.cardPadding)
-                .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            }
+            if pages.count > 1 {
+                // Which page this is; VoiceOver hears it with the page's name.
+                HStack(spacing: Theme.unit) {
+                    ForEach(pages.indices, id: \.self) { each in
+                        Circle().fill(Theme.onSurface.opacity(each == index ? 1 : Theme.trackOpacity))
+                            .frame(width: Theme.pageDot, height: Theme.pageDot)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, Theme.unit / 2)
+                .accessibilityHidden(true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+    }
+
+    /// VoiceOver's swipe up or down on a page's name: the next or the one before, and VoiceOver goes with it.
+    private func turn(_ direction: AccessibilityAdjustmentDirection, from index: Int) {
+        let next = direction == .increment ? index + 1 : index - 1
+        guard pages.indices.contains(next) else { return }
+        withAnimation(reduceMotion ? nil : .default) { shown = pages[next].id }
+        focused = pages[next].id
     }
 }
 

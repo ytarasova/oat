@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// One day: the trackers, then the meals, with the input bar in thumb reach. The switch under the title shows the
-/// week, month or year around the same day in its place.
+/// One day: the trackers, then the meals, with the input bar in thumb reach. The title's menu shows the week, month or
+/// year around the same day in its place, and opens settings.
 struct DayView: View {
     @Bindable var screen: DayScreen
     let settings: SettingsScreen
     let targets: TargetsScreen
-    @State private var openingSettings = false
     @FocusState private var typing: Bool
     /// Counts the edits the screen refused, so the field is drawn again without them.
     @State private var fieldRedraws = 0
@@ -25,28 +24,23 @@ struct DayView: View {
         ScrollViewReader { scroll in
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
-                HStack {
-                    Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface)
-                        .id(Self.top)
-                    Spacer()
-                    dayButton(screen.beforeLabel, "chevron.left", id: "dayBefore", action: screen.showBefore)
-                    dayButton("Pick a day", "calendar", id: "pickDay") {
-                        // The calendar covers the bar at the largest text: nothing listens out of sight.
-                        screen.endListening()
-                        pickingDay = true
+                // The title and the arrows share a row while they fit; a title too long for it at large text keeps its
+                // own row and the arrows go under it, at the right.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        titleMenu
+                        Spacer()
+                        dayButtons
                     }
-                        .popover(isPresented: $pickingDay) { calendar }
-                    dayButton(screen.afterLabel, "chevron.right", id: "dayAfter", action: screen.showAfter)
-                        .disabled(screen.holdsToday)
-                        .opacity(screen.holdsToday ? Theme.disabledOpacity : 1)
-                    if !typeSize.isAccessibilitySize { settingsButton }
+                    VStack(alignment: .trailing, spacing: 0) {
+                        titleMenu.frame(maxWidth: .infinity, alignment: .leading)
+                        HStack { dayButtons }
+                    }
                 }
-                // At accessibility sizes a fourth control leaves no width for "Today", so the gear goes under the row.
-                if typeSize.isAccessibilitySize { settingsButton.frame(maxWidth: .infinity, alignment: .trailing) }
-                PeriodSwitch(kind: screen.kind, pick: screen.pick)
+                .id(Self.top)
                 if screen.kind == .day {
                     // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
-                    NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
+                    NutritionView(pages: screen.pages, nutrition: screen.nutrition)
                     Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
                     if screen.dayMeals.isEmpty {
                         Text(screen.isToday ? "Nothing logged yet. Type or say what you ate below." : "Nothing logged that day.")
@@ -102,7 +96,7 @@ struct DayView: View {
         }
         .background(Theme.sky)
         // On closing, however it closes: what is still typed in a target is kept, then the day and the overview follow.
-        .sheet(isPresented: $openingSettings, onDismiss: {
+        .sheet(isPresented: $screen.settingsOpen, onDismiss: {
             targets.closed()
             screen.load()
         }) { SettingsView(screen: settings, targets: targets) }
@@ -180,13 +174,45 @@ struct DayView: View {
         }
     }
 
-    /// The gear, apart from the day controls, opening settings.
-    private var settingsButton: some View {
-        dayButton(SettingsScreen.title, "gear", id: "settings") {
-            screen.endListening()
-            openingSettings = true
+    /// The title opens the menu of views, the one shown ticked, then Settings; the four buttons and the gear took a row
+    /// and a place of their own (owner, 2026-12-10).
+    private var titleMenu: some View {
+        Menu {
+            Picker(selection: Binding(get: { screen.kind }, set: screen.pick)) {
+                ForEach(PeriodKind.allCases, id: \.self) { kind in
+                    Text(kind.name).tag(kind).accessibilityIdentifier("period\(kind.name)")
+                }
+            } label: { EmptyView() }
+            .pickerStyle(.inline)
+            Divider()
+            Button(SettingsScreen.title, action: screen.openSettings).accessibilityIdentifier("settings")
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.unit) {
+                Text(screen.title).font(.title2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down").font(.body.weight(.semibold))
+            }
+            .foregroundStyle(Theme.onSurface)
+            .frame(minHeight: Theme.buttonHeight)
+            .contentShape(.rect)
         }
-        .padding(.leading, Theme.unit)
+        .accessibilityLabel(screen.titleLabel)
+        .accessibilityIdentifier("periodMenu")
+    }
+
+    /// Back, the calendar and forward, beside the title or under it.
+    @ViewBuilder private var dayButtons: some View {
+        dayButton(screen.beforeLabel, "chevron.left", id: "dayBefore", action: screen.showBefore)
+        dayButton("Pick a day", "calendar", id: "pickDay") {
+            // The calendar covers the bar at the largest text: nothing listens out of sight.
+            screen.endListening()
+            pickingDay = true
+        }
+            .popover(isPresented: $pickingDay) { calendar }
+        dayButton(screen.afterLabel, "chevron.right", id: "dayAfter", action: screen.showAfter)
+            .disabled(screen.holdsToday)
+            .opacity(screen.holdsToday ? Theme.disabledOpacity : 1)
     }
 
     private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
