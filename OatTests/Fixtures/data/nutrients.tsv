@@ -1,4 +1,4 @@
-key	usda_nutrient_id	name	unit	group	kind	target	colour	per_row
-energy	1008	Energy	kcal	Big	reference	2000	amber	1
-salt	1093	Salt	mg	Limits	limit	2300		1
-iron	1089	Iron	mg	Small	reach	18		2
+key	usda_nutrient_id	name	unit	group	kind	target	colour
+energy	1008	Energy	kcal	Big	reference	2000	amber
+salt	1093	Salt	mg	Limits	limit	2300
+iron	1089	Iron	mg	Small	reach	18
