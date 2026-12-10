@@ -20,7 +20,8 @@ under. Photos, suggestions and Apple Health are not built yet.
    the phone asks to allow the microphone and speech recognition. While Oat
    listens, "Listening. Your words appear in the field." shows above the
    bar, the field has an outline, and your words appear in it as you speak,
-   after anything you had typed. Send is off while Oat listens. Tap the
+   after anything you had typed. Send is off while Oat listens, and the
+   return key does nothing then (nor does pasting text with a line break). Tap the
    stop button (where the microphone was) when you are done: "Getting your
    last words…" shows for a moment and send stays off until they are in.
    Then the words are ordinary text: fix a misheard word, send it, or clear

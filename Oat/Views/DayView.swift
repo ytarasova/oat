@@ -240,7 +240,8 @@ struct DayView: View {
                     TextField("", text: Binding(get: { screen.draft }, set: { edited in
                         screen.draft = edited
                         // The screen ignores the return key while listening, but the field still showed the line break
-                        // (seen in the walk): it is drawn again from the screen's text.
+                        // (seen in the walk): it is drawn again from the screen's text. Not fixed: the cursor then goes to
+                        // the end of the text, the keyboard may drop and come back once, and VoiceOver focus leaves the field.
                         if screen.draft != edited { fieldRedraws += 1 }
                     }), axis: .vertical)
                         .accessibilityLabel(screen.placeholder)

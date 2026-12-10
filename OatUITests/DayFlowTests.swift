@@ -373,10 +373,11 @@ final class DayFlowTests: XCTestCase {
         shot("9c-more-words")
 
         // The return key while listening does nothing: no send, no line break left in the field, still listening.
-        // The tap puts the cursor where it lands, so the return may fall inside the text.
-        field(app).tap()
+        // A third of the way into the field, so the cursor, and the return, land inside the text every run.
+        field(app).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
         field(app).typeText("\n")
         sleep(1)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard did not come back")
         XCTAssertEqual(field(app).value as? String, "a bowl of oats with", "the return key changed the field while listening")
         XCTAssertEqual(listen.label, "Stop listening", "the return key ended listening")
         XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")

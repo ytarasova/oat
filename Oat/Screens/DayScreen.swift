@@ -34,10 +34,12 @@ struct Exchange: Identifiable, Equatable {
     /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
     /// is typing: it ends listening at once and the field holds what it showed, heard words and all. The return key
     /// while Oat listens or awaits the last words, wherever the cursor is, does nothing: send is off until they are in.
+    /// Heard words never hold a line break, so any line break then is the person's: the return key, or a paste the field
+    /// would take for it; either is refused whole.
     var draft: String {
         get { heardAfter.map { Self.joined($0, heard: listener.words) } ?? typed }
         set {
-            if isHearing, newValue.filter({ !$0.isNewline }) == draft { return }
+            if isHearing, newValue == draft || newValue.contains(where: \.isNewline) { return }
             if newValue != draft { endListening() }
             typed = newValue
             problem = nil

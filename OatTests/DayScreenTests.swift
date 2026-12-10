@@ -706,6 +706,11 @@ private actor Reads {
     #expect(day.isListening, "a return in the middle of the text ended listening")
     #expect(day.draft == "both and")
     #expect(phone.released == 0)
+    // A paste ending in a line break, which the field would take for the return key and send.
+    day.draft = "both and eggs\n"
+    #expect(day.isListening, "a paste with a line break ended listening")
+    #expect(day.draft == "both and", "a paste with a line break changed the field while listening")
+    #expect(phone.released == 0)
     await day.stopListening()
     #expect(seen.finishing, "the return key ended the wait for the last words")
     #expect(seen.draft == "both and")
