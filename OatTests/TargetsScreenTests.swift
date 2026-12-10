@@ -194,9 +194,9 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     screen.type("x", for: "b")
     screen.closed()
     #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
-    // What was refused is not kept for the next time settings opens.
-    #expect(screen.text("b") == "2300")
-    #expect(screen.message("b") == nil)
+    // What was refused stays in its field with the reason, so the row says why when settings opens again.
+    #expect(screen.text("b") == "x")
+    #expect(screen.message("b") == "That is not a number. The target stays 2,300 mg.")
 }
 
 @MainActor @Test func aFailedSaveSaysSoAndChangesNothing() throws {

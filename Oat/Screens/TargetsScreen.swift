@@ -113,11 +113,10 @@ import Observation
         save(TargetChoice(nutrient: key, target: nil, hidden: hidden(key)))
     }
 
-    /// Settings closed: what is still being typed is kept if it can be, and what was refused is forgotten.
+    /// Settings closed: what is still being typed is kept if it can be. What is refused, or could not be saved, stays
+    /// in its field with the reason, so the row says why when settings opens again.
     func closed() {
         for key in typed.keys { commit(key) }
-        typed = [:]
-        refusals = [:]
     }
 
     /// Keeps `choice`, then reads every choice back, so the screen shows what the store holds. True when it was kept.
