@@ -98,7 +98,7 @@ private final class Zone: @unchecked Sendable {
 @MainActor @Test func aMealLoggedWhileAPastDayIsOpenIsShownInToday() async throws {
     let day = try screen()
     await day.send()
-    day.showDayBefore()  // the arrows work while the meal is read
+    day.showBefore()  // the arrows work while the meal is read
     day.log(try #require(day.proposal))
     #expect(day.isToday)
     #expect(day.dayMeals.map(\.text) == ["both"])
@@ -130,7 +130,7 @@ private final class Zone: @unchecked Sendable {
     let day = try screen()
     try await readAndLog(day)
     day.remove(try #require(day.dayMeals.first))
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.removed == nil)
 }
 
@@ -158,7 +158,7 @@ private final class Zone: @unchecked Sendable {
     let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     try await readOnlyStore(holding: [meal]) { store in
         let day = try screen(clock: clock, store: store, unavailable: "Turn on Apple Intelligence.")
-        day.showDayBefore()
+        day.showBefore()
         #expect(day.dayMeals == [meal])
         #expect(day.messages.isEmpty, "why a meal cannot be read shows on a past day, where none is read")
         day.remove(meal)
@@ -235,7 +235,7 @@ private actor Reads {
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.dayMeals.isEmpty, "yesterday's meal shows under today")
 
-    day.showDayBefore()
+    day.showBefore()
     let shown = day.day
     #expect(day.title == "Yesterday")
     clock.move(days: 1)
@@ -252,7 +252,7 @@ private actor Reads {
         let clock = Clock()
         clock.now = zone.calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
         let day = try screen(clock: clock, zone: zone)
-        day.showDayBefore()
+        day.showBefore()
         let shown = zone.calendar.dateComponents([.year, .month, .day], from: day.day)
         zone.move(to: to)
         day.checkToday()
@@ -269,7 +269,7 @@ private actor Reads {
     try await readOnlyStore { store in
         let day = try screen(clock: clock, store: store)
         await day.send()
-        day.showDayBefore()
+        day.showBefore()
         let shown = day.day
         day.log(try #require(day.proposal))
         #expect(day.notice == "Oat could not save that. Try again.")
@@ -290,9 +290,9 @@ private actor Reads {
     clock.now = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 2, hour: 12))!
     let day = try screen(clock: clock)
     #expect(day.title == "Today")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title == "Yesterday")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title.contains("31") && !day.title.contains("2026"))  // 31 December 2025 shows its year
     #expect(day.title.contains("2025"))
 }
@@ -301,13 +301,13 @@ private actor Reads {
     let clock = Clock()
     let day = try screen(clock: clock)
     try await readAndLog(day)
-    day.showDayBefore()
+    day.showBefore()
     #expect(!day.isToday)
     #expect(day.dayMeals.isEmpty)
     #expect(day.logged == nil, "the undo offer followed to another day")
     #expect(day.day == Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: clock.now)))
-    day.showDayAfter()
-    day.showDayAfter()
+    day.showAfter()
+    day.showAfter()
     #expect(day.isToday, "tomorrow opened")
     #expect(day.dayMeals.map(\.text) == ["both"])
     day.show(Calendar.current.date(byAdding: .day, value: -3, to: clock.now)!)
