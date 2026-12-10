@@ -1,0 +1,19 @@
+Oat/Persistence/MealStore.swift
+  s_4a7974c9170085::t_1bbccf6fbb9370 64-67,69-71,75,77,80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1fe5dd82999f61590e3a4dc086ccb785f5f40a4",
+  "prompts": {},
+  "sessions": {
+    "s_4a7974c9170085": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4a7974c9170085",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
