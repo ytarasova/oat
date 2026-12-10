@@ -372,6 +372,17 @@ final class DayFlowTests: XCTestCase {
         expectField(app, "a bowl of oats with")
         shot("9c-more-words")
 
+        // The return key while listening does nothing: no send, no line break left in the field, still listening.
+        // The tap puts the cursor where it lands, so the return may fall inside the text.
+        field(app).tap()
+        field(app).typeText("\n")
+        sleep(1)
+        XCTAssertEqual(field(app).value as? String, "a bowl of oats with", "the return key changed the field while listening")
+        XCTAssertEqual(listen.label, "Stop listening", "the return key ended listening")
+        XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
+        XCTAssertEqual(reader.requests.count, 0, "the return key sent the words while listening")
+        shot("9c2-return-while-listening")
+
         listen.tap()
         expectListeningLine(app, "Getting your last words…")
         XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "send is on before the last words are in")

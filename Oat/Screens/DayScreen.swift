@@ -33,11 +33,11 @@ struct Exchange: Identifiable, Equatable {
     private(set) var dayMeals: [LoggedMeal] = []
     /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
     /// is typing: it ends listening at once and the field holds what it showed, heard words and all. The return key
-    /// while Oat listens or awaits the last words does nothing: send is off until they are in.
+    /// while Oat listens or awaits the last words, wherever the cursor is, does nothing: send is off until they are in.
     var draft: String {
         get { heardAfter.map { Self.joined($0, heard: listener.words) } ?? typed }
         set {
-            if isHearing, newValue.last?.isNewline == true, String(newValue.dropLast()) == draft { return }
+            if isHearing, newValue.filter({ !$0.isNewline }) == draft { return }
             if newValue != draft { endListening() }
             typed = newValue
             problem = nil

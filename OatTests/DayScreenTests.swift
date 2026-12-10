@@ -701,6 +701,11 @@ private actor Reads {
     #expect(day.isListening, "the return key ended listening")
     #expect(day.draft == "both and")
     #expect(phone.released == 0)
+    // Return pressed with the cursor in the middle of the text.
+    day.draft = "both\n and"
+    #expect(day.isListening, "a return in the middle of the text ended listening")
+    #expect(day.draft == "both and")
+    #expect(phone.released == 0)
     await day.stopListening()
     #expect(seen.finishing, "the return key ended the wait for the last words")
     #expect(seen.draft == "both and")
