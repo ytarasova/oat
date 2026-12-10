@@ -1,0 +1,19 @@
+Oat/Views/ConversationView.swift
+  s_988dc656284153::t_deb6a561b68ef1 43-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0f300b77c3451e4b45a1ee30b2a168dddf8742d9",
+  "prompts": {},
+  "sessions": {
+    "s_988dc656284153": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_988dc656284153",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
