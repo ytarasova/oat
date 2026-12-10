@@ -61,11 +61,13 @@ private func lookup(_ words: String, call: String) throws -> Data {
 }
 
 /// The app's own reader over the fixture database, with the app's instructions and request files, sending to `replay`.
-private func reader(_ replay: Replay, key: String? = fakeKey, change: (inout ReaderSettings) -> Void = { _ in }) throws -> HostedReader {
+private func reader(_ replay: Replay, key: String? = fakeKey, endpoint: URL = HostedReader.openRouter,
+                    change: (inout ReaderSettings) -> Void = { _ in }) throws -> HostedReader {
     let foods = try fixtureFoods(), app = OatApp.hostedReader(foods: foods)
     var settings = foods.reader
     change(&settings)
-    return HostedReader(foods: foods, settings: settings, instructions: app.instructions, requestParts: app.requestParts, key: { key }, send: replay.send)
+    return HostedReader(foods: foods, settings: settings, instructions: app.instructions, requestParts: app.requestParts, endpoint: endpoint,
+                        key: { key }, send: replay.send)
 }
 
 private func body(_ request: URLRequest) throws -> [String: Any] {
@@ -290,6 +292,26 @@ private func show(_ meal: ProposedMeal) throws {
     }
 }
 
+@Test func theKeyGoesToOpenRouterOnlyAndAnotherServerNeedsNone() async throws {
+    // A model on the Mac, and addresses that only look like OpenRouter's: none is sent the key, with or without one set.
+    for address in ["http://localhost:8080/v1/chat/completions", "https://openrouter.ai.example.com/api/v1/chat/completions",
+                    "http://openrouter.ai/api/v1/chat/completions", "https://example.com/openrouter.ai/api/v1/chat/completions"] {
+        let endpoint = try #require(URL(string: address))
+        for key in [fakeKey, nil] {
+            let replay = Replay([ok(try openRouter("completion"))])
+            let read = try meal(try await reader(replay, key: key, endpoint: endpoint).read("a bowl of oats", waiting: nil, taught: []))
+            #expect(read.items.map(\.food.id) == [3], "\(address)")
+            let request = try #require(replay.sent.first)
+            #expect(request.url == endpoint)
+            #expect(request.value(forHTTPHeaderField: "Authorization") == nil, "\(address) was sent the key")
+            #expect(!String(decoding: try #require(request.httpBody), as: UTF8.self).contains(fakeKey))
+            print("\(address), key \(key == nil ? "not set" : "set") -> sent there with no Authorization header")
+        }
+    }
+    #expect(HostedReader.isOpenRouter(HostedReader.openRouter))
+    #expect(OatApp.hostedReader(foods: try fixtureFoods()).endpoint == HostedReader.openRouter, "the app has no other address")
+}
+
 @Test func theAppsReaderHasNoKeyYetAndSaysSo() async throws {
     #expect(try await reading("the app's own hosted reader", OatApp.hostedReader(foods: try fixtureFoods())) == .failed(.noKey))
 }
@@ -346,6 +368,14 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
                                     })] + (try contents.map { ("the model's text \($0)", try answer($0)) })
     for (cause, data) in bodies {
         #expect(try await reading(cause, reader(Replay([ok(data)]))) == .failed(.malformed), "\(cause)")
+    }
+}
+
+@Test func freeTextAroundTheAnswerIsRefusedNotSearchedForJSON() async throws {
+    // A server that ignores the answer's shape may wrap good JSON in words or a code fence: the read fails cleanly.
+    let json = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#
+    for content in ["Here is the meal: \(json)", "```json\n\(json)\n```", "\(json)\nI hope that helps."] {
+        #expect(try await reading("the model's text \(content.debugDescription)", reader(Replay([ok(try answer(content))]))) == .failed(.malformed))
     }
 }
 

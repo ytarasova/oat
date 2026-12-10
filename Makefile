@@ -36,6 +36,7 @@ test: data
 # Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI.
 # The key is OPENROUTER_API_KEY in the git-ignored .env at the repo root, or already in the environment. The recipe
 # line that reads it is not echoed, and the key reaches the tool only through its environment, never as an argument.
+# OAT_READER_URL and OAT_READER_MODEL, in .env or the environment, point it at another server and model (data/README.md).
 match: data
 	mkdir -p build
 	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift tools/match-check/main.swift -o build/match-check

@@ -15,9 +15,16 @@ struct HostedReader: Sendable {
     let instructions: String
     /// The parts of every request that never change: the lookup, the answer's shape and the privacy routing.
     let requestParts: Data
+    /// Where the requests go: OpenRouter's chat completions in the app; `make match` may point it at a model on the Mac.
+    let endpoint: URL
     /// The person's OpenRouter key, or nil when none is set.
     let key: @Sendable () -> String?
     let send: Transport
+
+    static let openRouter = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
+
+    /// Whether `url` is OpenRouter's own, over https: the only place the key is ever sent.
+    static func isOpenRouter(_ url: URL) -> Bool { url.scheme == openRouter.scheme && url.host == openRouter.host }
 
     static let overTheNetwork: Transport = { request in
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -27,7 +34,12 @@ struct HostedReader: Sendable {
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
     /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
     func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
-        guard let key = key()?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return .failed(.noKey) }
+        // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
+        var key: String?
+        if Self.isOpenRouter(endpoint) {
+            guard let given = self.key()?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty else { return .failed(.noKey) }
+            key = given
+        }
         do {
             var messages = [Message(role: "system", content: instructions), Message(role: "user", content: try input(text, waiting, taught))]
             for _ in 0..<settings.requests {
@@ -90,10 +102,10 @@ struct HostedReader: Sendable {
     }()
 
     /// One request with the conversation so far; the model's message, or the failure it comes to.
-    private func ask(_ messages: [Message], key: String) async throws -> Message {
-        var request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/chat/completions")!, timeoutInterval: settings.timeout)
+    private func ask(_ messages: [Message], key: String?) async throws -> Message {
+        var request = URLRequest(url: endpoint, timeoutInterval: settings.timeout)
         request.httpMethod = "POST"
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try body(messages)
         let data: Data, status: Int

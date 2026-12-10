@@ -61,6 +61,13 @@ Limits built into the app, the label for food amounts, and the name of the model
 
 The yardstick the meal reader is held to, not built into the app. One row per sentence: first what a person would type, then changes to a meal that is waiting. `make match` reads every row with the hosted reader (`tools/match-check`; it needs an OpenRouter key, as the top README says), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of M` for the M rows the file holds, and fails unless every row passes. Add a row for anything a person says that the list does not yet cover. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
 
+Two optional values, in `.env` or the environment, send `make match` somewhere other than OpenRouter with no code changed. The app itself has neither: it always asks OpenRouter.
+
+- `OAT_READER_URL`: the full chat-completions address of another server, such as a model running on this Mac (`http://localhost:8080/v1/chat/completions`). Unset, it is OpenRouter's. The key is sent only to OpenRouter's own address over https, so another server is never sent it, and needs no key: with `OAT_READER_URL` set elsewhere, `OPENROUTER_API_KEY` may be left out.
+- `OAT_READER_MODEL`: the model's name on that server. Unset, it is the `reader_model` row of `settings.tsv`.
+
+A server that ignores the answer's shape the request asks for may put words or a code fence around the JSON. The reader does not search the text for JSON: such an answer is refused like any other that does not fit, and the row is a miss with the reason "Oat could not make sense of the answer it got".
+
 - `sentence`: what the person says.
 - `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id with its name (`milk = 171269 [Milk, nonfat, ...]`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id [name] grams` joined by `+` (`my usual porridge = 169705 [Oats] 50 + ...`).
 - `waiting`: for a change, the meal waiting before it, as `id [name] grams` separated by `;`; empty for a new sentence.

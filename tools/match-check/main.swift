@@ -2,13 +2,19 @@
 // tools/match.py to judge: `id:grams` per food, tab-separated (an empty line is no food), or `!` and the reason
 // the reader gave none. `make match` runs both, from the repo root.
 // Usage: OPENROUTER_API_KEY=... match-check <oat.sqlite> <match.tsv>
-// The key is read from the environment only, never from an argument, and is never printed.
+// The key is read from the environment only, never from an argument, and is never printed. OAT_READER_URL sends the
+// requests to another chat-completions address, such as a model on this Mac, and OAT_READER_MODEL names its model;
+// the reader sends the key to OpenRouter's own address only, so a server elsewhere is never sent it and needs none.
 import Foundation
 
-guard let key = ProcessInfo.processInfo.environment["OPENROUTER_API_KEY"], !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-    FileHandle.standardError.write(Data("no key: set OPENROUTER_API_KEY in .env\n".utf8))
+let environment = ProcessInfo.processInfo.environment
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
+let endpoint = environment["OAT_READER_URL"].map { URL(string: $0) ?? fail("OAT_READER_URL is not an address") } ?? HostedReader.openRouter
+let key = environment["OPENROUTER_API_KEY"].flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+if key == nil && HostedReader.isOpenRouter(endpoint) { fail("no key: set OPENROUTER_API_KEY in .env") }
 
 enum Answer {
     case foods([(food: Int, grams: Double)])
@@ -17,10 +23,12 @@ enum Answer {
 }
 
 let store = FoodStore(path: CommandLine.arguments[1])
-let reader = HostedReader(foods: store, settings: store.reader,
+var settings = store.reader
+settings.model = environment["OAT_READER_MODEL"] ?? settings.model
+let reader = HostedReader(foods: store, settings: settings,
                           instructions: try String(contentsOfFile: "Oat/Services/reader-instructions.txt", encoding: .utf8),
                           requestParts: try Data(contentsOf: URL(fileURLWithPath: "Oat/Services/reader-request.json")),
-                          key: { key }, send: HostedReader.overTheNetwork)
+                          endpoint: endpoint, key: { key }, send: HostedReader.overTheNetwork)
 
 /// The reader under test: the sentence, the meal waiting for approval if there is one, and what the person
 /// taught Oat. Only this function changes when another reader is put in.

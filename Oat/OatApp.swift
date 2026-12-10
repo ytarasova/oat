@@ -52,7 +52,7 @@ struct OatApp: App {
     /// `{ try await hostedReader(foods: foods).read($0, waiting: nil, taught: []) }`.
     nonisolated static func hostedReader(foods: FoodStore) -> HostedReader {
         HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
-                     requestParts: bundled("reader-request", "json"), key: { nil }, send: HostedReader.overTheNetwork)
+                     requestParts: bundled("reader-request", "json"), endpoint: HostedReader.openRouter, key: { nil }, send: HostedReader.overTheNetwork)
     }
 
     /// A file the app carries. One that is missing is a broken build, so it stops the app with the reason.
