@@ -284,11 +284,15 @@ nutrient, say "at least".
   named by their first day, a row for each month under the month's short
   name. At accessibility sizes, one mark to a row with its sentence beside
   it, and only the days that have come.
-- **Day mark**: a `day-mark` ring of ink around the date, filled clockwise
-  from the top as far as the share of targets met, with "9 of 16" in
+- **Day mark**: a `day-mark` ring of ink around the date, drawn 3 points
+  thick (`Theme.markLine`), filled clockwise from the top
+  (`Theme.markStart`) as far as the share of targets met, with "9 of 16" in
   `label` under it, so it reads without colour; today's (this week's, in a
-  year) says "3 of 16 so far". Nothing logged: a dashed ring in muted ink
-  at half strength, lighter than a logged ring, and no count. Still to
+  year) says "3 of 16 so far". Nothing logged: a dashed ring, 2 points on
+  and 3 off (`Theme.markDash`), in muted ink at half strength
+  (`Theme.emptyMarkOpacity`), lighter than a logged ring, and no count. A
+  year's row of weeks has 36 points for its month's short name
+  (`Theme.markRowLabel`), more at larger text sizes. Still to
   come: no ring, the date faint, and it cannot be tapped. Today: a filled
   ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
   December, 9 of 16 targets met", "nothing logged", "still to come"). No

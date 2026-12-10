@@ -62,7 +62,7 @@ private struct TargetRow: View {
             layout {
                 VStack(alignment: .leading, spacing: Theme.unit / 4) {
                     Text(row.name).font(.subheadline).foregroundStyle(row.hidden ? Theme.onSurfaceMuted : Theme.onSurface)
-                    Text(row.note).font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                    Text(row.note).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -143,7 +143,7 @@ private struct MarkButton: View {
                 // A blank line keeps every row the same height when a mark has nothing to count. Today's "so far", and
                 // the month of a year's first week, take their own lines rather than shrinking.
                 Text(mark.caption.isEmpty ? " " : mark.caption)
-                    .font(.caption2).foregroundStyle(Theme.onSurfaceMuted)
+                    .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                     .multilineTextAlignment(.center)
                     .lineLimit(3).minimumScaleFactor(0.8)
             }
