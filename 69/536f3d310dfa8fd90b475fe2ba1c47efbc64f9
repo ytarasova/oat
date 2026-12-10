@@ -1,0 +1,29 @@
+Oat/Model/Nutrient.swift
+  s_8f9eae1615112a::t_df288be62f7201 56,66,76
+Oat/Model/Period.swift
+  s_8f9eae1615112a::t_fa1b21b4cb1f8d 32-34
+Oat/Model/PeriodSummary.swift
+  s_8f9eae1615112a::t_7b756ccdbbbea5 8,34-35,45
+Oat/Screens/DayScreen.swift
+  s_8f9eae1615112a::t_4db099e77024c5 64-65,90-92,321-325,327,329,338
+Oat/Screens/TargetsScreen.swift
+  s_8f9eae1615112a::t_4f3791fe0f0955 75,89,98,105,180
+Oat/Screens/TrackerText.swift
+  s_8f9eae1615112a::t_da9efd265f21df 13,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69536f3d310dfa8fd90b475fe2ba1c47efbc64f9",
+  "prompts": {},
+  "sessions": {
+    "s_8f9eae1615112a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8f9eae1615112a",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
