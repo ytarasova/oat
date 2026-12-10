@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 06:02 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 06:47 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 06:02 UTC
+Watched: 2026-12-10 06:47 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -15,7 +15,8 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
-- An OpenRouter key in `.env` at the repo root, as `OPENROUTER_API_KEY`. It unblocks plan 2 step 5 and G4, and the walks of plans 3 and 4 (G6). Plan 1, plan 2 steps 1 to 4 and plan 4 do not wait for it. Recommended: a key with a small credit limit, made for Oat alone.
+- An OpenRouter key in `.env` at the repo root, as `OPENROUTER_API_KEY`. It unblocks plan 2 step 5 and G4 (the real model has not read a single meal; the hosted reader is on main since PR #12 with that stated), and the real-model part of plan 3's walk (G6). Recommended: a key with a small credit limit, made for Oat alone.
+- Chat approval, your call: with the keyboard up the reply shows the foods and amounts but not the meal's totals ("This meal alone" is one scroll down). A one-line total inside the reply needs a choice of which nutrients stand for a meal; not built. Holds nothing.
 - PR #10 (https://github.com/ytarasova/oat/pull/10), the edit to CONSTITUTION §IX.1 and §IX.2 (meal text may leave the phone to be read) and the lessons file, is already on main: the run merged it on 2026-12-09 22:57 UTC under "PRs into main, as they pass", and this line wrongly went on saying it was yours to merge. The words of the two clauses are yours to rule on (§VIII.3): say so and they are changed or the commit (`d375334`) is reverted. Holds nothing.
 - Which model reads the meals, and so which provider gets the text. The run uses `anthropic/claude-haiku-5.5` and asks OpenRouter for providers that do not keep or train on it. Say another and it is one row in `data/settings.tsv`. Holds nothing.
 - Rulings about people's data for you to see (§VIII.4), each the option that changes least: approving the same words again replaces the learned dish; one button forgets everything learned, forgetting a single dish is not built; nothing is shared; Forget clears the phone only and says so. Holds nothing.
@@ -36,9 +37,9 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 4: trackers in settings (step 3 in flight), the walk, its review and PR, stacked on plan 2 | nothing | 3h |
-| Plan 2 step 5 and G4: the real model on every row of the match list (fifty today); then plan 2's whole-branch review and PR | the key | 1h 30m |
-| Plan 3: chat approval (step 1 in flight) and learning, 4 steps, its review and PR | nothing | 5h |
+| Plan 4: trackers in settings (step 3 in flight), the walk, its review and PR into main | nothing | 3h |
+| Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
+| Plan 3: chat approval (step 1 in its fix round) and learning, 4 steps, its review and PR | nothing | 4h 30m |
 | Plan 5: the microphone in the input bar, the voice walk, its review and PR (step 1 merged) | plan 3 step 1 | 3h |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
@@ -147,3 +148,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 04:55 UTC: Plan 2 whole-branch review at 77b308f, by a fresh Opus 5.5 context: no must-fix, 5 should-fix. The one that matters for privacy: the system adds a language header and a user-agent with the iOS version to each request, which the code never set and no test saw; the fix sets both to fixed values. The fixes are dispatched on reader/hosted-s6. The model's reply line is left to plan 3 step 1, which is the first to show it.
 - 2026-12-10 05:41 UTC: Plan 2's whole-branch review fixes are reviewed and merged into reader/hosted at 2a6a3ac (evidence 2.6.md): 125 Swift and 112 Python tests, 5 of 5 planted faults caught, no open review finding. Requests now carry a fixed User-Agent and Accept-Language; what OpenRouter receives over https is not measured (never contacted). Correction to this file: PR #10 was merged by the run on 2026-12-09 22:57 UTC, not left for the owner as the Waiting line said; the line now says so.
 - 2026-12-10 06:02 UTC: PR #12 (plan 2, reader/hosted into main) is open; check-pr, design and secrets pass, build fails on CI at the walk's no-key step (no message shown on the runner; passes on this Mac); a fresh opus context is finding the cause. Plan 3 step 1 (chat approval) built at 27b0371, 128 Swift and 112 Python on the run's own rerun; its reviews: code 1 must-fix (a hand edit during a read is overwritten) and 3 should-fix, UX fails with 1 must-fix (at the largest text the reply is hidden behind the keyboard), owner read 8 objects; one fix round sent.
+- 2026-12-10 06:47 UTC: PR #12 (plan 2, the hosted reader) merged into main as 05eaea2 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on 41302e2; G5 holds (make secrets and CI's secrets job: no leaks). CI's first failure was a real fault, not the runner: the return key sent only when the text grew by exactly one character, so a fast last letter with return was swallowed; fixed in 3f68651 with a unit test first, reviewed, test cases added in 41302e2 (127 Swift, 112 Python). Not proven and said first in the PR: the real model has not read a meal (G4, the key).
