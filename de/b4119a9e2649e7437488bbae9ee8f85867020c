@@ -1,0 +1,19 @@
+OatTests/OverviewTests.swift
+  s_e4d1d0c17ab092::t_322775e0ad1d0e 196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "deb4119a9e2649e7437488bbae9ee8f85867020c",
+  "prompts": {},
+  "sessions": {
+    "s_e4d1d0c17ab092": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e4d1d0c17ab092",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
