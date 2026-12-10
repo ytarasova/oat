@@ -1,0 +1,19 @@
+OatTests/DayScreenTests.swift
+  s_2faecbe74c24b4::t_cfd1d95d65c61a 259-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41302e2ae1dcdeebc0002cb5ca8da966bd581acc",
+  "prompts": {},
+  "sessions": {
+    "s_2faecbe74c24b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2faecbe74c24b4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
