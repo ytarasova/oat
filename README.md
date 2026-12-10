@@ -115,7 +115,8 @@ make shots        # walk the day screen and settings in a simulator, save a scre
 The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
 127.0.0.1 (`OatUITests/RecordedReader.swift`, the answers in `OatUITests/Answers/`, foods by their database ids)
 and launches the app with `OAT_READER_URL` pointing at it, along with the failures: 401, 402, 429, a closed
-connection and an unknown food id. Only a debug build reads `OAT_READER_URL`; a release build always asks
+connection and an unknown food id. Only a debug build reads `OAT_READER_URL`, and one with no scheme or no host
+(`localhost:8080/...`) stops the app at launch with "OAT_READER_URL is not an address"; a release build always asks
 OpenRouter, and the key goes only to an address beginning `https://openrouter.ai/`. To try a model served on this
 Mac by hand, run the app from Xcode with `OAT_READER_URL` set in the scheme's environment to its chat-completions
 address.

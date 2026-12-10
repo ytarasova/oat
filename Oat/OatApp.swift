@@ -54,17 +54,23 @@ struct OatApp: App {
     nonisolated static func hostedReader(foods: FoodStore, keys: KeyStore = .openRouter,
                                          environment: [String: String] = ProcessInfo.processInfo.environment,
                                          send: HostedReader.Transport? = nil) -> HostedReader {
-        HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
-                     requestParts: bundled("reader-request", "json"), endpoint: readerAddress(environment), key: keys.read,
-                     send: send ?? HostedReader.overTheNetwork(waiting: foods.reader.timeout))
+        // A typo in the debug-only address stops the app with the reason, rather than reading meals somewhere unmeant.
+        guard let endpoint = readerAddress(environment) else { fatalError("OAT_READER_URL is not an address: \(environment["OAT_READER_URL"] ?? "")") }
+        return HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
+                            requestParts: bundled("reader-request", "json"), endpoint: endpoint, key: keys.read,
+                            send: send ?? HostedReader.overTheNetwork(waiting: foods.reader.timeout))
     }
 
     /// OpenRouter's address. In a debug build only, `OAT_READER_URL` in the environment names another, so the walk reads
     /// recorded answers with no key and a model on the Mac can be tried by hand; the reader sends the key to OpenRouter's
-    /// own address only. A release build has no such string and no such way in.
-    private nonisolated static func readerAddress(_ environment: [String: String]) -> URL {
+    /// own address only. A release build has no such string and no such way in. Nil when that address has no scheme or no
+    /// host, as `make match` refuses it too.
+    nonisolated static func readerAddress(_ environment: [String: String]) -> URL? {
         #if DEBUG
-        if let address = environment["OAT_READER_URL"], let url = URL(string: address) { return url }
+        if let address = environment["OAT_READER_URL"] {
+            guard let url = URL(string: address), url.scheme != nil, url.host != nil else { return nil }
+            return url
+        }
         #endif
         return HostedReader.openRouter
     }

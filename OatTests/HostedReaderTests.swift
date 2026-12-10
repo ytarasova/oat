@@ -827,6 +827,17 @@ private actor Gate {
     }
 }
 
+@Test func aDebugBuildsReaderAddressWithNoSchemeOrNoHostIsNoAddress() {
+    // Typos of a local address: each has no scheme or no host, so the app stops with the reason instead of sending there.
+    for typo in ["localhost:8080/v1/chat/completions", "127.0.0.1:8123/api/v1/chat/completions", "//127.0.0.1:8123/api/v1/chat/completions",
+                 "http:/api/v1/chat/completions", "not an address", ""] {
+        #expect(OatApp.readerAddress(["OAT_READER_URL": typo]) == nil, "\(typo)")
+    }
+    let address = "http://127.0.0.1:8123/api/v1/chat/completions"
+    #expect(OatApp.readerAddress(["OAT_READER_URL": address])?.absoluteString == address)
+    #expect(OatApp.readerAddress([:]) == HostedReader.openRouter)
+}
+
 // MARK: the food store's additions
 
 @Test func findWithPortionsGivesEachFoodItsMeasuresInTheDatasOrder() throws {
