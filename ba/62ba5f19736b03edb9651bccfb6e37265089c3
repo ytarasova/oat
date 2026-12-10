@@ -1,0 +1,21 @@
+Oat/Screens/TargetsScreen.swift
+  s_0d67fbdd938226::t_7bcd5778c84e07 116-117
+OatTests/TargetsScreenTests.swift
+  s_0d67fbdd938226::t_3c4288304d9fca 197-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba62ba5f19736b03edb9651bccfb6e37265089c3",
+  "prompts": {},
+  "sessions": {
+    "s_0d67fbdd938226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0d67fbdd938226",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
