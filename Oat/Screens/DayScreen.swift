@@ -327,7 +327,7 @@ import Observation
 }
 
 /// One mark of the overview's strip: a day of a week or month, or a week of a year.
-struct StripMark: Equatable {
+struct StripMark {
     /// The start of its day or week, which opening it shows.
     let id: Date
     /// The day of the month it starts on: "7".
@@ -346,7 +346,7 @@ struct StripMark: Equatable {
 }
 
 /// One row of the strip: a week of days, or the weeks of one month of a year under the month's short name.
-struct StripRow: Equatable {
+struct StripRow {
     let label: String?
     let marks: [StripMark?]
 }
