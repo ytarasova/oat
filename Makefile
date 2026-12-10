@@ -32,12 +32,15 @@ test: data
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
 
-# Read every sentence of data/match.tsv with the app's reader and judge each answer against what its row accepts.
-# Fails unless every row passes. Needs the reader's model on this Mac, so it is run by hand, not on CI.
+# Read every sentence of data/match.tsv with the app's hosted reader and judge each answer against what its row accepts.
+# Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI.
+# The key is OPENROUTER_API_KEY in the git-ignored .env at the repo root, or already in the environment. The recipe
+# line that reads it is not echoed, and the key reaches the tool only through its environment, never as an argument.
 match: data
 	mkdir -p build
-	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/MealReader.swift tools/match-check/main.swift -o build/match-check
-	./build/match-check Oat/oat.sqlite data/match.tsv | python3 tools/match.py data/match.tsv Oat/oat.sqlite
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift tools/match-check/main.swift -o build/match-check
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; ./build/match-check Oat/oat.sqlite data/match.tsv > build/match-answers
+	python3 tools/match.py data/match.tsv Oat/oat.sqlite < build/match-answers
 
 # Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
 icon:

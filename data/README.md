@@ -59,7 +59,7 @@ Limits built into the app, the label for food amounts, and the name of the model
 
 ## match.tsv
 
-The yardstick the meal reader is held to, not built into the app. One row per sentence: first what a person would type, then changes to a meal that is waiting. `make match` reads every row with the app's reader (`tools/match-check`), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of M` for the M rows the file holds, and fails unless every row passes. Add a row for anything a person says that the list does not yet cover. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
+The yardstick the meal reader is held to, not built into the app. One row per sentence: first what a person would type, then changes to a meal that is waiting. `make match` reads every row with the hosted reader (`tools/match-check`; it needs an OpenRouter key, as the top README says), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of M` for the M rows the file holds, and fails unless every row passes. Add a row for anything a person says that the list does not yet cover. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
 
 - `sentence`: what the person says.
 - `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id with its name (`milk = 171269 [Milk, nonfat, ...]`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id [name] grams` joined by `+` (`my usual porridge = 169705 [Oats] 50 + ...`).
