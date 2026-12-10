@@ -205,7 +205,9 @@ ease into place. Numbers count to their new value. Respect Reduce Motion.
 Plain words, sentence case, no exclamation marks. Say "25 of 50 g", not
 "50% of protein goal achieved". Never scold: over a limit is said in words
 ("2,500 mg, 200 over"), not shown in red. When a food has no value for a
-nutrient, say "at least".
+nutrient, say "at least"; the card's info button says why, naming no data
+source: ""At least" means one of these foods has no value for that
+nutrient, so the true amount may be higher."
 
 ## Components
 

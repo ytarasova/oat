@@ -20,7 +20,7 @@ struct NutritionView: View {
                         // An "at least" amount under a limit reads as an instruction unless it can be explained.
                         if group.hasAtLeast(in: nutrition) {
                             InfoButton(label: "What \"at least\" means", id: "atLeastInfo",
-                                       text: "\"At least\" means one of these foods has no value for that nutrient in the USDA data, so the true amount may be higher.")
+                                       text: "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher.")
                         }
                     }
                     // Not a lazy grid: one made its rows only near the screen, so a jump to the newest reply below

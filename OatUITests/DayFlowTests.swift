@@ -152,7 +152,8 @@ final class DayFlowTests: XCTestCase {
 
         // One of the recorded foods lacks a value in the USDA data, so the day meets "at least".
         app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "\"At least\" means")).firstMatch.waitForExistence(timeout: 5), "no explanation of at least")
+        let atLeast = "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher."
+        XCTAssertTrue(app.staticTexts[atLeast].waitForExistence(timeout: 5), "no explanation of at least, or not in these words")
         shot("3g-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 

@@ -228,7 +228,7 @@ not in its food table. Send again when the cause is fixed. Nothing is
 logged.
 
 "At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
-nutrient in the USDA data, so the true figure may be higher.
+nutrient, so the true amount may be higher.
 
 - What it is for: [intent](docs/superpowers/specs/2026-12-08-oat-intent.md)
 - How it looks: [DESIGN.md](DESIGN.md)
