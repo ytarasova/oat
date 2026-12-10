@@ -1,0 +1,19 @@
+OatUITests/TrackersFlowTests.swift
+  s_15bbf566e2145c::t_588ba2260b0614 151,156-159,161,165-186,190,236-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4153e01959eff541f586c4c4b54b26d51f138fe8",
+  "prompts": {},
+  "sessions": {
+    "s_15bbf566e2145c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_15bbf566e2145c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
