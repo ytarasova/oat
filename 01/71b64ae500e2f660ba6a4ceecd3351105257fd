@@ -1,0 +1,19 @@
+Oat/Views/DayView.swift
+  s_7f08f7b8e808dc::t_eee5cae9791859 222,224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0171b64ae500e2f660ba6a4ceecd3351105257fd",
+  "prompts": {},
+  "sessions": {
+    "s_7f08f7b8e808dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7f08f7b8e808dc",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
