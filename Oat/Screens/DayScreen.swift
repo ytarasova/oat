@@ -323,10 +323,11 @@ import Observation
             : (summary.holdsToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
         let what = isFuture ? "still to come"
             : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
-        // A year's first week can start in the year before, in its first row: it names its month, or "29" would read
-        // as the 29th of January.
-        let name = part.start < period.start ? formats.month(.abbreviated).day() : formats.day()
-        return StripMark(id: part.start, name: part.start.formatted(name), caption: met.map { "\($0) of \(ofAll)\(soFar)" } ?? "",
+        // A year's first week can start in the year before, in its first row: its caption names that month first, or
+        // "29" would read as the 29th of January.
+        let month = part.start < period.start ? [part.start.formatted(formats.month(.abbreviated))] : []
+        let count = met.map { ["\($0) of \(ofAll)\(soFar)"] } ?? []
+        return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: (month + count).joined(separator: "\n"),
                          filled: met.map { ofAll > 0 ? Double($0) / Double(ofAll) : 0 } ?? 0, logged: met != nil,
                          isFuture: isFuture, isToday: summary.holdsToday, sentence: "\(when), \(what)")
     }
@@ -358,7 +359,7 @@ struct StripMark {
     /// The day of the month it starts on: "7".
     let name: String
     /// Its targets met, "9 of 16", or "3 of 16 so far" for today or this week; empty when nothing is logged or it is
-    /// still to come.
+    /// still to come. A year's first week, starting in the year before, has its month on the line above ("Dec").
     let caption: String
     /// The share of the targets met, from none to all, for the ring.
     let filled: Double

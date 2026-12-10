@@ -188,8 +188,16 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(marks.matching(NSPredicate(format: "label BEGINSWITH 'Today' AND label ENDSWITH 'so far'")).firstMatch.exists, "today's count does not say so far")
         shot("8a-week-strip")
 
-        // Last week is all past and has meals: a day of it opens as its Day, at its title.
+        // The week before last is named by its dates, as the phone writes a range.
         app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForNonExistence(timeout: 5), "the week before last has no title of its own")
+        for _ in 0..<10 where !app.buttons["periodWeek"].isHittable { app.swipeDown() }
+        sleep(1)
+        shot("8a2-past-week")
+        // Last week is all past and has meals: a day of it opens as its Day, at its title.
+        app.buttons["dayAfter"].tap()
         XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
         let logged = marks.matching(NSPredicate(format: "label CONTAINS 'targets met'")).firstMatch
         XCTAssertTrue(logged.exists, "no day with meals last week")

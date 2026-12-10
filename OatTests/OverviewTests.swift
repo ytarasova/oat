@@ -104,7 +104,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.showBefore()
     #expect(overview.title == "Monday, December 7")
     overview.pick(.year)
-    #expect(marks(overview).first?.name == "Dec 28")
+    #expect(marks(overview).first?.name == "28" && marks(overview).first?.caption == "Dec")
 }
 
 @MainActor @Test func theArrowsMoveByThePeriodAndStopAtTheOneThatHoldsToday() throws {
@@ -244,9 +244,9 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(Set(overview.strip.map(\.marks.count)).count == 1)
     #expect(marks(overview).count == 53)
     #expect(marks(overview).first?.sentence == "Week of 29 December 2025, nothing logged")
-    // Its ring sits in January's row, so it names its month: not the 29th of January.
-    #expect(marks(overview).first?.name == "29 Dec")
-    #expect(marks(overview)[1].name == "5")
+    // Its ring sits in January's row, so it names its month under the ring: not the 29th of January.
+    #expect(marks(overview).first?.name == "29" && marks(overview).first?.caption == "Dec")
+    #expect(marks(overview)[1].name == "5" && marks(overview)[1].caption == "")
     #expect(marks(overview).contains { $0.sentence == "Week of 7 December, 2 of 2 targets met on an average day so far" && $0.caption == "2 of 2 so far" })
     #expect(marks(overview).contains { $0.sentence == "Week of 23 November, 2 of 2 targets met on an average day" })
     #expect(marks(overview).last?.sentence == "Week of 28 December, still to come")

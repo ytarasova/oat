@@ -262,7 +262,8 @@ nutrient, say "at least".
   holds today is "This week", "This month", "This year"; another week is
   the range of its dates as the phone writes one. Every date is written in
   the phone's own order and language. A year's first week, which starts in
-  the year before, names its month in its ring ("Dec 28"). "Back to today" opens
+  the year before, keeps its day in its ring and names its month in the
+  caption under it ("Dec"). "Back to today" opens
   today's Day.
 - **Strip**: a glass card under the cards, headed by what its marks count,
   with an info button that explains the rings. A week or a month is its

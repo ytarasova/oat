@@ -140,12 +140,12 @@ private struct MarkButton: View {
         Button(action: open) {
             VStack(spacing: Theme.unit / 2) {
                 MarkRing(mark: mark, named: true)
-                // A blank line keeps every row the same height when a mark has nothing to count. Today's "so far"
-                // takes a second line rather than shrinking.
+                // A blank line keeps every row the same height when a mark has nothing to count. Today's "so far", and
+                // the month of a year's first week, take their own lines rather than shrinking.
                 Text(mark.caption.isEmpty ? " " : mark.caption)
                     .font(.caption2).foregroundStyle(Theme.onSurfaceMuted)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .lineLimit(3).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight, alignment: .top)
             .contentShape(.rect)
@@ -177,13 +177,11 @@ private struct MarkRing: View {
             }
             if mark.isToday { Circle().fill(Theme.primary).padding(Theme.markLine * 2) }
             if named {
-                // A week that starts in the month before its row names that month too ("Dec 28"), on two lines.
                 Text(mark.name).font(.caption.weight(.medium)).monospacedDigit()
                     .foregroundStyle(mark.isToday ? Theme.onPrimary : Theme.onSurface)
                     .opacity(mark.isFuture ? Theme.disabledOpacity : 1)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.5)
-                    .padding(Theme.markLine)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .padding(Theme.markLine * 2)
             }
         }
         .frame(width: Theme.markSize, height: Theme.markSize)
