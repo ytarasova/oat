@@ -123,6 +123,22 @@ components:
     backgroundColor: "{colors.dark-primary}"
     textColor: "{colors.dark-on-primary}"
     rounded: "{rounded.full}"
+  period-switch:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+    rounded: "{rounded.card}"
+    height: 44px
+  period-switch-chosen:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+  day-mark:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    size: 36px
 ---
 
 ## Overview
@@ -196,9 +212,9 @@ nutrient, say "at least".
 - **Card**: glass container for one idea: today's numbers, a meal, a
   suggestion.
 - **Big number**: `display` numeral with a `label` unit beside it.
-- **Day arrows**: two chevrons beside the title step a day back or forward;
-  the forward one is faint on today. A past day has no input bar, only
-  "Back to today".
+- **Day arrows**: two chevrons beside the title step back or forward by the
+  day, week, month or year shown; the forward one is faint on the one that
+  holds today. A past day or period has no input bar, only "Back to today".
 - **Calendar**: the system calendar for picking a day, tinted `primary` so
   its arrows and chosen day are ink, never system blue. A popover at the
   default text sizes; at accessibility sizes a sheet on the sky, the
@@ -244,6 +260,67 @@ nutrient, say "at least".
 - **Proposal buttons**: "Cancel" and "Log meal" side by side; at
   accessibility sizes stacked, each the full width, so neither label wraps.
 - **Primary button**: the single filled pill on a screen.
+- **Period switch**: Day, Week, Month, Year under the title, four pills in
+  one glass capsule; the one shown is filled `primary` with `on-primary`
+  text, the rest are ink on the glass. Each pill is at least 44 points tall.
+  At accessibility sizes it is two rows of two. It is a choice, not an
+  action, so it does not count as the screen's filled button.
+- **Overview order**: for a week, month or year, under the switch, a line
+  saying how many of its days were logged out of the days it has had ("3 of
+  7 days logged", "so far" for the period that holds today) and how many
+  targets the average day meets; then a `label` caption like the cards' own
+  ("Daily average of those 3 days", or "The one day you logged"), never a
+  second title, and the tracker cards at the daily average; then the
+  strip. The arrows move by the period shown. The title of the period that
+  holds today is "This week", "This month", "This year"; another week is
+  the range of its dates as the phone writes one. Every date is written in
+  the phone's own order and language. A year's first week, which starts in
+  the year before, keeps its day in its ring and names its month in the
+  caption under it ("Dec"). "Back to today" opens
+  today's Day.
+- **Strip**: a glass card under the cards, headed by what its marks count,
+  with an info button that explains the rings. A week or a month is its
+  days under the weekday initials, in weeks of seven; a year is its weeks,
+  named by their first day, a row for each month under the month's short
+  name. At accessibility sizes, one mark to a row with its sentence beside
+  it, and only the days that have come.
+- **Day mark**: a `day-mark` ring of ink around the date, 36 points
+  across (`Theme.markSize`) and drawn 3 points thick (`Theme.markLine`), filled clockwise from the top
+  (`Theme.markStart`) as far as the share of targets met, with "9 of 16" in
+  `label` under it, so it reads without colour; today's (this week's, in a
+  year) says "3 of 16 so far". Nothing logged: a dashed ring, 2 points on
+  and 3 off (`Theme.markDash`), in muted ink at half strength
+  (`Theme.emptyMarkOpacity`), lighter than a logged ring, and no count. A
+  year's row of weeks has 36 points for its month's short name
+  (`Theme.markRowLabel`), more at larger text sizes. Still to
+  come: no ring, the date faint, and it cannot be tapped. Today: a filled
+  ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
+  December, 9 of 16 targets met", "nothing logged", "still to come"). No
+  colour but ink.
+- **Settings order**: the key card first, so it is on the first screen;
+  then "Trackers", a `title3` heading like "Meal reading" with an info
+  button ("Daily targets. Hide a tracker to take it off the day and the
+  overview."), and one glass card per group, named and ordered as on the
+  day.
+- **Tracker row**: the name in `body` and under it a `label` note in muted
+  ink: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not
+  a target." (the amount the day measures it against, from the data), or
+  "Hidden from the day and the overview". Whose target it is is said in
+  words, never by colour. Beside the name, the target as an amount field
+  (a tinted box at least 44 points tall that grows to show the whole
+  number typed, the unit after it) and "Hide" or "Show" in
+  ink, at least 44 points. A hidden tracker's name is muted ink and it has
+  no field; a reference has no field. "Use default", a glass pill at least
+  44 points tall, shows under a changed row. A refusal is a `label` line in
+  ink under the row, no colour. At accessibility sizes the name, the field
+  and the button sit one under the other. VoiceOver reads the name and note
+  as one sentence ("Protein, target 60 g a day, yours; default 50").
+- **Keyboard Done**: a number pad has no return key, so "Done" sits above
+  the keyboard while a target is being typed, and at no other time; leaving
+  a field also keeps what was typed. A tap on an amount field selects the
+  whole number, so typing replaces it.
+- **Empty period**: a glass card in place of the tracker cards that says
+  nothing is logged and what to do, and no strip. Never rows of zeros.
 
 ## Do's and Don'ts
 

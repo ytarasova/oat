@@ -21,7 +21,7 @@ private final class Zone: @unchecked Sendable {
 
 @MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
-    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
+    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, read: read)
     screen.draft = "both"
     return screen
@@ -31,9 +31,9 @@ private final class Zone: @unchecked Sendable {
 @MainActor private func readOnlyStore(holding meals: [LoggedMeal] = [], _ use: (ModelContainer) async throws -> Void) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let writer = mealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)))
+    let writer = mealStore(try .person(ModelConfiguration(url: url)))
     for meal in meals { try writer.log(meal) }
-    try await use(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url, allowsSave: false)))
+    try await use(try .person(ModelConfiguration(url: url, allowsSave: false)))
 }
 
 /// Reads the typed meal and logs what was read, as a person tapping "Log meal" does.
@@ -108,7 +108,7 @@ private final class Zone: @unchecked Sendable {
 @MainActor @Test func aMealLoggedWhileAPastDayIsOpenIsShownInToday() async throws {
     let day = try screen()
     await day.send()
-    day.showDayBefore()  // the arrows work while the meal is read
+    day.showBefore()  // the arrows work while the meal is read
     day.log(try #require(day.proposal))
     #expect(day.isToday)
     #expect(day.dayMeals.map(\.text) == ["both"])
@@ -140,7 +140,7 @@ private final class Zone: @unchecked Sendable {
     let day = try screen()
     try await readAndLog(day)
     day.remove(try #require(day.dayMeals.first))
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.removed == nil)
 }
 
@@ -167,7 +167,7 @@ private final class Zone: @unchecked Sendable {
     let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     try await readOnlyStore(holding: [meal]) { store in
         let day = try screen(clock: clock, store: store)
-        day.showDayBefore()
+        day.showBefore()
         #expect(day.dayMeals == [meal])
         #expect(day.notice == nil)
         day.remove(meal)
@@ -189,7 +189,7 @@ private final class Zone: @unchecked Sendable {
     let meal = LoggedMeal(eatenAt: clock.now, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url))
+    let container = try ModelContainer.person(ModelConfiguration(url: url))
     try mealStore(container).log(meal)
     let day = try screen(clock: clock, store: container)
     #expect(day.dayMeals == [meal])
@@ -197,7 +197,7 @@ private final class Zone: @unchecked Sendable {
     for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
         try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
     }
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.notice == "Oat could not read your meals for this day.")
     #expect(day.dayMeals.isEmpty, "the meals of the day before stay under the new day's title")
     #expect(day.nutrition == Nutrition())
@@ -303,7 +303,7 @@ private actor Reads {
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.dayMeals.isEmpty, "yesterday's meal shows under today")
 
-    day.showDayBefore()
+    day.showBefore()
     let shown = day.day
     #expect(day.title == "Yesterday")
     clock.move(days: 1)
@@ -320,7 +320,7 @@ private actor Reads {
         let clock = Clock()
         clock.now = zone.calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
         let day = try screen(clock: clock, zone: zone)
-        day.showDayBefore()
+        day.showBefore()
         let shown = zone.calendar.dateComponents([.year, .month, .day], from: day.day)
         zone.move(to: to)
         day.checkToday()
@@ -337,7 +337,7 @@ private actor Reads {
     try await readOnlyStore { store in
         let day = try screen(clock: clock, store: store)
         await day.send()
-        day.showDayBefore()
+        day.showBefore()
         let shown = day.day
         day.log(try #require(day.proposal))
         #expect(day.notice == "Oat could not save that. Try again.")
@@ -358,9 +358,9 @@ private actor Reads {
     clock.now = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 2, hour: 12))!
     let day = try screen(clock: clock)
     #expect(day.title == "Today")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title == "Yesterday")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title.contains("31") && !day.title.contains("2026"))  // 31 December 2025 shows its year
     #expect(day.title.contains("2025"))
 }
@@ -369,13 +369,13 @@ private actor Reads {
     let clock = Clock()
     let day = try screen(clock: clock)
     try await readAndLog(day)
-    day.showDayBefore()
+    day.showBefore()
     #expect(!day.isToday)
     #expect(day.dayMeals.isEmpty)
     #expect(day.logged == nil, "the undo offer followed to another day")
     #expect(day.day == Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: clock.now)))
-    day.showDayAfter()
-    day.showDayAfter()
+    day.showAfter()
+    day.showAfter()
     #expect(day.isToday, "tomorrow opened")
     #expect(day.dayMeals.map(\.text) == ["both"])
     day.show(Calendar.current.date(byAdding: .day, value: -3, to: clock.now)!)

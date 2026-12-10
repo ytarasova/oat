@@ -4,7 +4,7 @@ import Testing
 @testable import Oat
 
 @MainActor func emptyPersonStore() throws -> ModelContainer {
-    try ModelContainer(for: Meal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    try .person(ModelConfiguration(isStoredInMemoryOnly: true))
 }
 
 /// A meal store whose earlier meals' values are for 100 g, the USDA weight the app used before it was a setting.
@@ -95,7 +95,8 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
 
     func open() throws -> [LoggedMeal] {
-        let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: copy))
+        // Opened as the app opens it, with the targets a person sets beside the meals, which that version did not have.
+        let container = try ModelContainer.person(ModelConfiguration(url: copy))
         let meals = mealStore(container)
         return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)) + meals.meals(on: Date(timeIntervalSince1970: 1_796_100_000))
     }
@@ -116,6 +117,10 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(opened.flatMap(\.items).allSatisfy { $0.foodID == nil })
     // Opened a second time, the meals read back the same, ids included: an old meal's id is kept from its first read.
     #expect(try open() == opened)
+    // A target set in that store is kept beside its meals.
+    try TargetStore(try .person(ModelConfiguration(url: copy))).set(TargetChoice(nutrient: "protein", target: 60, hidden: false))
+    #expect(try open() == opened)
+    #expect(try TargetStore(try .person(ModelConfiguration(url: copy))).all() == [TargetChoice(nutrient: "protein", target: 60, hidden: false)])
 }
 
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
@@ -127,7 +132,7 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
 
     func calories(_ foods: FoodStore) throws -> Double {
-        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let meals = MealStore(try .person(ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
         return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)).first!.nutrition.amount("calories")
     }
     let before = try calories(try fixtureFoods())

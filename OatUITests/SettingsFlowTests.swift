@@ -49,6 +49,7 @@ final class SettingsFlowTests: XCTestCase {
 
         app.secureTextFields["keyField"].tap()
         app.secureTextFields["keyField"].typeText(madeUpKey)
+        XCTAssertFalse(app.buttons["targetDone"].exists, "the trackers' Done shows over the key field")
         let masked = app.secureTextFields["keyField"].value as? String ?? ""
         XCTAssertFalse(masked.isEmpty || masked == "Paste your key", "the field shows nothing in it")
         XCTAssertFalse(masked.contains("test-key"), "the field shows the key")

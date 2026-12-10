@@ -23,7 +23,7 @@ One row per nutrient Oat can track. Written by hand. A group's nutrients are lis
   - `reach`: a daily amount to reach.
   - `limit`: a daily amount to stay under.
   - `reference`: shown against a daily value, with nothing to meet.
-- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero. The app calls it the default target. A person's own target comes in a later version, is kept apart from this and overrides it for that person; this row stays the default.
+- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero. The app calls it the default target. A person's own target, set in the app's settings, is kept on their phone apart from this and overrides it for them; this row stays the default, and a change to it reaches every person who has not set their own.
 - `colour`: the name of a bar colour in `DESIGN.md` (`green`, `amber`, `blue`, `lilac`) for its bar. Empty, or a name that is not one of these, means the plain bar. A row may end before this cell.
 
 ## groups.tsv
@@ -51,6 +51,7 @@ Limits built into the app, the label for food amounts, and the name of the model
 - `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs. It describes `foods.tsv` itself, the weight its values are for: changing it means changing that file too.
 - `grams_the_values_of_earlier_meals_are_for`: the weight of food the values are for in meals stored by an earlier version of the app, which kept no weight with them (100, the USDA weight the app used then). It describes meals already stored: never change it, and do not change it along with the setting above. Changing `grams_the_nutrient_values_are_for` leaves those meals' totals as they were.
 - `most_words_in_one_search`: the most words one lookup reads; a word given twice is read once, and the words past this many are not read. Each word adds to the work of a lookup, and the model writes the words of its lookups, so this keeps one lookup small. 8 is far past the few words that name one food.
+- `most_times_its_default_a_target_may_be`: the largest daily target a person may set in settings, as a multiple of the tracker's default target in `nutrients.tsv`. A larger one is refused in words beside the field and nothing is kept. 10 lets a person go far past any default (500 g of protein, 23,000 mg of sodium) and still catches a slip of the finger such as an extra zero or two.
 - The seven rows from `learned_items_sent_to_the_model` to `most_characters_in_one_meal` are read by the hosted reader (`Oat/Services/HostedReader.swift`) and by `make match`; it is the reader the app reads every meal with. The build requires every one.
 - `learned_items_sent_to_the_model`: how many of the things the person taught Oat (their words for one food, or for a dish) are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
 - `reader_model`: the OpenRouter name of the model that reads a meal into foods and amounts. The owner has not confirmed it yet.
