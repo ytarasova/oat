@@ -207,7 +207,9 @@ final class TrackersFlowTests: XCTestCase {
     @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
         for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * part {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            // In the cards' right margin, where no text is: at the largest text the key card's link fills the width,
+            // and a press on it opened Safari.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.7))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
         }
         sleep(1)
