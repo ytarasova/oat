@@ -131,8 +131,8 @@ private actor Gate {
     #expect(day.draft == "")
     day.log()
     #expect(day.dayMeals.map { $0.items.map(\.name) } == [[both.name]])
-    // Everything said, so a meal changed in the chat is not logged as the words of the change alone.
-    #expect(day.dayMeals.map(\.text) == ["both\nno a"])
+    // The words that began the meal, not its changes, which read as things eaten on the day's card.
+    #expect(day.dayMeals.map(\.text) == ["both"])
 }
 
 /// The model, not the app, says the words began another meal: the chat starts again from them, the meal waiting is
@@ -576,6 +576,21 @@ private actor Reads {
 }
 
 // MARK: what the reply says
+
+@MainActor @Test func theFieldInvitesAChangeWhileAMealWaitsAndAPastDaySaysOneWaits() async throws {
+    let day = try screen()
+    #expect(day.placeholder == "What did you eat?")
+    #expect(day.backToToday == "Back to today")
+    await day.send()
+    #expect(day.placeholder == "Change it, or add a food")
+    day.showDayBefore()
+    #expect(day.backToToday == "Back to today, a meal is waiting")
+    day.showToday()
+    day.cancel()
+    #expect(day.placeholder == "What did you eat?")
+    day.showDayBefore()
+    #expect(day.backToToday == "Back to today")
+}
 
 @Test func aReplySaysEachFoodWithItsAmountAndAGuessInWords() {
     #expect(two.items[0].line(unit: "g") == "Both, 100 g, a guess")

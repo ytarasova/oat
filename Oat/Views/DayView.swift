@@ -172,7 +172,7 @@ struct DayView: View {
                     .accessibilityIdentifier("reading")
             }
             if !screen.isToday {
-                Button("Back to today", action: screen.showToday)
+                Button(screen.backToToday, action: screen.showToday)
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)
                     .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))

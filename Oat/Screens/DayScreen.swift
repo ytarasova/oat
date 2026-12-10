@@ -68,6 +68,8 @@ struct Exchange: Identifiable, Equatable {
     /// The chat the screen shows. It belongs to today's input bar: a past day shows none, and it is there again, as it
     /// was, back on today, and on the new today after midnight.
     var conversation: [Exchange] { isToday ? chat : [] }
+    /// Whether a meal is waiting on today, whichever day is shown.
+    var mealWaiting: Bool { !chat.isEmpty }
     /// The meal waiting for approval: the newest reply, with the person's corrections.
     var pending: ProposedMeal? { conversation.last?.reply }
     /// While a change is read, the meal it changes is neither logged nor dropped: its answer replaces it.
