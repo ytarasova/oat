@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import os
 
 /// A meal the person confirmed, as the person's store keeps it. The class name and fields are the stored shape:
 /// meals logged by earlier versions are read through them, so they are not renamed.
@@ -26,6 +27,10 @@ import SwiftData
     private var context: ModelContext { container.mainContext }
     /// The grams the nutrient values of a meal logged before that weight was stored are for: the database's setting of their own.
     private let valuesPerOfEarlierMeals: Double
+    private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
+
+    /// A meal to remove that the store does not hold.
+    struct NoSuchMeal: Error {}
 
     init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double) {
         self.container = container
@@ -46,9 +51,13 @@ import SwiftData
             }
             return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items)
         }
-        // Kept so the same meal has the same id next time. On a store that cannot be written the id lasts until the
-        // app closes, and the meals still read.
-        if gaveAnId { try? context.save() }
+        // Kept so the same meal has the same id next time. If the store cannot be written the meals still read and
+        // the id lasts until the app closes, so this is logged, never shown: the error kind only, never a meal.
+        if gaveAnId {
+            do { try context.save() } catch {
+                Self.log.error("Giving earlier meals an id was not saved: \((error as NSError).domain) \((error as NSError).code)")
+            }
+        }
         return read
     }
 
@@ -59,7 +68,10 @@ import SwiftData
 
     func remove(_ meal: LoggedMeal) throws {
         let id: UUID? = meal.id
-        try context.delete(model: Meal.self, where: #Predicate { $0.id == id })
+        let found = try context.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.id == id }))
+        // Saving a delete that matched nothing succeeds, and the screen would say "Meal removed" over a meal still there.
+        guard !found.isEmpty else { throw NoSuchMeal() }
+        for meal in found { context.delete(meal) }
         try save()
     }
 

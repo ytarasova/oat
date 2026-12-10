@@ -55,6 +55,14 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(try meals.meals(on: noon) == [second], "removing one meal removed the other logged at the same time")
 }
 
+@MainActor @Test func removingAMealThatIsNotStoredThrowsAndKeepsTheOthers() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let kept = meal("kept", at: noon)
+    try meals.log(kept)
+    #expect(throws: (any Error).self) { try meals.remove(meal("never logged", at: noon)) }
+    #expect(try meals.meals(on: noon) == [kept])
+}
+
 @MainActor @Test func aLoggedFoodKeepsItsDatabaseId() throws {
     let meals = mealStore(try emptyPersonStore())
     try meals.log(meal("both", at: noon))

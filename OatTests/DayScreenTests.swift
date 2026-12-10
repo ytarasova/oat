@@ -167,6 +167,14 @@ private final class Zone: @unchecked Sendable {
     }
 }
 
+@MainActor @Test func removingAMealThatIsNotThereSaysSoInsteadOfMealRemoved() async throws {
+    let day = try screen()
+    let stranger = LoggedMeal(eatenAt: noon, text: "never logged", items: [])
+    day.remove(stranger)
+    #expect(day.notice == "Oat could not save that. Try again.")
+    #expect(day.removed == nil, "an undo was offered for a meal that was never removed")
+}
+
 @MainActor @Test func aDayThatCannotBeReadShowsNoMealsFromTheDayBefore() async throws {
     let clock = Clock()
     let meal = LoggedMeal(eatenAt: clock.now, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])

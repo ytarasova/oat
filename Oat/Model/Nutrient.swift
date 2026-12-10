@@ -21,8 +21,8 @@ struct Nutrient: Equatable, Sendable {
 struct TrackerGroup: Equatable, Sendable {
     let trackers: [Tracker]
     var name: String { trackers[0].nutrient.group }
-    /// Tells one card from another even when the data lists a group in two runs of rows.
-    var id: String { trackers[0].nutrient.key }
+    /// A group is listed once in `groups.tsv` and the nutrients come grouped, so its name tells one card from another.
+    var id: String { name }
     /// How many trackers sit side by side on the card.
     var perRow: Int { trackers[0].nutrient.perRow }
 

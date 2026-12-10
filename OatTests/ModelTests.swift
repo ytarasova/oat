@@ -30,13 +30,6 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
     #expect(!groups[0].hasAtLeast(in: Food(id: 6, name: "A and C", values: ["a": 1, "c": 1], valuesPer: 100).nutrition(grams: 1)))
 }
 
-@Test func aGroupSplitIntoTwoRunsOfRowsStillGivesCardsToldApart() {
-    let other = Nutrient(key: "c", name: "C", unit: "g", group: "One", kind: .reach, defaultTarget: 5, colour: "", perRow: 1)
-    let groups = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit,target: 2300), Tracker(nutrient: other, target: 5)])
-    #expect(groups.map(\.name) == ["One", "Two", "One"])
-    #expect(Set(groups.map(\.id)).count == 3)
-}
-
 @Test func aLoggedFoodWithNoWeightItsValuesAreForReadsAsUnknownNotACrash() {
     let item = LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: nil)
     #expect(item.nutrition.amount("a") == 0)

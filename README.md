@@ -77,4 +77,4 @@ only the ones above it in this list:
   target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
 - `Services`: the meal reader.
 - `Screens`: one observable screen model per screen, holding its state and actions.
-- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal.
+- `Views`: SwiftUI that draws a screen model. A view never fetches, saves or reads a meal; that holds for every view except the "Is this right?" sheet, which still edits and checks the waiting meal until the chat approval change replaces it.
