@@ -284,9 +284,10 @@ struct HostedReader: Sendable {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
+        // Empty words are found in nothing, so they are refused too.
         let said = [text] + (waiting?.items.map(\.phrase) ?? [])
         guard answer.foods.allSatisfy({ item in
-            !item.words.isEmpty && said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
+            said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
         }) else { throw ReadFailure.malformed }
         // A figure in the line would be the model's, not the database's, so a line holding a digit is not shown.
         let reply = answer.reply.contains(where: \.isNumber) ? nil : answer.reply
