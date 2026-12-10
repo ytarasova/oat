@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 16:25 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 16:42 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 16:25 UTC
+Watched: 2026-12-10 16:42 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -100,6 +100,8 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 
 ## Rulings
 
+- For the owner before Oat goes to anyone else (not built, noted 2026-12-10): after the wording cut the owner asked for, no screen says that typed meals and learned meals are sent to an outside service. The owner was told and the cut stays. A release to other people or an app store needs one consent line at first launch. Also asked by the owner: "should we name it Oats instead of Oat?"; answered with a recommendation to keep Oat; no decision yet, nothing renamed.
+
 - Owner's ask, 2026-12-10 15:50 UTC, for the next plan after this goal (not part of its ending): "for corrections on a meal, can we have something like threads in that message?", answered with "the meal card is the thread", which the owner confirmed: "yes, this is what I meant". Shape agreed: tap a meal card, waiting or logged; the bar reads "Change this meal"; what is typed or said changes that meal only and the card updates in place; one quiet line under it, "Changed 2 times", opens the earlier versions; a corrected meal replaces what Oat learned from its first version. New against today: changing a logged meal (today it can only be removed) and the line of earlier versions. A design frame goes to the owner before any code.
 
 - Owner's decision, 2026-12-10 15:45 UTC, "keep it": asked whether what Oat learned (earlier meal sentences, their foods and amounts, up to the count in the data's settings) should be sent to OpenRouter with each typed meal as built, stay on the phone, or sit behind a switch, the owner chose as built. The chat PR merges when its checks pass. The constitution's line that logged meals stay on the phone (§IX.1) still needs rewording.
@@ -167,3 +169,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 13:55 UTC: PR #13 (plan 4: the overview and trackers in settings) merged into main as aa96c98 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on baa7824. G7 holds. CI's first failure led to a real fault fixed at baa7824: only the line of digits in a target's box took a tap. Owner asked to speed up: ruling recorded, fewer review rounds from here. Chat branch merged with the overview work at 2fd47c1, walks running
 - 2026-12-10 14:49 UTC: Chat branch merged with the overview work (merge 0432e9b, 13 conflicts, 242 Swift and 112 Python tests pass by the implementer); three of four walks pass; the trackers walk fails only after the other walks run first: its scroll helper drags one way and overshoots the Trackers heading. One shared two-way scroll helper is being written
 - 2026-12-10 16:25 UTC: Owner: 'keep it' (learned meals sent as built); 'the meal card is the thread' recorded for the next plan; 'please remove all the stupid wording around openrouter' and 'nobody needs to know the implementation details there': wording cut on the chat branch at 5242b4d (242 Swift, 112 Python by the implementer), lessons in PR #14. Two walk assertions failed in the full run (a tap sent during a fling; a check on the field's reported height); both fixed in the walk by the run itself, full walk rerunning
+- 2026-12-10 16:42 UTC: Chat branch at e13b847 (chat/approval and chat/approval-s2 pushed): the run's own rerun, 112 Python and 242 Swift tests pass, full walk 4 of 4 with 101 frames, make nodata passes. Lessons PR #14 green on all four checks, left for the owner to read and merge as its body says. Frame read, one code read of the merge and after, and the PR body are in flight
