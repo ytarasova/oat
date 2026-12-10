@@ -245,7 +245,10 @@ nutrient, say "at least".
 - **Chat**: a meal typed is approved in a chat at the foot of the day, just
   above the input bar, never in a sheet. It belongs to today's input bar: a
   past day shows none of it. Sending moves the chat into view and keeps the
-  keyboard up, so a change can be typed at once. Two kinds of turn, both
+  keyboard up, so a change can be typed at once; at accessibility sizes the
+  keyboard goes when the reply comes, so Oat's line and a food have room, and
+  a tap in the field brings it back. While a meal waits the empty field is
+  one line and invites a change. Two kinds of turn, both
   glass on the sky, no tails, no avatars, no colour:
   - **Said**: the person's words, `body` ink, right-aligned in a glass box
     with `rounded.control` corners, two `screen-padding`s in from the left.

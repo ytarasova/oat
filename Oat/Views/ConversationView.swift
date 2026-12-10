@@ -6,6 +6,9 @@ import SwiftUI
 struct ConversationView: View {
     let screen: DayScreen
 
+    /// The scroll position of an exchange's reply card, Oat's line at its top.
+    static func replyID(_ exchange: Exchange.ID) -> String { "reply-\(exchange)" }
+
     var body: some View {
         ForEach(screen.conversation.dropLast()) { exchange in
             Said(text: exchange.said).id(exchange.id)
@@ -15,7 +18,7 @@ struct ConversationView: View {
         if let newest = screen.conversation.last {
             Said(text: newest.said).id(newest.id)
             DroppedNote(exchange: newest)
-            NewestReply(screen: screen, meal: newest.reply)
+            NewestReply(screen: screen, meal: newest.reply).id(Self.replyID(newest.id))
         }
     }
 }
