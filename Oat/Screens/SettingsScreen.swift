@@ -115,7 +115,8 @@ import Observation
             kept = key.count < 2 * Self.shown ? "Key kept" : "Key ending in \(key.suffix(Self.shown))"
         } catch {
             kept = nil
-            message = "Oat could not check for your key. Try again."
+            // Nothing on the screen checks again: opening settings again does.
+            message = "Oat could not check for your key. Close \(Self.title) and open it again."
         }
     }
 }

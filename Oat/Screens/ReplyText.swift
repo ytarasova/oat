@@ -24,6 +24,19 @@ extension DayScreen {
     var bringBackLabel: String { "Bring it back" }
     /// A past day's way back; it says when a meal is waiting there, since a past day shows none of the chat.
     var backToToday: String { mealWaiting ? "Back to today, a meal is waiting" : "Back to today" }
+    /// Above the field from the start of listening until the last words are in, so listening is said in words, not
+    /// shown by colour or motion alone; nil otherwise.
+    var listeningLine: String? {
+        if isListening { return "Listening. Your words appear in the field." }
+        return isFinishing ? "Getting your last words…" : nil
+    }
+    /// The microphone's name for VoiceOver, which says what a tap does: while listening, and while the last words are
+    /// awaited, it is the stop button.
+    var listenLabel: String { isHearing ? "Stop listening" : "Start listening" }
+    /// Under a refusal the person can change in the Settings app: opens Oat's own page there.
+    var openSettingsLabel: String { "Open Settings" }
+    /// Said by VoiceOver once when listening starts and once when it ends, never word by word.
+    var listeningAnnouncement: String { isHearing ? "Listening" : "Stopped listening" }
 }
 
 extension Exchange {

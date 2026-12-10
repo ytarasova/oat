@@ -41,8 +41,9 @@ private final class Reader: @unchecked Sendable {
     }
 }
 
-/// Holds whoever passes until it is opened, so a test can act while a meal is read, with no clock involved.
-private actor Gate {
+/// Holds whoever passes until it is opened, so a test can act while a meal is read, with no clock involved. The
+/// reader's and the listener's tests use it too.
+actor Gate {
     private var isOpen = false
     private var held: [CheckedContinuation<Void, Never>] = []
     func passed() async {
@@ -56,12 +57,12 @@ private actor Gate {
 }
 
 @MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, memory: ModelContainer? = nil,
-                               foods: FoodStore? = nil,
+                               foods: FoodStore? = nil, phone: Phone = Phone(),
                                _ read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading = { _, _, _ in .meal(proposed) }) throws -> DayScreen {
     let store = try store ?? emptyPersonStore()
     let learning = Learning(memory: MemoryStore(memory ?? store), foods: try foods ?? fixtureFoods())
     let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
-                           now: { clock.now }, calendar: { zone.calendar }, read: read)
+                           now: { clock.now }, calendar: { zone.calendar }, listener: phone.listener(), read: read)
     screen.draft = "both"
     return screen
 }
@@ -697,6 +698,298 @@ private actor Reads {
     #expect(day.title.contains("7") && !day.title.contains("2026"), "a day this year names no year: \(day.title)")
     day.showToday()
     #expect(day.isToday)
+}
+
+// MARK: speaking a meal
+
+@MainActor @Test func listeningShowsAndTheFieldFollowsTheWords() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    day.draft = ""
+    await day.listen()
+    #expect(day.isListening)
+    #expect(day.isHearing)
+    #expect(phone.started == 1)
+    for words in ["two", "two eggs", "two eggs and toast"] {
+        phone.say(.words(words))
+        #expect(day.draft == words)
+    }
+    // The field setting its own text again, as a field may, is not typing.
+    day.draft = day.draft
+    #expect(day.isListening, "the field's own text, set again, ended listening")
+    #expect(phone.released == 0)
+    #expect(day.dayMeals.isEmpty, "listening logged a meal")
+}
+
+/// The return key while Oat listens or awaits the last words does nothing: send is off until they are in, and the
+/// words are not cut off.
+@MainActor @Test func theReturnKeyWhileListeningOrFinishingDoesNothing() async throws {
+    let phone = Phone()
+    phone.wait = .seconds(5)
+    let day = try screen(phone: phone)
+    final class Seen { var finishing = false, draft = "" }
+    let seen = Seen()
+    phone.onFinish = {
+        Task {
+            day.draft = day.draft + "\n"
+            seen.finishing = day.isFinishing
+            seen.draft = day.draft
+            phone.say(.final("and a"))
+        }
+    }
+    await day.listen()
+    phone.say(.words("and"))
+    day.draft = day.draft + "\n"
+    #expect(day.isListening, "the return key ended listening")
+    #expect(day.draft == "both and")
+    #expect(phone.released == 0)
+    // Return pressed with the cursor in the middle of the text.
+    day.draft = "both\n and"
+    #expect(day.isListening, "a return in the middle of the text ended listening")
+    #expect(day.draft == "both and")
+    #expect(phone.released == 0)
+    // A paste ending in a line break, which the field would take for the return key and send.
+    day.draft = "both and eggs\n"
+    #expect(day.isListening, "a paste with a line break ended listening")
+    #expect(day.draft == "both and", "a paste with a line break changed the field while listening")
+    #expect(phone.released == 0)
+    await day.stopListening()
+    #expect(seen.finishing, "the return key ended the wait for the last words")
+    #expect(seen.draft == "both and")
+    #expect(day.draft == "both and a", "the last words were lost")
+}
+
+/// The heard words follow the text already in the field after one space; none is added when the text ends in one.
+@MainActor @Test func textAlreadyInTheFieldIsKeptAndTheWordsFollowIt() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    await day.listen()
+    #expect(day.draft == "both", "the text in the field changed before a word was heard")
+    phone.say(.words("and a"))
+    #expect(day.draft == "both and a")
+    await day.stopListening()
+    day.draft = "both, "
+    await day.listen()
+    phone.say(.words("and a"))
+    #expect(day.draft == "both, and a")
+}
+
+/// Stop: the microphone goes off and the last words are awaited, with send off and the bar saying so; then they land
+/// and the words are ordinary text that nothing sends by itself.
+@MainActor @Test func aStopWaitsForTheLastWordsWithSendOffThenTheyLand() async throws {
+    let phone = Phone()
+    phone.wait = .seconds(5)
+    let reader = Reader(.meal(proposed))
+    let day = try screen(phone: phone) { reader.read($0, $1, $2) }
+    final class Seen { var finishing = false, canSend = true, line: String?, label = "" }
+    let seen = Seen()
+    phone.onFinish = {
+        Task {
+            seen.finishing = day.isFinishing && !day.isListening && day.isHearing
+            seen.canSend = day.canSend
+            seen.line = day.listeningLine
+            seen.label = day.listenLabel
+            phone.say(.final("and a"))
+        }
+    }
+    #expect(day.listenLabel == "Start listening")
+    await day.listen()
+    #expect(day.listeningLine == "Listening. Your words appear in the field.")
+    #expect(day.listenLabel == "Stop listening")
+    #expect(day.listeningAnnouncement == "Listening")
+    #expect(!day.canSend, "send is on while listening: a tap would send the words so far")
+    phone.say(.words("and"))
+    await day.stopListening()
+    #expect(seen.finishing, "the wait for the last words was not shown")
+    #expect(!seen.canSend, "send was on before the last words were in")
+    #expect(seen.line == "Getting your last words…")
+    #expect(seen.label == "Stop listening")
+    #expect(day.draft == "both and a")
+    #expect(!day.isHearing)
+    #expect(day.listeningLine == nil)
+    #expect(day.listenLabel == "Start listening")
+    #expect(day.listeningAnnouncement == "Stopped listening")
+    #expect(day.canSend)
+    #expect(reader.asked.isEmpty, "the heard words were sent by themselves")
+    #expect(day.dayMeals.isEmpty)
+    #expect(phone.released == 1)
+    // Ordinary text now: an edit is kept and starts nothing.
+    day.draft = "both and an a"
+    #expect(phone.started == 1)
+    #expect(day.draft == "both and an a")
+}
+
+@MainActor @Test func typingWhileListeningEndsItAndKeepsTheWords() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    await day.listen()
+    phone.say(.words("and a"))
+    day.draft = "both and a, b"
+    #expect(!day.isListening)
+    #expect(phone.released == 1, "the microphone stayed open")
+    #expect(day.draft == "both and a, b")
+    phone.say(.words("and a late word"))
+    #expect(day.draft == "both and a, b", "words heard after typing changed what was typed")
+}
+
+/// Send is off while listening: the person stops first. Once sent, the microphone is off while the meal is read, so a
+/// reply never arrives while listening. A send that did go would wait at the gate for good; the limit makes that a failure.
+@MainActor @Test(.timeLimit(.minutes(1))) func sendIsOffWhileListeningAndTheMicrophoneWhileReading() async throws {
+    let phone = Phone(), gate = Gate()
+    let reader = Reader(.meal(proposed))
+    let day = try screen(phone: phone) { text, waiting, taught in
+        await gate.passed()
+        return reader.read(text, waiting, taught)
+    }
+    await day.listen()
+    phone.say(.words("and a"))
+    await day.send()
+    #expect(reader.asked.isEmpty, "a send while listening went")
+    #expect(day.isListening)
+    await day.stopListening()
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(!day.isListening)
+    #expect(phone.released == 1, "the microphone stayed open")
+    #expect(!day.canListen, "the microphone is on while a meal is read")
+    await day.listen()
+    #expect(phone.started == 1, "listening started while a meal was read")
+    await gate.open()
+    await sending.value
+    #expect(reader.asked.map(\.text) == ["both and a"])
+    #expect(day.pending?.items == proposed.items)
+    #expect(!day.isListening)
+    #expect(day.draft == "")
+    #expect(day.canListen)
+}
+
+/// The microphone was tapped and the phone's permission question is still open when the person sends: the send goes,
+/// and that start never begins listening while the meal is read.
+@MainActor @Test(.timeLimit(.minutes(1))) func aSendWhileThePermissionQuestionIsOpenNeverStartsListening() async throws {
+    let phone = Phone(), asking = Gate(), reading = Gate()
+    phone.whileAsking = { await asking.passed() }
+    let reader = Reader(.meal(proposed))
+    let day = try screen(phone: phone) { text, waiting, taught in
+        await reading.passed()
+        return reader.read(text, waiting, taught)
+    }
+    let listening = Task { await day.listen() }
+    while phone.asked == 0 { await Task.yield() }
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    // The person answers the question while the meal is read.
+    await asking.open()
+    await listening.value
+    #expect(phone.started == 0, "a start whose question was open during a send began listening while the meal was read")
+    #expect(!day.isListening)
+    await reading.open()
+    await sending.value
+    #expect(reader.asked.map(\.text) == ["both"])
+}
+
+@MainActor @Test func anotherDayEndsListeningAndKeepsTheWords() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    await day.listen()
+    phone.say(.words("and a"))
+    day.showBefore()
+    #expect(!day.isListening)
+    #expect(phone.released == 1)
+    day.showToday()
+    #expect(day.draft == "both and a")
+}
+
+/// What the day view calls when settings open, and the app going to the background: each ends listening and keeps the words.
+@MainActor @Test func settingsAndTheBackgroundEndListeningAndKeepTheWords() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    await day.listen()
+    phone.say(.words("and a"))
+    day.endListening()
+    #expect(!day.isListening)
+    #expect(phone.released == 1)
+    #expect(day.draft == "both and a")
+
+    await day.listen()
+    phone.say(.words("and b"))
+    let leave = try #require(phone.leave)
+    leave()
+    #expect(!day.isListening)
+    #expect(phone.released == 2)
+    #expect(day.draft == "both and a and b")
+}
+
+@MainActor @Test func aRefusalShowsTheListenersMessageAndLeavesTheText() async throws {
+    // Whether the person can allow it in Settings, so the screen offers to open Oat's page there.
+    let refusals: [(String, Bool, (Phone) -> Void)] = [
+        ("To speak a meal, allow the microphone for Oat in the Settings app.", true, { $0.microphone = false }),
+        ("To speak a meal, allow speech recognition for Oat in the Settings app.", true, { $0.speech = .denied }),
+        ("This phone does not allow speaking a meal. Type it instead.", false, { $0.speech = .restricted }),
+        ("Speaking a meal does not work in this phone's language. Type it instead.", false, { $0.onDevice = false }),
+    ]
+    for (message, inSettings, refuse) in refusals {
+        let phone = Phone()
+        refuse(phone)
+        let day = try screen(phone: phone)
+        #expect(day.openSettingsLabel == "Open Settings")
+        await day.listen()
+        #expect(day.notice == message)
+        #expect(day.canOpenSettings == inSettings, "\(message)")
+        #expect(day.draft == "both")
+        #expect(!day.isListening)
+        // Typing still works, and clears the message as it clears every message.
+        day.draft = "both and a"
+        #expect(day.draft == "both and a")
+        #expect(day.notice == nil)
+        #expect(!day.canOpenSettings)
+    }
+}
+
+@MainActor @Test func aHeardLineBreakDoesNotSend() async throws {
+    let phone = Phone()
+    let reader = Reader(.meal(proposed))
+    let day = try screen(phone: phone) { reader.read($0, $1, $2) }
+    await day.listen()
+    phone.say(.words("and a\n"))
+    #expect(!day.draft.contains("\n"), "a heard line break reached the field")
+    phone.say(.words("and a\nand b"))
+    #expect(day.draft == "both and a and b")
+    #expect(day.isListening)
+    #expect(reader.asked.isEmpty)
+}
+
+/// The microphone is in the field's bar: on a week holding today it is there while the field is, and with a meal waiting
+/// the bar says "Back to today, a meal is waiting" instead, so neither is offered; a past day has neither.
+@MainActor @Test func theMicrophoneIsOfferedOnlyWhereTheFieldIs() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone)
+    day.pick(.week)
+    #expect(day.canType && day.canListen)
+    day.pick(.day)
+    await day.send()
+    day.pick(.week)
+    #expect(!day.canType && !day.canListen)
+    await day.listen()
+    #expect(phone.started == 0, "listening started where the bar offers only the way back to the meal waiting")
+    day.showToday()
+    #expect(day.canListen)
+    day.showBefore()
+    #expect(!day.canListen)
+}
+
+@MainActor @Test func withAMealWaitingTheHeardWordsAreSentAsAChange() async throws {
+    let phone = Phone()
+    let reader = Reader(.meal(two), .meal(changed))
+    let day = try screen(phone: phone) { reader.read($0, $1, $2) }
+    await day.send()
+    let waiting = try #require(day.pending)
+    #expect(day.canListen)
+    await day.listen()
+    phone.say(.final("no a"))
+    await day.send()
+    #expect(reader.asked.map(\.text) == ["both", "no a"])
+    #expect(reader.asked[1].waiting == waiting, "the spoken change was read without the meal it changes")
+    #expect(day.pending?.items == changed.items)
 }
 
 // MARK: what the reply says

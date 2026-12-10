@@ -310,7 +310,7 @@ private struct ReadFailed: Error {}
     let meals = mealStore(container)
     try meals.log(LoggedMeal(eatenAt: noon, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)]))
     let day = DayScreen(meals: meals, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()), trackers: { screen.trackers },
-                        foodUnit: "g", now: { noon }, read: { _, _, _ in .nothingFound })
+                        foodUnit: "g", now: { noon }, listener: Phone().listener(), read: { _, _, _ in .nothingFound })
     day.pick(.week)
     #expect(try #require(day.summary).targetsShown == 2)
     #expect(try #require(day.summary).averageMet == 1, "200 mg is under the 2300 mg limit; 10 g is short of 50 g")

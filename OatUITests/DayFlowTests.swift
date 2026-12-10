@@ -5,18 +5,20 @@ import XCTest
 /// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
 /// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
 /// needs no key and reaches no network. The answers are written by hand and name foods by their ids in the database;
-/// the walk reads the names from `data/foods.tsv`.
+/// the walk reads the names from `data/foods.tsv`. Speaking a meal is walked with scripted words, never heard ones.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
     private let noFood = "Oat found no food in that. Try naming what you ate."
     // The messages the person reads for each refusal, as the app words them.
     private let keyRefused = "Your key was not accepted. Check it in Settings."
-    private let noCredit = "Your key has no credit left."
+    private let noCredit = "Your key has no credit left. Add credit where you got your key."
     private let busy = "Try again in a minute."
     private let offline = "No connection. Try again."
     // The recorded answer names its unknown food by the person's words "a bowl of oats".
     private let unknownFood = "Oat could not match \"a bowl of oats\". Try naming it another way."
     private let noKey = "Add your key in Settings."
+    private let microphoneRefused = "To speak a meal, allow the microphone for Oat in the Settings app."
+    private let speechRefused = "To speak a meal, allow speech recognition for Oat in the Settings app."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
@@ -26,7 +28,7 @@ final class DayFlowTests: XCTestCase {
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type what you ate below."].exists, "the day is not empty; run through `make shots`")
+        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type or say what you ate below."].exists, "the day is not empty; run through `make shots`")
         shot("1-empty-day")
 
         // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
@@ -150,7 +152,8 @@ final class DayFlowTests: XCTestCase {
 
         // One of the recorded foods lacks a value in the USDA data, so the day meets "at least".
         app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "\"At least\" means")).firstMatch.waitForExistence(timeout: 5), "no explanation of at least")
+        let atLeast = "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher."
+        XCTAssertTrue(app.staticTexts[atLeast].waitForExistence(timeout: 5), "no explanation of at least, or not in these words")
         shot("3g-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
@@ -287,7 +290,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal removed")
         XCTAssertFalse(app.buttons["remove"].exists)
         // The day is empty again: its line shows under "Meals", above the undo bar and the input bar, once the scroll settles.
-        let empty = app.staticTexts["Nothing logged yet. Type what you ate below."]
+        let empty = app.staticTexts["Nothing logged yet. Type or say what you ate below."]
         XCTAssertTrue(empty.waitForExistence(timeout: 5), "no empty-day line after removing the last meal")
         sleep(1)
         XCTAssertLessThanOrEqual(empty.frame.maxY, app.buttons["undo"].frame.minY, "the empty-day line is under the bars")
@@ -350,6 +353,194 @@ final class DayFlowTests: XCTestCase {
         shot("8b-long-meal-scrolled")
         app.buttons["cancel"].tap()
         XCTAssertTrue(reader.allGiven)
+    }
+
+    /// Speaks a meal through the microphone in the bar. A simulator cannot hear and the Mac's microphone is never
+    /// recorded, so the app is launched with `OAT_SPEECH`: a debug build's scripted listener "hears" these words, a few
+    /// seconds apart, and every other part of listening is the app's own. No word in these shots was spoken or heard.
+    /// It logs nothing, so the walk after it still starts from an empty day.
+    @MainActor func testSpeakAMealWithScriptedWords() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let reader = try RecordedReader()
+        let app = XCUIApplication()
+        // The last piece arrives as the final words after stop; "mild" is a mishearing the person fixes by typing.
+        let heard = "a bowl|a bowl of oats with|a bowl of oats with mild"
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk", "OAT_SPEECH": heard]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        let listen = app.buttons["listen"]
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(listen.frame.width, 44)
+        XCTAssertFalse(app.staticTexts["listening"].exists)
+        shot("9a-microphone")
+
+        listen.tap()
+        expectField(app, "a bowl")
+        XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
+        XCTAssertEqual(listen.label, "Stop listening")
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "send is on while listening")
+        shot("9b-listening")
+        expectField(app, "a bowl of oats with")
+        shot("9c-more-words")
+
+        // The return key while listening does nothing: no send, no line break left in the field, still listening.
+        // A third of the way into the field, so the cursor, and the return, land inside the text every run.
+        field(app).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        field(app).typeText("\n")
+        expectField(app, "a bowl of oats with")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard did not come back")
+        XCTAssertEqual(listen.label, "Stop listening", "the return key ended listening")
+        XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
+        XCTAssertEqual(reader.requests.count, 0, "the return key sent the words while listening")
+        shot("9c2-return-while-listening")
+
+        listen.tap()
+        expectListeningLine(app, "Getting your last words…")
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "send is on before the last words are in")
+        shot("9d-finishing")
+        expectField(app, "a bowl of oats with mild")
+        XCTAssertFalse(app.staticTexts["listening"].exists, "the listening line stays")
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertTrue(app.buttons["sendMeal"].isEnabled)
+        XCTAssertEqual(reader.requests.count, 0, "the heard words were sent by themselves")
+        XCTAssertEqual(said(app).count, 0)
+        shot("9e-last-words")
+
+        // The heard words are ordinary text: the person fixes the misheard word by typing, then sends.
+        field(app).coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field(app).typeText(XCUIKeyboardKey.delete.rawValue + "k")
+        XCTAssertEqual(field(app).value as? String, meal)
+        shot("9f-edited")
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: \(meal)")
+        try expectFoods(app, "oats-and-milk")
+        sleep(1)
+        shot("9g-sent-reply")
+        // With a meal waiting the microphone is there and on: a spoken change is sent as a typed one is.
+        putKeyboardAway(app)
+        XCTAssertTrue(listen.isEnabled, "the microphone is off with a meal waiting")
+        XCTAssertTrue(app.buttons["log"].isHittable)
+        shot("9h-microphone-meal-waiting")
+        // On this week the meal waiting is out of sight: the bar offers the way back to it in place of the field, and
+        // the microphone goes with the field.
+        app.buttons["periodWeek"].tap()
+        XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
+        XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
+        XCTAssertFalse(listen.exists, "the microphone is offered on a week with a meal waiting")
+        XCTAssertFalse(field(app).exists, "the field is offered on a week with a meal waiting")
+        shot("9h2-week-meal-waiting")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 5), "the meal waiting is gone back on today")
+        XCTAssertTrue(listen.isEnabled, "the microphone is off back on today")
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
+
+        // Dark: listening, the first words in.
+        XCUIDevice.shared.appearance = .dark
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        sleep(2)  // the appearance change is not instant
+        listen.tap()
+        expectField(app, "a bowl")
+        shot("9l-listening-dark")
+        listen.tap()
+        expectField(app, "a bowl of oats with mild")
+        XCUIDevice.shared.appearance = .light
+
+        // Opening settings while listening ends it and keeps the words heard so far.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectField(app, "a bowl")
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 10))
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        sleep(4)  // past the next scripted piece: a listener still running would have added it
+        XCTAssertEqual(field(app).value as? String, "a bowl", "the words heard were lost, or listening went on")
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertFalse(app.staticTexts["listening"].exists)
+        shot("9o-after-settings")
+
+        // The microphone refused: the listener's message where the day's messages show, the text kept, typing works.
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        field(app).tap()
+        field(app).typeText("a bowl of oats")
+        listen.tap()
+        expectMessage(app, microphoneRefused)
+        XCTAssertEqual(field(app).value as? String, "a bowl of oats", "the text was lost")
+        XCTAssertFalse(app.staticTexts["listening"].exists, "a refused microphone says it listens")
+        // Only that it is there: a tap would leave the app for the Settings app.
+        expectOpenSettings(app)
+        shot("9i-microphone-refused")
+        field(app).typeText(" with milk")
+        XCTAssertEqual(field(app).value as? String, meal, "typing does not work after a refusal")
+        shot("9j-typing-after-refusal")
+
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "speech-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectMessage(app, speechRefused)
+        expectOpenSettings(app)
+        shot("9k-speech-refused")
+
+        // The largest text: listening, and a refusal, whole.
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchEnvironment["OAT_SPEECH"] = heard
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectField(app, "a bowl")
+        let line = app.staticTexts["listening"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "no listening line at the largest text")
+        XCTAssertTrue(line.frame.minY >= 0 && line.frame.maxY <= field(app).frame.minY, "the listening line is out of sight: \(line.frame)")
+        XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
+        shot("9m-listening-largest-text")
+        listen.tap()
+        expectField(app, "a bowl of oats with mild")
+        app.terminate()
+        app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectMessage(app, microphoneRefused)
+        let message = app.staticTexts["message"]
+        XCTAssertTrue(message.frame.minY >= 0 && message.frame.maxY <= field(app).frame.minY, "the message is cut or covered: \(message.frame)")
+        expectOpenSettings(app)
+        XCTAssertLessThanOrEqual(app.buttons["openSettings"].frame.maxY, field(app).frame.minY, "Open Settings is under the field")
+        shot("9n-refused-largest-text")
+        XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
+    }
+
+    /// Waits for the meal field to hold `text`.
+    @MainActor private func expectField(_ app: XCUIApplication, _ text: String) {
+        let found = expectation(for: NSPredicate(format: "value == %@", text), evaluatedWith: field(app))
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 20), .completed, "the field holds \"\(field(app).value as? String ?? "")\", not \"\(text)\"")
+    }
+
+    /// The "Open Settings" button under a refusal is there, at least 44 points tall. It is not tapped.
+    @MainActor private func expectOpenSettings(_ app: XCUIApplication) {
+        let button = app.buttons["openSettings"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Open Settings under the refusal")
+        XCTAssertEqual(button.label, "Open Settings")
+        XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+    }
+
+    /// Waits for the line above the bar to say `text`.
+    @MainActor private func expectListeningLine(_ app: XCUIApplication, _ text: String) {
+        let line = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "listening", text)).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the bar does not say \"\(text)\"")
     }
 
     /// What Oat learned from the meal just logged, oats at 60 g and, as "milk", skim milk at 250 g. The same words again
@@ -682,7 +873,8 @@ final class DayFlowTests: XCTestCase {
         // This week: the forward arrow is faint, and nothing after it opens.
         app.buttons["periodWeek"].tap()
         XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["average"].exists, "no line says how many days were logged")
+        XCTAssertLessThan(app.staticTexts["stripTitle"].frame.minY, app.descendants(matching: .any)["average"].frame.minY,
+                          "the strip is not above the cards")
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
         XCTAssertEqual(marks.count, 7)
         shot("8-week")
@@ -755,7 +947,8 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.appearance = .light
         sleep(1)
 
-        // A meal typed on a week is read on today's Day.
+        // A meal typed on a week is read on today's Day. The microphone is beside the field there too.
+        XCTAssertTrue(app.buttons["listen"].isEnabled, "no microphone beside the field on this week")
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
         field(app).tap()
         field(app).typeText(meal)
@@ -770,6 +963,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
         XCTAssertFalse(app.buttons["log"].exists, "the meal waiting can be logged behind the week")
+        XCTAssertFalse(app.buttons["listen"].exists, "the microphone is offered on a week with a meal waiting")
         sleep(1)
         shot("8m2-week-meal-waiting")
         app.buttons["backToToday"].tap()
@@ -798,18 +992,12 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
     }
 
-    /// Swipes until the strip's last mark is above the bar at the foot of the screen, so the whole strip is in the shot.
+    /// Scrolls until the strip's last mark is above the bar at the foot of the screen, so the strip's end is in the shot.
     @MainActor private func scrollToStripEnd(_ app: XCUIApplication) {
         let marks = app.buttons.matching(identifier: "mark")
         XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: 5), "no strip")
         let bar = field(app).exists ? field(app) : app.buttons["backToToday"]
-        for _ in 0..<20 {
-            // Read again each time, after the list settles: mid-scroll the marks can be missing from a snapshot.
-            guard marks.firstMatch.waitForExistence(timeout: 5) else { break }
-            guard marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 else { break }
-            app.swipeUp()
-            sleep(1)
-        }
+        app.scroll(marks.element(boundBy: marks.count - 1), into: 0.09...((bar.frame.minY - 16) / app.frame.height))
     }
 
     /// Scrolls until `element` sits near the top, under the status bar: a band from there just taller than the element.

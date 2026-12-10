@@ -3,13 +3,13 @@
 A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
-Status: you can type a meal, check what Oat read, log it, and see the day's
+Status: you can type or say a meal, check what Oat read, log it, and see the day's
 nutrition: macros, vitamins, minerals and the three things to stay under;
 and the daily average of a week, a month or a year, with how many targets
 each day met. In Settings you can change each tracker's daily target, hide
 a tracker, or put its target back to the default. Oat learns your dishes
 and food choices from the meals you log.
-Voice, photos, suggestions and Apple Health are not built yet.
+Photos, suggestions and Apple Health are not built yet.
 
 ## Use it
 
@@ -20,6 +20,25 @@ Voice, photos, suggestions and Apple Health are not built yet.
    the return key. While Oat reads it, "Reading your meal…" shows above
    the bar and a spinner stands where the send button was; a reading can
    take a few seconds. The bar grows to show a long meal whole.
+   To say it instead, tap the microphone beside the field. The first time,
+   the phone asks to allow the microphone and speech recognition. While Oat
+   listens, "Listening. Your words appear in the field." shows above the
+   bar, the field has an outline, and your words appear in it as you speak,
+   after anything you had typed. Send is off while Oat listens, and the
+   return key does nothing then (nor does pasting text with a line break). Tap the
+   stop button (where the microphone was) when you are done: "Getting your
+   last words…" shows for a moment and send stays off until they are in.
+   Then the words are ordinary text: fix a misheard word, send it, or clear
+   it. Nothing is sent by itself. Typing, moving to another day, opening
+   Settings or leaving the app ends listening and keeps the words heard.
+   Your speech is turned into words on the phone; only the words are sent,
+   as typed ones are. If the microphone or speech recognition is not
+   allowed, a message says where to allow it, with an "Open Settings"
+   button under it that opens Oat's page in the Settings app; you can
+   still type. Some phones cannot turn speech into words on the phone for
+   their language; Oat then says so and does not listen, and you type the
+   meal. The microphone works the same while a meal waits: what you say is
+   sent as a change.
 3. Your words show at the foot of the day, and Oat's reply under them: a
    line saying what it understood, each food by its name in the food table
    with an amount, and what this meal alone adds to the trackers. "This is
@@ -55,22 +74,21 @@ Voice, photos, suggestions and Apple Health are not built yet.
    which one it is ("This week", "Last week", "November 22 – 28" written
    the way your phone writes dates, "This month", "June 2025", "This
    year"), and the arrows and the calendar move
-   by that period. The first line says how many of its days you logged
-   ("3 of 7 days logged"; "so far" while the period is not over). The next
-   line says how many targets the average day meets. The cards, under
-   "Daily average of those 3 days", show that average day against each
-   daily target: days with nothing logged are left out.
-9. Under the cards, a ring for each day (for a year, each week, named by
+   by that period. The cards, under "Daily average of those 3 days", show
+   the average day against each daily target: days with nothing logged are
+   left out.
+9. Above the cards, a ring for each day (for a year, each week, named by
    its first day) fills as far as that day's share of targets met, with
    the count under it; today's says "so far". A dashed ring means nothing
    was logged; a day still to come has no ring. The ⓘ on the card says the
    same. Tap a day to open it, or a week of the year to open that week.
    Tap Day to go back to a single day; it is the day you were looking at.
    "Back to today" always opens today.
-10. Typing a meal while a week, month or year is shown opens today, where
-   Oat's reply shows as usual. A meal waiting stays with today's Day: on a
-   week, month or year the bar says "Back to today, a meal is waiting"
-   instead, so it is seen before anything more is typed or logged.
+10. Typing or saying a meal while a week, month or year is shown opens today
+   when you send it, where Oat's reply shows as usual. A meal waiting stays
+   with today's Day: on a week, month or year the bar says "Back to today, a
+   meal is waiting" in place of the field and the microphone, so it is seen
+   before anything more is typed, said or logged.
 
 ### Your trackers
 
@@ -161,7 +179,8 @@ each dish is the sentence that began a meal you logged, with its foods and
 amounts, so those go too, the most recently used first, up to the count in
 the `learned_items_sent_to_the_model` row of `data/settings.tsv`. Nothing else of
 yours goes: no name, account or device id, no date or time of a meal, no
-photo. The foods and every number you see come
+photo, no sound: a meal you say is turned into words on the phone, and only
+those words go, once you send them. The foods and every number you see come
 from the food table on the phone, never from the model. The one line above
 the foods in Oat's reply is the model's own words: it is told to name what it
 understood and never to give an amount, a figure or a word on health, and Oat
@@ -207,7 +226,7 @@ not in its food table. Send again when the cause is fixed. Nothing is
 logged.
 
 "At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
-nutrient in the USDA data, so the true figure may be higher.
+nutrient, so the true amount may be higher.
 
 - What it is for: [intent](docs/superpowers/specs/2026-12-08-oat-intent.md)
 - How it looks: [DESIGN.md](DESIGN.md)
@@ -272,7 +291,11 @@ only the ones above it in this list:
   (only what the person set for a tracker is kept there; `Tracker.shown` in `Model` lays it over the defaults in
   `data/nutrients.tsv`) and the memory store, which keeps the dishes and food choices learned from logged meals; and
   the key store, which keeps the OpenRouter key in the Keychain.
-- `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), and the meal reader. The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
+- `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), the meal reader,
+  and the listener that turns speech into words on the phone only, behind the microphone in the input bar. A debug
+  build stands a scripted listener in for it when `OAT_SPEECH` is set (the walk does), since a simulator cannot hear
+  and the walk never records the Mac's microphone.
+  The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.
 - `Screens`: one observable screen model per screen, holding its state and actions.

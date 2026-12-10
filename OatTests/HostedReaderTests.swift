@@ -696,10 +696,16 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
 @Test func theOwnersWordsForTheKeyAndTheConnection() {
     #expect(ReadFailure.keyUnreadable.message == "Paste your key again in \(SettingsScreen.title).")
     #expect(ReadFailure.keyRefused.message == "Your key was not accepted. Check it in \(SettingsScreen.title).")
-    #expect(ReadFailure.noCredit.message == "Your key has no credit left.")
+    #expect(ReadFailure.noCredit.message == "Your key has no credit left. Add credit where you got your key.")
     #expect(ReadFailure.busy.message == "Try again in a minute.")
     #expect(ReadFailure.offline.message == "No connection. Try again.")
-    #expect(ReadFailure.serviceFailed.message == "Oat could not read that. Try again.")
+    // Trying again at once would meet the same refusal: these may pass later, or need a newer Oat.
+    for later in [ReadFailure.modelUnavailable, .requestFailed] {
+        #expect(later.message == "Oat could not read that. Try again later, or update Oat.", "\(later)")
+    }
+    for now in [ReadFailure.serviceFailed, .timedOut, .malformed] {
+        #expect(now.message == "Oat could not read that. Try again.", "\(now)")
+    }
     // A food that could not be matched is named by the person's own words for it, so they know which to say another way.
     #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way.")
 }
@@ -850,20 +856,6 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
             #expect(day.draft == "a bowl of oats")
             #expect(replay.sent.isEmpty)
         }
-    }
-}
-
-/// Holds whoever passes until it is opened.
-private actor Gate {
-    private var isOpen = false
-    private var held: [CheckedContinuation<Void, Never>] = []
-    func passed() async {
-        if !isOpen { await withCheckedContinuation { held.append($0) } }
-    }
-    func open() {
-        isOpen = true
-        held.forEach { $0.resume() }
-        held = []
     }
 }
 

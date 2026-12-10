@@ -1,6 +1,7 @@
 import os
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct OatApp: App {
@@ -49,7 +50,7 @@ struct OatApp: App {
     /// The day and settings screens over the person's store at `store`, reading meals with `reader`, or what to tell the
     /// person when it cannot be opened. The day and the overview take their trackers from settings' targets: the
     /// database's nutrients with what the person set laid over them.
-    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader) -> Result<Opened, CannotOpen> {
+    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader, listener: Listener = listener()) -> Result<Opened, CannotOpen> {
         do {
             // A fresh install has no Application Support folder yet; making it touches no file in it.
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -57,7 +58,7 @@ struct OatApp: App {
             let memory = MemoryStore(container)
             let targets = TargetsScreen(nutrients: foods.nutrients, store: TargetStore(container), mostTimesTheDefault: foods.mostTimesTheDefault)
             let day = DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), learning: Learning(memory: memory, foods: foods),
-                                trackers: { targets.trackers }, foodUnit: foods.foodUnit,
+                                trackers: { targets.trackers }, foodUnit: foods.foodUnit, listener: listener,
                                 read: { [reader] in try await reader.read($0, waiting: $1, taught: $2) })
             let keys = KeyStore.openRouter
             let settings = SettingsScreen(save: keys.save, read: keys.read, remove: keys.remove, learned: memory.count, forgetLearned: day.forgetLearned)
@@ -67,6 +68,29 @@ struct OatApp: App {
             log.error("The person's store did not open: \(error)")
             return .failure(CannotOpen(message: "Oat could not open your saved meals, so it cannot log new ones. Nothing has been deleted."))
         }
+    }
+
+    /// The listener for speaking a meal, told when the app goes to the background so it lets go of the microphone.
+    /// A screen that listens gets its listener here, so none can forget that signal.
+    /// In a debug build only, `OAT_SPEECH` in the environment puts the walk's scripted words in place of the microphone
+    /// and the recogniser (`Listener.scripted`); a release build has no such way in.
+    @MainActor static func listener() -> Listener {
+        let leaves: (_ call: @escaping @MainActor () -> Void) -> @MainActor () -> Void = { watch(UIApplication.didEnterBackgroundNotification, call: $0) }
+        #if DEBUG
+        if let script = ProcessInfo.processInfo.environment["OAT_SPEECH"] { return .scripted(script, leavesForeground: leaves) }
+        #endif
+        return Listener(leavesForeground: leaves)
+    }
+
+    /// Calls `call` on the main actor each time `name` is posted, until the closure it returns is called.
+    @MainActor static func watch(_ name: Notification.Name, call: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        let token = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil, using: whenPosted(call))
+        return { NotificationCenter.default.removeObserver(token) }
+    }
+
+    /// Made outside the main actor: a notification is delivered on the thread that posts it.
+    nonisolated private static func whenPosted(_ call: @escaping @MainActor () -> Void) -> @Sendable (Notification) -> Void {
+        { _ in DispatchQueue.main.async { MainActor.assumeIsolated(call) } }
     }
 
     /// The hosted reader as the app builds it, once, with its one network session: its instructions and its request's
