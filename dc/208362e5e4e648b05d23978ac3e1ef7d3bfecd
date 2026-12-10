@@ -1,0 +1,25 @@
+Oat/Services/Listener.swift
+  s_80826096c5740c::t_3130510e57173b 1-156
+OatTests/ListenerTests.swift
+  s_80826096c5740c::t_5c1b9e7db51e78 1-151
+README.md
+  s_80826096c5740c::t_bd56732d3bfa27 78
+project.yml
+  s_80826096c5740c::t_e13d410ae28d5a 48-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dc208362e5e4e648b05d23978ac3e1ef7d3bfecd",
+  "prompts": {},
+  "sessions": {
+    "s_80826096c5740c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_80826096c5740c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
