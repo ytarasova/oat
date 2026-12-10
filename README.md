@@ -52,9 +52,30 @@ first if you want it gone.
 
 When you send a meal, the words you typed go to OpenRouter with your key,
 and OpenRouter passes them to a model from a provider that keeps none of
-it and trains on none of it. Nothing else goes: no name, account or device
-id, no logged meal, no photo. The foods and every number you see come from
-the food table on the phone, never from the model.
+it and trains on none of it. Nothing else of yours goes: no name, account or
+device id, no logged meal, no photo. The foods and every number you see come
+from the food table on the phone, never from the model.
+
+Exactly what goes, over https to `openrouter.ai`, in one request and one more
+each time the model looks a food up:
+
+- The words you typed. A meal waiting for your approval and what you taught
+  Oat are sent too once Oat keeps them; today both go empty.
+- Oat's own fixed parts: its instructions to the model, the model's name, the
+  food lookup the model may call, the shape the answer must take, and the
+  request to use only providers that keep nothing. After a lookup, the foods
+  it found in the food table and the model's own earlier answer in that
+  reading.
+- These headers and no others: `Authorization` (the word `Bearer` and your
+  key), `Content-Type: application/json`, `User-Agent: Oat`,
+  `Accept-Language: en`, `Accept: */*`, `Accept-Encoding: gzip, deflate`,
+  `Connection: keep-alive`, and the address and size of the request (`Host`,
+  `Content-Length`). The user agent and language are fixed, the same on every
+  phone: iOS would otherwise send the app's build, the iOS version and your
+  languages.
+
+Like any connection, the request also shows OpenRouter the internet address
+your phone is connecting from.
 
 When Oat cannot read a meal it says why under the bar and keeps what you
 typed: no key ("Add it in Settings"), a key OpenRouter refused, no credit

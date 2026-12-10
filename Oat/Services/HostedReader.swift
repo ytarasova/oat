@@ -34,10 +34,13 @@ struct HostedReader: Sendable {
                         newRequest request: URLRequest) async -> URLRequest? { nil }
     }
 
-    /// A session that keeps no cookie, cache or credential, follows no redirect, and gives up on any one request after
-    /// `seconds` in all, not only between its bytes.
+    /// A session that keeps no cookie, cache or credential, follows no redirect, gives up on any one request after
+    /// `seconds` in all, not only between its bytes, and says nothing of the person or the phone in its headers.
     static func session(waiting seconds: Double) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
+        // The system would send the app's build, its own version and the iOS version as the user agent, and the person's
+        // languages; these fixed values replace both, the same on every phone.
+        configuration.httpAdditionalHeaders = ["User-Agent": "Oat", "Accept-Language": "en"]  // nodata: "Oat" is the app's name as its user agent, not the food Oats
         configuration.timeoutIntervalForRequest = seconds
         configuration.timeoutIntervalForResource = seconds
         configuration.httpCookieStorage = nil

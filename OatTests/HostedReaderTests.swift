@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import SQLite3
 import Testing
 @testable import Oat
@@ -259,7 +260,8 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(request.url?.absoluteString == "https://openrouter.ai/api/v1/chat/completions")
     #expect(request.httpMethod == "POST")
     #expect(request.timeoutInterval == foods.reader.timeout)
-    // The key goes in the authorization header and nowhere else; no other header says who or where the person is.
+    // The key goes in the authorization header and nowhere else. The headers the session adds are checked on the wire,
+    // in onTheWireNoHeaderSaysWhoThePersonIsOrWhatPhoneTheyHave.
     #expect(request.allHTTPHeaderFields == ["Authorization": "Bearer \(fakeKey)", "Content-Type": "application/json"])
     let sent = try body(request)
     #expect(!String(decoding: try #require(request.httpBody), as: UTF8.self).contains(fakeKey))
@@ -284,6 +286,80 @@ private func show(_ meal: ProposedMeal) throws {
     let person = try input(request)
     #expect(Set(person.keys) == ["sentence", "taught_food_choices", "taught_dishes"])
     #expect(person["sentence"] as? String == "a bowl of oats")
+}
+
+/// Listens on 127.0.0.1 and keeps the head of each request as it came over the wire: the request line and every
+/// header, those the system adds by itself included, which a stand-in transport never sees. Answers each with `answer`.
+private final class Wire: @unchecked Sendable {
+    private let listener: NWListener
+    private let answer: Data
+    private let lock = NSLock()
+    private var kept: [String] = []
+    private(set) var address = ""
+
+    init(answering answer: Data) throws {
+        self.answer = answer
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        listener = try NWListener(using: parameters)
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [unowned self] connection in
+            connection.start(queue: .global())
+            receive(connection, Data())
+        }
+        listener.start(queue: .global())
+        guard ready.wait(timeout: .now() + 10) == .success, let port = listener.port else { throw URLError(.cannotConnectToHost) }
+        address = "http://127.0.0.1:\(port.rawValue)/api/v1/chat/completions"
+    }
+
+    deinit { listener.cancel() }
+
+    var heads: [String] { lock.withLock { kept } }
+
+    private func receive(_ connection: NWConnection, _ before: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [unowned self] data, _, isComplete, error in
+            let received = before + (data ?? Data())
+            guard let end = received.range(of: Data("\r\n\r\n".utf8)) else {
+                if isComplete || error != nil { connection.cancel() } else { receive(connection, received) }
+                return
+            }
+            let head = String(decoding: received[..<end.lowerBound], as: UTF8.self)
+            let length = Self.headers(head)["Content-Length"].flatMap { Int($0) } ?? 0
+            guard received.count - end.upperBound >= length else { return receive(connection, received) }
+            lock.withLock { kept.append(head) }
+            let reply = Data("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(answer.count)\r\nConnection: close\r\n\r\n".utf8) + answer
+            connection.send(content: reply, completion: .contentProcessed { _ in connection.cancel() })
+        }
+    }
+
+    /// Each header of a request's head by its name as sent.
+    static func headers(_ head: String) -> [String: String] {
+        Dictionary(head.components(separatedBy: "\r\n").dropFirst().map { line in
+            let parts = line.split(separator: ":", maxSplits: 1)
+            return (String(parts[0]), parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : "")
+        }) { first, _ in first }
+    }
+}
+
+@Test func onTheWireNoHeaderSaysWhoThePersonIsOrWhatPhoneTheyHave() async throws {
+    let wire = try Wire(answering: try openRouter("completion"))
+    // The app's own reader with its own network session; the address is the listener's, so the key is read and sent nowhere.
+    let reader = OatApp.hostedReader(foods: try fixtureFoods(), environment: ["OAT_READER_URL": wire.address])
+    _ = try meal(try await reader.read("a bowl of oats", waiting: nil, taught: []))
+    let head = try #require(wire.heads.first)
+    print("the request's head as it came to 127.0.0.1:\n\(head)")
+    #expect(wire.heads.count == 1)
+    #expect(head.components(separatedBy: "\r\n").first == "POST /api/v1/chat/completions HTTP/1.1")
+    let headers = Wire.headers(head), url = try #require(URL(string: wire.address))
+    // A fixed name and language, the same on every phone: not the person's languages, the app's build or the iOS version.
+    #expect(headers["User-Agent"] == "Oat")
+    #expect(headers["Accept-Language"] == "en")
+    // Every header that came, and nothing else: the rest are the system's fixed values or the request's own size and address.
+    // OpenRouter is sent the same, with its key in Authorization.
+    let body = String(Int(try #require(headers["Content-Length"])) ?? -1)
+    #expect(headers == ["Host": "\(url.host!):\(url.port!)", "Content-Type": "application/json", "Connection": "keep-alive", "Accept": "*/*",
+                        "User-Agent": "Oat", "Content-Length": body, "Accept-Language": "en", "Accept-Encoding": "gzip, deflate"])
 }
 
 @Test func theInstructionsNameNoFoodAndHoldNoNumber() throws {
