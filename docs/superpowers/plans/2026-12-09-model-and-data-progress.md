@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 03:03 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 03:04 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-10 03:03 UTC
 
@@ -26,7 +26,8 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h
+- Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h- Plan 2 step 5, the on-device reader deleted and the app on the hosted reader (the walk on recorded answers; the real-model run waits for the key): branch `reader/hosted-s5` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s5`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s5.md`, opus, 1h 30m
+
 ## What is left
 
 Every step still to come, in order, including the ones after the last task (reviews, lanes, PRs, the report). Each with the
@@ -137,3 +138,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 02:08 UTC: boxes 2.2 and 2.3 left unticked though merged with check-pr ok: they prove UC1 and UC5, which are ui use cases, and check-goal takes their proof only with the screen's screenshots and a UX review; those come with the app's switch to this reader and the chat walk (as with 4.1 and UC8)
 - 2026-12-10 02:27 UTC: step 2.4 at c6a1f80: my rerun 112 Python and 116 Swift, make secrets no leaks, four screenshots read; code review 7 should-fix (password content type invites iCloud sync of the key; the walk's keychain-service switch read in every build; an entitlements file that may not be needed); UX review fails with 2 must-fix (no word on where a key comes from; remove confirmation with no way back); thirteen fixes sent back. Signing: the reviewer finds no account, team, certificate or profile touched
 - 2026-12-10 03:03 UTC: step 2.4 final at e64bc6e, merged into reader/hosted at 2b8fe8f and ticked: my rerun 112 Python and 120 Swift, no leaks; reviewer over three rounds no open finding; UX review passes; owner read 6 points on the evidence wording, answered in the file; 14 screenshots read by me and pushed to the evidence branch at 5eb1626. The entitlements file is gone: ad hoc signing alone passes the Keychain tests
+- 2026-12-10 03:04 UTC: step 2.5 dispatched (opus; grown past the plan's sonnet because the walk now needs recorded answers served to the app): delete the on-device reader, day screen on the hosted reader, a debug-only reader address so walks run without the key. Simulator runs now take a lock directory, after two walks broke each other
