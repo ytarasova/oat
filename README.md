@@ -27,18 +27,21 @@ Voice, photos, suggestions and Apple Health are not built yet.
 6. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
 7. To see how a whole week, month or year went, tap Week, Month or Year
-   under the title. The title says which one it is ("This week", "Last
-   week", "1 to 7 June", "June", "2026"), and the arrows and the calendar
-   move by that period. A line says which days the numbers are an average
-   of ("Average of the 4 days you logged"): days with nothing logged are
-   left out, and "so far" means the period is not over yet. The next line
-   says how many targets the average day meets. The cards show the average
-   day against each daily target.
-8. Under the cards, a ring for each day (for a year, each week) fills as
-   far as that day's share of targets met, with the count under it. A
-   dashed ring means nothing was logged; a day not yet here has no ring.
-   Tap a day to open it, or a week of the year to open that week. Tap Day
-   to go back to a single day; it is the day you were looking at.
+   under the title. It is the same screen, not a new page. The title says
+   which one it is ("This week", "Last week", "23 to 29 November", "This
+   month", "June 2025", "This year"), and the arrows and the calendar move
+   by that period. The first line says how many of its days you logged
+   ("3 of 7 days logged"; "so far" while the period is not over). The next
+   line says how many targets the average day meets. The cards, under
+   "Daily average of those 3 days", show that average day against each
+   daily target: days with nothing logged are left out.
+8. Under the cards, a ring for each day (for a year, each week, named by
+   its first day) fills as far as that day's share of targets met, with
+   the count under it; today's says "so far". A dashed ring means nothing
+   was logged; a day still to come has no ring. The ⓘ on the card says the
+   same. Tap a day to open it, or a week of the year to open that week.
+   Tap Day to go back to a single day; it is the day you were looking at.
+   "Back to today" always opens today.
 9. Typing a meal while a week, month or year is shown opens today, where
    Oat asks "Is this right?" as usual.
 

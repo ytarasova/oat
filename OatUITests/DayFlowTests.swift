@@ -162,7 +162,9 @@ final class DayFlowTests: XCTestCase {
     }
 
     /// The overview over a store of past meals the walk writes before the app opens it (a debug build's `-OatStore`):
-    /// a week, a month and a year with meals, a year with none, a day opened from the strip, dark, and the largest text.
+    /// a week, a month and a year with meals, an empty year, a day opened from the strip, Back to today from a year,
+    /// the strip's explanation, dark, the largest text, and a meal typed from a week. Every date is counted from the
+    /// start of last week, so the walk runs the same on any day of the year.
     @MainActor func testOverviewOfWeekMonthAndYear() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let store = try storeOfPastMeals()
@@ -171,55 +173,90 @@ final class DayFlowTests: XCTestCase {
         app.launchArguments = ["-OatStore", store.path]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        let marks = app.buttons.matching(identifier: "mark")
 
+        // This week: the forward arrow is faint, and nothing after it opens.
         app.buttons["periodWeek"].tap()
         XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["average"].exists, "no line says what the average is over")
+        XCTAssertTrue(app.descendants(matching: .any)["average"].exists, "no line says how many days were logged")
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
-        XCTAssertEqual(app.buttons.matching(identifier: "mark").count, 7)
+        XCTAssertEqual(marks.count, 7)
         shot("8-week")
         scrollToStripEnd(app)
+        let toCome = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label ENDSWITH 'still to come'"))
+        for index in 0..<toCome.count { XCTAssertFalse(toCome.element(boundBy: index).isEnabled, "a day still to come can be opened") }
+        XCTAssertTrue(marks.matching(NSPredicate(format: "label BEGINSWITH 'Today' AND label ENDSWITH 'so far'")).firstMatch.exists, "today's count does not say so far")
         shot("8a-week-strip")
-        // A day not yet here cannot be opened; the first past day with meals opens as its Day.
-        let notYet = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label ENDSWITH 'not yet here'"))
-        if notYet.count > 0 { XCTAssertFalse(notYet.firstMatch.isEnabled, "a day not yet here can be opened") }
-        let logged = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label CONTAINS 'targets met' AND NOT label BEGINSWITH 'Today'")).firstMatch
-        let all = app.buttons.matching(identifier: "mark")
-        XCTAssertTrue(logged.exists, "no past day with meals this week: \((0..<all.count).map { all.element(boundBy: $0).label })")
+
+        // Last week is all past and has meals: a day of it opens as its Day, at its title.
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        let logged = marks.matching(NSPredicate(format: "label CONTAINS 'targets met'")).firstMatch
+        XCTAssertTrue(logged.exists, "no day with meals last week")
         logged.tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 5), "the day opened from the strip shows no meals")
         XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        XCTAssertTrue(app.buttons["periodDay"].isHittable, "the day opened from the strip is not shown from its top")
         shot("8b-day-from-strip")
+        app.buttons["backToToday"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
 
         app.buttons["periodMonth"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["average"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["This month"].waitForExistence(timeout: 5))
         shot("8c-month")
         scrollToStripEnd(app)
         shot("8d-month-strip")
 
         app.buttons["periodYear"].tap()
-        let year = Calendar.current.component(.year, from: .now)
-        XCTAssertTrue(app.staticTexts[String(year)].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
         shot("8e-year")
+        let stripTitle = app.staticTexts["stripTitle"]
+        scroll(app, toTop: stripTitle)
+        shot("8f-year-strip-top")
+        app.buttons["stripInfo"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Each ring is a week")).firstMatch.waitForExistence(timeout: 5), "no explanation of the rings")
+        shot("8g-strip-info")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
         scrollToStripEnd(app)
-        shot("8f-year-strip")
+        shot("8h-year-strip-end")
 
+        // The meals cover less than a year, so the year before last is always empty.
+        let year = Calendar.current.component(.year, from: .now)
         app.buttons["dayBefore"].tap()
         XCTAssertTrue(app.staticTexts[String(year - 1)].waitForExistence(timeout: 5))
+        app.buttons["dayBefore"].tap()
+        XCTAssertTrue(app.staticTexts[String(year - 2)].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["emptyPeriod"].exists, "an empty year does not say so")
         XCTAssertFalse(app.descendants(matching: .any)["average"].exists, "an empty year shows an average")
-        XCTAssertTrue(app.buttons["backToToday"].exists)
-        shot("8g-empty-year")
+        shot("8i-empty-year")
         app.buttons["backToToday"].tap()
-        XCTAssertTrue(app.staticTexts[String(year)].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5), "Back to today from a year did not open today")
+        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        shot("8j-back-to-today")
 
         app.buttons["periodWeek"].tap()
         XCUIDevice.shared.appearance = .dark
         sleep(2)
-        shot("8h-week-dark")
+        shot("8k-week-dark")
         scrollToStripEnd(app)
-        shot("8i-week-strip-dark")
+        shot("8l-week-strip-dark")
         XCUIDevice.shared.appearance = .light
+        sleep(1)
+
+        // A meal typed on a week is read on today's Day. Reading needs the on-device model: where there is none, the
+        // walk skips this step and says so in its log.
+        if !app.staticTexts["message"].exists && ProcessInfo.processInfo.environment["ON_CI"] != "true" {
+            app.textFields["meal"].tap()
+            app.textFields["meal"].typeText("oats and milk")
+            app.buttons["sendMeal"].tap()
+            XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 120), "no proposal")
+            XCTAssertTrue(app.staticTexts["Today"].exists, "the meal is not read on today's Day")
+            XCTAssertTrue(app.buttons["periodDay"].isSelected)
+            shot("8m-meal-from-week")
+            app.buttons["cancel"].tap()
+        } else {
+            print("Skipped: no on-device model here to read a meal typed from a week")
+        }
 
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -228,45 +265,61 @@ final class DayFlowTests: XCTestCase {
         app.buttons["periodWeek"].tap()
         XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
         sleep(1)
-        shot("8j-week-largest-text")
+        shot("8n-week-largest-text")
         scrollToStripEnd(app)
-        shot("8k-strip-largest-text")
+        shot("8o-strip-largest-text")
         app.terminate()
     }
 
     /// Swipes until the strip's last mark is above the bar at the foot of the screen, so the whole strip is in the shot.
     @MainActor private func scrollToStripEnd(_ app: XCUIApplication) {
         let marks = app.buttons.matching(identifier: "mark")
+        XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: 5), "no strip")
         let bar = app.textFields["meal"].exists ? app.textFields["meal"] : app.buttons["backToToday"]
-        for _ in 0..<20 where marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 { app.swipeUp() }
+        for _ in 0..<20 where marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 {
+            app.swipeUp()
+            sleep(1)  // the list settles before it is read again
+        }
+    }
+
+    /// Drags the screen, without a fling, until `element` sits near the top, under the status bar.
+    @MainActor private func scroll(_ app: XCUIApplication, toTop element: XCUIElement) {
+        let top: CGFloat = 120
+        for _ in 0..<10 where abs(element.frame.minY - top) > 40 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: max(-400, min(400, top - element.frame.minY)))))
+        }
         sleep(1)
     }
 
-    /// Writes past meals through the app's own meal store: breakfast, lunch and dinner on some days of the last four
-    /// months, today's breakfast, and nothing before this year. The foods' values are rough figures per 100 g, made up
-    /// for the walk; only that the screens show them matters.
+    /// Writes past meals through the app's own meal store, of foods read from the database the app bundles by their id,
+    /// so their names and values are the data folder's: today's breakfast, six days of last week, and days in the four
+    /// months before it. Dates count back from the start of last week, which every day of the year has.
     @MainActor private func storeOfPastMeals() throws -> URL {
+        let foods = FoodStore(path: try XCTUnwrap(Bundle(for: DayFlowTests.self).path(forResource: "oat", ofType: "sqlite"), "the walk's bundle has no oat.sqlite"))
+        func item(_ id: Int, _ grams: Double) throws -> LoggedItem {
+            let food = try XCTUnwrap(try foods.food(id), "no food \(id) in the database")
+            return LoggedItem(name: food.name, grams: grams, values: food.values, valuesPer: food.valuesPer, foodID: food.id)
+        }
+        // USDA ids: oats, whole milk, boiled lentils, raw spinach, cooked farmed Atlantic salmon.
+        let breakfast = [try item(169705, 80), try item(171265, 250)]
+        let lunch = [try item(172421, 300), try item(168462, 100)]
+        let dinner = [try item(175168, 150)]
+
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).store")
-        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: 100)
-        let keys = ["protein", "carbohydrate", "fat", "fibre", "calories", "sodium", "saturatedFat", "sugars", "vitaminA", "vitaminC", "vitaminD",
-                    "vitaminE", "vitaminK", "vitaminB6", "vitaminB12", "folate", "calcium", "iron", "magnesium", "potassium", "zinc"]
-        func food(_ name: String, _ grams: Double, _ values: [Double]) -> LoggedItem {
-            LoggedItem(name: name, grams: grams, values: Dictionary(uniqueKeysWithValues: zip(keys, values)), valuesPer: 100)
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let calendar = Calendar.current, now = Date.now, today = calendar.startOfDay(for: now)
+        let lastWeek = calendar.date(byAdding: .day, value: -7, to: calendar.dateInterval(of: .weekOfYear, for: now)!.start)!
+        func at(_ days: Int, _ hour: Int) -> Date {
+            calendar.date(byAdding: .hour, value: hour, to: calendar.date(byAdding: .day, value: days, to: lastWeek)!)!
         }
-        let breakfast = [food("Oats", 80, [16.9, 66, 6.9, 10.6, 389, 2, 1.2, 1, 0, 0, 0, 0.4, 2, 0.1, 0, 56, 54, 4.7, 177, 429, 4]),
-                         food("Milk", 250, [3.2, 4.8, 3.3, 0, 61, 43, 1.9, 5.1, 46, 0, 1.3, 0.1, 0.3, 0.04, 0.45, 5, 113, 0, 10, 132, 0.4])]
-        let lunch = [food("Lentils", 300, [9, 20, 0.4, 7.9, 116, 2, 0.1, 1.8, 0.4, 1.5, 0, 0.1, 1.7, 0.18, 0, 181, 19, 3.3, 36, 369, 1.3]),
-                     food("Spinach", 100, [2.9, 3.6, 0.4, 2.2, 23, 79, 0.1, 0.4, 469, 28, 0, 2, 483, 0.2, 0, 194, 99, 2.7, 79, 558, 0.5])]
-        let dinner = [food("Salmon", 150, [20, 0, 13, 0, 208, 59, 3, 0, 58, 3.9, 11, 3.5, 0.5, 0.6, 3.2, 26, 9, 0.3, 27, 363, 0.4])]
-        let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
-        func at(_ daysBack: Int, _ hour: Int) -> Date {
-            calendar.date(byAdding: .hour, value: hour, to: calendar.date(byAdding: .day, value: -daysBack, to: today)!)!
-        }
-        try meals.log(LoggedMeal(eatenAt: at(0, 8), text: "oats and milk", items: breakfast))
-        for daysBack in [1, 2, 4, 5, 8, 9, 12, 16, 20, 23, 33, 40, 47, 70, 95, 120] where calendar.component(.year, from: at(daysBack, 8)) == calendar.component(.year, from: today) {
-            try meals.log(LoggedMeal(eatenAt: at(daysBack, 8), text: "oats and milk", items: breakfast))
-            if daysBack % 2 == 0 { try meals.log(LoggedMeal(eatenAt: at(daysBack, 13), text: "lentils and spinach", items: lunch)) }
-            if daysBack % 3 != 0 { try meals.log(LoggedMeal(eatenAt: at(daysBack, 19), text: "salmon", items: dinner)) }
+        // Today's breakfast, eaten by now whatever the hour.
+        try meals.log(LoggedMeal(eatenAt: max(today, min(now.addingTimeInterval(-60), calendar.date(byAdding: .hour, value: 8, to: today)!)), text: "oats and milk", items: breakfast))
+        // Every day of last week but its fourth, then days before it.
+        for (index, days) in [0, 1, 2, 4, 5, 6, -6, -4, -12, -21, -30, -45, -60, -75, -100, -120].enumerated() {
+            try meals.log(LoggedMeal(eatenAt: at(days, 8), text: "oats and milk", items: breakfast))
+            if index % 2 == 0 { try meals.log(LoggedMeal(eatenAt: at(days, 13), text: "lentils and spinach", items: lunch)) }
+            if index % 3 != 0 { try meals.log(LoggedMeal(eatenAt: at(days, 19), text: "salmon", items: dinner)) }
         }
         return url
     }

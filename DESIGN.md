@@ -253,22 +253,29 @@ nutrient, say "at least".
   At accessibility sizes it is two rows of two. It is a choice, not an
   action, so it does not count as the screen's filled button.
 - **Overview order**: for a week, month or year, under the switch, a line
-  saying what the average is over ("Average of the 4 days you logged",
-  "so far" for the period that holds today) and how many targets the
-  average day meets; then the tracker cards at the daily average; then
-  the strip. The arrows move by the period shown.
-- **Strip**: a glass card under the cards, headed by what its marks count.
-  A week or a month is its days under the weekday initials, in weeks of
-  seven; a year is its weeks, a row for each month under the month's short
+  saying how many of its days were logged out of the days it has had ("3 of
+  7 days logged", "so far" for the period that holds today) and how many
+  targets the average day meets; then a `title` heading ("Daily average of
+  those 3 days") and the tracker cards at the daily average; then the
+  strip. The arrows move by the period shown. The title of the period that
+  holds today is "This week", "This month", "This year". Every date is
+  written in the phone's own order and language. "Back to today" opens
+  today's Day.
+- **Strip**: a glass card under the cards, headed by what its marks count,
+  with an info button that explains the rings. A week or a month is its
+  days under the weekday initials, in weeks of seven; a year is its weeks,
+  named by their first day, a row for each month under the month's short
   name. At accessibility sizes, one mark to a row with its sentence beside
-  it.
+  it, and only the days that have come.
 - **Day mark**: a `day-mark` ring of ink around the date, filled clockwise
   from the top as far as the share of targets met, with "9 of 16" in
-  `label` under it, so it reads without colour. Nothing logged: a dashed
-  ring in muted ink and no count. Not yet here: no ring, the date faint,
-  and it cannot be tapped. Today: a filled ink disc inside the ring. VoiceOver
-  reads each as a sentence ("Monday 7 December, 9 of 16 targets met",
-  "nothing logged", "not yet here"). No colour but ink.
+  `label` under it, so it reads without colour; today's (this week's, in a
+  year) says "3 of 16 so far". Nothing logged: a dashed ring in muted ink
+  at half strength, lighter than a logged ring, and no count. Still to
+  come: no ring, the date faint, and it cannot be tapped. Today: a filled
+  ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
+  December, 9 of 16 targets met", "nothing logged", "still to come"). No
+  colour but ink.
 - **Empty period**: a glass card in place of the tracker cards that says
   nothing is logged and what to do, and no strip. Never rows of zeros.
 
