@@ -5,8 +5,8 @@ extension ReadFailure {
     /// they typed stays in the field on every one of these, so each says so.
     var message: String {
         switch self {
-        case .noKey: "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
-        case .keyRefused: "OpenRouter did not accept your key. Check it in Settings. Your text is still here."
+        case .noKey: "Oat needs your OpenRouter key to read a meal. Add it in \(SettingsScreen.title). Your text is still here."
+        case .keyRefused: "OpenRouter did not accept your key. Check it in \(SettingsScreen.title). Your text is still here."
         case .noCredit: "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
         case .refused: "The service that reads meals would not read that. Try saying it another way. Your text is still here."
         case .modelUnavailable: "Oat could not find a service to read meals just now. Try again later; if it keeps happening, Oat may need an update. Your text is still here."

@@ -3,6 +3,8 @@ import SwiftUI
 /// One day: the trackers, then the meals, with the input bar in thumb reach.
 struct DayView: View {
     @Bindable var screen: DayScreen
+    let settings: SettingsScreen
+    @State private var openingSettings = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
@@ -17,6 +19,7 @@ struct DayView: View {
                 HStack {
                     Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface)
                     Spacer()
+                    dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }
                     dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
                     dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
                         .popover(isPresented: $pickingDay) { calendar }
@@ -47,6 +50,7 @@ struct DayView: View {
         }
         }
         .background(Theme.sky)
+        .sheet(isPresented: $openingSettings) { SettingsView(screen: settings) }
         .sheet(item: $screen.proposal) { proposal in
             ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
         }

@@ -6,11 +6,12 @@ import SwiftUI
 struct OatApp: App {
     // The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
     @State private var day = Self.openDay(foods: .bundled, store: ModelConfiguration().url)
+    @State private var settings = SettingsScreen(save: KeyStore.openRouter.save, read: KeyStore.openRouter.read, remove: KeyStore.openRouter.remove)
 
     var body: some Scene {
         WindowGroup {
             switch day {
-            case .success(let day): DayView(screen: day)
+            case .success(let day): DayView(screen: day, settings: settings)
             case .failure(let failure):
                 // The person's meals are never reset to get past this: nothing is logged until the store opens.
                 Text(failure.message)
@@ -47,13 +48,13 @@ struct OatApp: App {
     }
 
     /// The hosted reader as the app builds it: its instructions and its request's fixed parts from the app's files,
-    /// over the network. No key is kept yet, so it says one is needed. The day still reads with the on-device reader;
+    /// over the network, with the key from `keys` read at each request. The day still reads with the on-device reader;
     /// the step that switches over changes `openDay`'s reader to
     /// `{ [reader = hostedReader(foods: foods)] in try await reader.read($0, waiting: nil, taught: []) }`, which builds
     /// the reader, and its one network session, once.
-    nonisolated static func hostedReader(foods: FoodStore) -> HostedReader {
+    nonisolated static func hostedReader(foods: FoodStore, keys: KeyStore = .openRouter) -> HostedReader {
         HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
-                     requestParts: bundled("reader-request", "json"), endpoint: HostedReader.openRouter, key: { nil },
+                     requestParts: bundled("reader-request", "json"), endpoint: HostedReader.openRouter, key: keys.read,
                      send: HostedReader.overTheNetwork(waiting: foods.reader.timeout))
     }
 

@@ -21,6 +21,8 @@ build: data
 # Tests run on a simulator named "Oat walk" when there is one, so they do not uninstall and drive the app
 # in the simulator a person is using. Make it once: xcrun simctl create "Oat walk" "iPhone 18 Pro"
 find_device = $(shell xcrun simctl list devices available | grep -m1 '$(1)' | grep -oE '[0-9A-F-]{36}')
+# The simulator's Keychain refuses an unsigned app (status -34018), so the runs that use it sign ad hoc: no account, team or certificate.
+AD_HOC = CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
 DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 
 # The Swift tests of the food store and the reader read a small database built from a fixture data folder,
@@ -30,7 +32,7 @@ test: data
 	python3 -m unittest discover -s tools -p 'test_*.py'
 	python3 tools/build_db.py OatTests/Fixtures/data OatTests/Fixtures/food.sqlite
 	xcodegen
-	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
+	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test $(AD_HOC)
 
 # Read every sentence of data/match.tsv with the app's hosted reader and judge each answer against what its row accepts.
 # Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI.
@@ -66,5 +68,5 @@ shots: data
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
-	TEST_RUNNER_ON_CI=$(CI) TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test CODE_SIGNING_ALLOWED=NO
+	TEST_RUNNER_ON_CI=$(CI) TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test $(AD_HOC)
 	ls shots/*.png
