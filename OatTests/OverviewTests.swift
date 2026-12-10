@@ -188,14 +188,31 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.pick(.week)
     #expect(overview.summary?.isEmpty == true)
     #expect(overview.daysLine == nil && overview.metLine == nil && overview.averageHeading == nil)
-    #expect(overview.emptyText == "Nothing logged this week yet. Type what you ate below.")
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that week. Use the arrows or the calendar to find another, or go back to today.")
     overview.pick(.year)
-    #expect(overview.emptyText == "Nothing logged this year yet. Type what you ate below.")
+    #expect(overview.emptyText == "Nothing logged this year yet. Type or say what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that year. Use the arrows or the calendar to find another, or go back to today.")
     #expect(marks(overview).allSatisfy { !$0.caption.contains(" of ") && !$0.logged }, "an empty week shows a count")
+}
+
+/// With a meal waiting, a week holding today has "Back to today" in place of the field and the microphone, so its empty
+/// line points at neither.
+@MainActor @Test func anEmptyWeekWithAMealWaitingPointsAtNoField() async throws {
+    let overview = try screen(meals: [])
+    overview.draft = "both"
+    await overview.send()
+    #expect(overview.mealWaiting)
+    overview.pick(.week)
+    #expect(!overview.canType)
+    #expect(overview.emptyText == "Nothing logged this week yet.")
+    overview.showToday()
+    overview.cancel()
+    overview.pick(.week)
+    #expect(overview.canType)
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
 }
 
 @MainActor @Test func theLinesSayHowManyDaysWereLoggedOfHowManyAndSoFarForThePeriodThatHoldsToday() throws {
@@ -312,7 +329,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.checkToday()
     #expect(overview.title == "This week")
     #expect(overview.period.start == date(2026, 12, 14, hour: 0))
-    #expect(overview.emptyText == "Nothing logged this week yet. Type what you ate below.")
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
 
     overview.showBefore()
     #expect(overview.title == "Last week")

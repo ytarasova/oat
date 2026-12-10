@@ -243,11 +243,12 @@ struct Exchange: Identifiable, Equatable {
         return "\(met) of \(summary.targetsShown) targets met on an average day"
     }
 
-    /// What a week, month or year with nothing logged says, and what to do.
+    /// What a week, month or year with nothing logged says, and what to do. It points at the field only where the field
+    /// is: with a meal waiting, the bar below offers the way back to it instead.
     var emptyText: String {
         let name = kind.name.lowercased()
-        return holdsToday ? "Nothing logged this \(name) yet. Type what you ate below."
-            : "Nothing logged that \(name). Use the arrows or the calendar to find another, or go back to today."
+        guard holdsToday else { return "Nothing logged that \(name). Use the arrows or the calendar to find another, or go back to today." }
+        return "Nothing logged this \(name) yet." + (canType ? " Type or say what you ate below." : "")
     }
 
     /// Over the strip: what each mark counts.
