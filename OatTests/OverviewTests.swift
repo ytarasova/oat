@@ -358,3 +358,15 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.day == date(2026, 12, 3, hour: 0))
     #expect(overview.title == "Thursday 3 December")
 }
+
+/// A year with three meals every day: how long Year takes to open, read, add up and mark. Printed for the evidence.
+@MainActor @Test func aYearOfThreeMealsADayOpensInGoodTime() throws {
+    let clock = Clock(date(2026, 12, 31, hour: 23))
+    let days = (0..<365).map { gregorian.date(byAdding: .day, value: $0, to: date(2026, 1, 1, hour: 0))! }
+    let overview = try screen(clock, meals: days.flatMap { day in [8, 13, 19].map { meal(gregorian.date(byAdding: .hour, value: $0, to: day)!, grams: 300) } })
+    let took = ContinuousClock().measure { overview.pick(.year) }
+    print("YEAR TIMING: \(took) for \(try #require(overview.summary).daysWithMeals) days of three meals")
+    #expect(try #require(overview.summary).daysWithMeals == 365)
+    #expect(marks(overview).count == 53)
+    #expect(took < .seconds(1))
+}
