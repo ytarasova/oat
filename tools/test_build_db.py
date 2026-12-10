@@ -196,6 +196,20 @@ class BuildDb(unittest.TestCase):
         self.assert_names({"nutrients.tsv": NUTRIENTS + "iron\t1089\tIron\tmg\n"}, "nutrients.tsv line 4", "group")
         self.assert_names({"groups.tsv": GROUPS + "Other\n"}, "groups.tsv line 5", "per_row")
 
+    def test_a_byte_that_is_not_utf8_or_is_nul_names_file_and_line(self):
+        for what, raw in (("not UTF-8", b"id\tname\tprotein\tsodium\n1\tEgg\t1\t\n2\tOa\xffts\t1\t\n"), ("NUL", b"id\tname\tprotein\tsodium\n1\tEgg\t1\t\n2\tOa\x00ts\t1\t\n")):
+            with self.subTest(what=what):
+                folder = tempfile.mkdtemp()
+                for name, text in {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS}.items():
+                    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                        f.write(text)
+                with open(os.path.join(folder, "foods.tsv"), "wb") as f:
+                    f.write(raw)
+                result = subprocess.run([sys.executable, os.path.join(HERE, "build_db.py"), folder, os.path.join(folder, "o.sqlite")], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("foods.tsv line 3", result.stderr)
+
     def test_an_empty_food_or_portion_name_names_file_and_line(self):
         self.assert_names({"foods.tsv": FOODS + "3\t\t1\t1\n"}, "foods.tsv line 4", "name")
         self.assert_names({"portions.tsv": PORTIONS + "1\t\t5\n"}, "portions.tsv line 3", "name")

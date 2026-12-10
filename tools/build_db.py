@@ -41,6 +41,22 @@ def rows(path, columns, optional=(), filled=()):
     """The (line number, row) pairs of a data file, after checking its shape: the header has every one of `columns`,
     and every row has a cell for each of them except `optional` ones (a short row leaves those unknown). A cell
     in `filled` may not be empty either. Anything else stops the build with the file and line."""
+    try:
+        return read_rows(path, columns, optional, filled)
+    except (UnicodeDecodeError, csv.Error):
+        # Python's message names neither file nor line: find the first line that cannot be read.
+        with open(path, "rb") as f:
+            for line, raw in enumerate(f, 1):
+                try:
+                    raw.decode("utf-8")
+                except UnicodeDecodeError:
+                    sys.exit(f"{os.path.basename(path)} line {line}: a byte that is not UTF-8 text")
+                if b"\0" in raw:
+                    sys.exit(f"{os.path.basename(path)} line {line}: a NUL byte, which is not text")
+        sys.exit(f"{os.path.basename(path)}: cannot be read as a tab-separated text file")
+
+
+def read_rows(path, columns, optional, filled):
     name = os.path.basename(path)
     with open(path, newline="", encoding="utf-8") as f:
         # Plain tabs, no quoting: food names carry quote marks.
