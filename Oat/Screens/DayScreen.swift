@@ -100,18 +100,12 @@ import Observation
         }
     }
 
-    /// A week's first and last days in the phone's order: "23 to 29 November" or "November 22 to 28"; across months
-    /// "26 October to 1 November"; another year named once at the end, or on both ends when the week crosses years.
+    /// A week's first and last days as the phone's language writes a range of dates, with the year when either end is
+    /// not in this year.
     private func weekSpan(_ week: Period) -> String {
-        let calendar = calendar, first = week.start, last = calendar.date(byAdding: .day, value: -1, to: week.end)!
-        let sameMonth = calendar.isDate(first, equalTo: last, toGranularity: .month)
-        let sameYear = calendar.isDate(first, equalTo: last, toGranularity: .year), named = !isThisYear(first) || !isThisYear(last)
-        let dayMonth = formats.day().month(.wide)
-        // Whether this language writes the day before the month, read from how it writes one.
-        let dayFirst = first.formatted(dayMonth).first?.isNumber == true
-        if sameMonth && dayFirst { return "\(first.formatted(formats.day())) to \(last.formatted(dayMonth.withYear(named)))" }
-        if sameMonth && !named { return "\(first.formatted(dayMonth)) to \(last.formatted(formats.day()))" }
-        return "\(first.formatted(dayMonth.withYear(named && !sameYear))) to \(last.formatted(dayMonth.withYear(named)))"
+        let last = calendar.date(byAdding: .day, value: -1, to: week.end)!
+        let range = Date.IntervalFormatStyle(locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone).day().month(.wide)
+        return (week.start..<last).formatted(isThisYear(week.start) && isThisYear(last) ? range : range.year())
     }
 
     private func isThisYear(_ date: Date) -> Bool { calendar.isDate(date, equalTo: today, toGranularity: .year) }
@@ -136,7 +130,7 @@ import Observation
     /// Over the cards of a week, month or year: they are the average of the days logged, not a day's total.
     var averageHeading: String? {
         guard kind != .day, let summary, !summary.isEmpty else { return nil }
-        return summary.daysWithMeals == 1 ? "Daily average of that one day" : "Daily average of those \(summary.daysWithMeals) days"
+        return summary.daysWithMeals == 1 ? "The one day you logged" : "Daily average of those \(summary.daysWithMeals) days"
     }
 
     /// What "targets met" means for a period: the targets the average day meets.
@@ -202,12 +196,12 @@ import Observation
         load()
     }
 
-    /// Looks today up again. A day or period that held today and no longer does follows it to the new day (the week
-    /// holding today stays that week until it ends); a past one stays the dates it was.
+    /// Looks today up again. When the day looked at was today, or the period shown held today, the day looked at follows
+    /// today to the new day, so Day then opens today; a past day or period stays the dates it was.
     func checkToday() {
-        let heldToday = holdsToday
+        let followed = isToday || holdsToday
         todayDate = dateOf(now())
-        if heldToday && !holdsToday { go(to: todayDate) }
+        if followed && shownDate != todayDate { go(to: todayDate) }
         load()
     }
 
@@ -329,7 +323,10 @@ import Observation
             : (summary.holdsToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
         let what = isFuture ? "still to come"
             : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
-        return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: met.map { "\($0) of \(ofAll)\(soFar)" } ?? "",
+        // A year's first week can start in the year before, in its first row: it names its month, or "29" would read
+        // as the 29th of January.
+        let name = part.start < period.start ? formats.month(.abbreviated).day() : formats.day()
+        return StripMark(id: part.start, name: part.start.formatted(name), caption: met.map { "\($0) of \(ofAll)\(soFar)" } ?? "",
                          filled: met.map { ofAll > 0 ? Double($0) / Double(ofAll) : 0 } ?? 0, logged: met != nil,
                          isFuture: isFuture, isToday: summary.holdsToday, sentence: "\(when), \(what)")
     }

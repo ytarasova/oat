@@ -268,6 +268,12 @@ final class DayFlowTests: XCTestCase {
         shot("8n-week-largest-text")
         scrollToStripEnd(app)
         shot("8o-strip-largest-text")
+        // The year's first week, which starts in the year before, says its month in words at this size too.
+        for _ in 0..<10 where !app.buttons["periodYear"].isHittable { app.swipeDown() }
+        app.buttons["periodYear"].tap()
+        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
+        scroll(app, toTop: app.staticTexts["stripTitle"])
+        shot("8p-year-strip-largest-text")
         app.terminate()
     }
 
@@ -288,7 +294,7 @@ final class DayFlowTests: XCTestCase {
     /// Drags the screen, without a fling, until `element` sits near the top, under the status bar.
     @MainActor private func scroll(_ app: XCUIApplication, toTop element: XCUIElement) {
         let top: CGFloat = 120
-        for _ in 0..<10 where abs(element.frame.minY - top) > 40 {
+        for _ in 0..<30 where abs(element.frame.minY - top) > 40 {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: max(-400, min(400, top - element.frame.minY)))))
         }

@@ -28,8 +28,9 @@ Voice, photos, suggestions and Apple Health are not built yet.
    returns.
 7. To see how a whole week, month or year went, tap Week, Month or Year
    under the title. It is the same screen, not a new page. The title says
-   which one it is ("This week", "Last week", "23 to 29 November", "This
-   month", "June 2025", "This year"), and the arrows and the calendar move
+   which one it is ("This week", "Last week", "November 22 – 28" written
+   the way your phone writes dates, "This month", "June 2025", "This
+   year"), and the arrows and the calendar move
    by that period. The first line says how many of its days you logged
    ("3 of 7 days logged"; "so far" while the period is not over). The next
    line says how many targets the average day meets. The cards, under

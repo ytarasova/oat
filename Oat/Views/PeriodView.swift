@@ -48,8 +48,9 @@ struct PeriodView: View {
                 .foregroundStyle(Theme.onSurface)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("average")
+                // A caption like the cards' own labels: the screen has one title, and this is not it.
                 if let heading = screen.averageHeading {
-                    Text(heading).font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+                    Text(heading).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
                 }
                 NutritionView(trackers: screen.trackers, nutrition: average)
             } else {
@@ -176,11 +177,13 @@ private struct MarkRing: View {
             }
             if mark.isToday { Circle().fill(Theme.primary).padding(Theme.markLine * 2) }
             if named {
+                // A week that starts in the month before its row names that month too ("Dec 28"), on two lines.
                 Text(mark.name).font(.caption.weight(.medium)).monospacedDigit()
                     .foregroundStyle(mark.isToday ? Theme.onPrimary : Theme.onSurface)
                     .opacity(mark.isFuture ? Theme.disabledOpacity : 1)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .padding(Theme.markLine * 2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.5)
+                    .padding(Theme.markLine)
             }
         }
         .frame(width: Theme.markSize, height: Theme.markSize)

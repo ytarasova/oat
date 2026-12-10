@@ -255,11 +255,14 @@ nutrient, say "at least".
 - **Overview order**: for a week, month or year, under the switch, a line
   saying how many of its days were logged out of the days it has had ("3 of
   7 days logged", "so far" for the period that holds today) and how many
-  targets the average day meets; then a `title` heading ("Daily average of
-  those 3 days") and the tracker cards at the daily average; then the
+  targets the average day meets; then a `label` caption like the cards' own
+  ("Daily average of those 3 days", or "The one day you logged"), never a
+  second title, and the tracker cards at the daily average; then the
   strip. The arrows move by the period shown. The title of the period that
-  holds today is "This week", "This month", "This year". Every date is
-  written in the phone's own order and language. "Back to today" opens
+  holds today is "This week", "This month", "This year"; another week is
+  the range of its dates as the phone writes one. Every date is written in
+  the phone's own order and language. A year's first week, which starts in
+  the year before, names its month in its ring ("Dec 28"). "Back to today" opens
   today's Day.
 - **Strip**: a glass card under the cards, headed by what its marks count,
   with an info button that explains the rings. A week or a month is its
