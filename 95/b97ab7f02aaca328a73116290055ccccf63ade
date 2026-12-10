@@ -1,0 +1,23 @@
+data/match.tsv
+  s_c6de5f60670907::t_22759e39560804 36
+tools/match.py
+  s_c6de5f60670907::t_8403100bf7ceae 36,52,57,134,136
+tools/test_match.py
+  s_c6de5f60670907::t_bc704e457f7424 17,131,179-189,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95b97ab7f02aaca328a73116290055ccccf63ade",
+  "prompts": {},
+  "sessions": {
+    "s_c6de5f60670907": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c6de5f60670907",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
