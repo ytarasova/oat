@@ -6,7 +6,7 @@ import XCTest
 /// recorded reader, so the week has a day whose targets are counted. The tracker it changes is the first in
 /// `data/nutrients.tsv` with a target to reach and the one it hides the first with a limit, read from the data.
 final class TrackersFlowTests: XCTestCase {
-    private struct Row { let key, name, unit: String; let target: Double }
+    private struct Row { let key, name, unit, group: String; let target: Double }
 
     @MainActor func testChangeATargetHideATrackerAndPutTheTargetBack() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
@@ -23,7 +23,7 @@ final class TrackersFlowTests: XCTestCase {
         app.launchArguments = ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
 
         // One meal today, so this week has a day whose targets are counted.
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
@@ -34,12 +34,12 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10))
-        app.buttons["periodWeek"].tap()
+        app.choose("periodWeek")
         let before = try targetsCounted(app)
-        app.buttons["periodDay"].tap()
+        app.choose("periodDay")
 
         // Settings: the key card first, the trackers under it.
-        app.buttons["settings"].tap()
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let field = app.textFields["target-\(changed.key)"]
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
@@ -101,23 +101,28 @@ final class TrackersFlowTests: XCTestCase {
 
         // Closed: the day follows at once.
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
         let card = app.descendants(matching: .any)["nutrient-\(changed.key)"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.label.hasSuffix(" of \(number(own)) \(changed.unit)"), "the day's card says \(card.label)")
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on the day")
         sleep(1)
         shot("t6-day-follows")
-        app.buttons["periodWeek"].tap()
+        // The hidden tracker's page shows the rest of its group without it.
+        app.showPage(hidden.group)
+        XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on its page")
+        shot("t6b-page-without-hidden")
+        app.showPage(changed.group)
+        app.choose("periodWeek")
         XCTAssertEqual(try targetsCounted(app), before - 1, "the week does not count one target fewer")
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is in the week")
         sleep(1)
         shot("t7-week-follows")
-        app.buttons["periodDay"].tap()
+        app.choose("periodDay")
 
         // Back to the default.
-        app.buttons["settings"].tap()
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let reset = app.buttons["reset-\(changed.key)"]
         reveal(app, reset)
@@ -127,15 +132,15 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
         shot("t8-reset")
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
         XCTAssertTrue(card.label.hasSuffix(" of \(number(changed.target)) \(changed.unit)"), "the day's card says \(card.label)")
         sleep(1)
         shot("t8b-day-default-again")
 
         // Dark, then the largest text, with the hidden tracker still hidden.
         XCUIDevice.shared.appearance = .dark
-        app.buttons["settings"].tap()
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         reveal(app, app.buttons["show-\(hidden.key)"])
         sleep(2)
@@ -147,8 +152,8 @@ final class TrackersFlowTests: XCTestCase {
         app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
-        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         // The first row whole: up from below until its button, the row's foot, is in sight; its name is then above it.
         reveal(app, app.buttons["hide-\(changed.key)"], above: 0.9)
@@ -245,7 +250,7 @@ final class TrackersFlowTests: XCTestCase {
         let header = lines[0]
         func cell(_ line: [String], _ name: String) -> String { line[header.firstIndex(of: name)!] }
         return lines.dropFirst().map { line in
-            (cell(line, "kind"), Row(key: cell(line, "key"), name: cell(line, "name"), unit: cell(line, "unit"), target: Double(cell(line, "target"))!))
+            (cell(line, "kind"), Row(key: cell(line, "key"), name: cell(line, "name"), unit: cell(line, "unit"), group: cell(line, "group"), target: Double(cell(line, "target"))!))
         }
     }
 

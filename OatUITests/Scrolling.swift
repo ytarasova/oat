@@ -51,6 +51,48 @@ extension XCUIApplication {
         } ?? heights[0]
     }
 
+    /// The title's menu while the title says `text`; VoiceOver hears it as "Today, change the view".
+    @MainActor func titled(_ text: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier == 'periodMenu' AND label == %@", "\(text), change the view")).firstMatch
+    }
+
+    /// Opens the title's menu, as a person taps the title, and taps `item` in it: `periodDay`, `periodWeek`,
+    /// `periodMonth`, `periodYear` or `settings`. A menu's items may come without their identifiers, so an item is also
+    /// found by its words.
+    @MainActor func choose(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
+        let menu = buttons["periodMenu"]
+        scroll(menu, into: 0.04...0.6, file: file, line: line)
+        menu.tap()
+        let words = item.hasPrefix("period") ? String(item.dropFirst("period".count)) : "Settings"
+        let entry = buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", item, words)).firstMatch
+        guard entry.waitForExistence(timeout: 5) else { return XCTFail("the title's menu has no \(words)", file: file, line: line) }
+        entry.tap()
+    }
+
+    /// Turns a nutrition card to its page named `name`, as a finger swipes across the page shown, and waits for the
+    /// page to settle with its left edge in the column. `card` counts the cards from the top: the day's is 0, the
+    /// waiting meal's the last. Fails naming the page and where it is when it does not come.
+    @MainActor func showPage(_ name: String, card: Int = 0, file: StaticString = #filePath, line: UInt = #line) {
+        let pager = descendants(matching: .any).matching(identifier: "pages").element(boundBy: card)
+        guard pager.waitForExistence(timeout: 5) else { return XCTFail("no nutrition card \(card)", file: file, line: line) }
+        let names = pager.descendants(matching: .any).matching(identifier: "pageName")
+        let order = names.allElementsBoundByIndex.map(\.label)
+        guard let wanted = order.firstIndex(of: name) else { return XCTFail("no page \(name) in \(order)", file: file, line: line) }
+        let width = frame.width
+        func isShown(_ place: CGRect) -> Bool { place.minX >= 0 && place.minX < width / 2 }
+        for _ in 0...order.count * 2 {
+            if isShown(settled(names.element(boundBy: wanted))) { return }
+            guard let shown = (0..<order.count).first(where: { isShown(names.element(boundBy: $0).frame) }) else { continue }
+            // The page's name in sight, then a drag across the row under it, where no button is pressed.
+            scroll(names.element(boundBy: shown), into: 0.1...0.5, file: file, line: line)
+            let forward = wanted > shown, row = names.element(boundBy: shown).frame.maxY + 24
+            let start = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width * (forward ? 0.85 : 0.15), dy: row))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * (forward ? -0.6 : 0.6), dy: 0)),
+                        withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        XCTFail("the page \(name) did not come into the card; it is at \(names.element(boundBy: wanted).frame)", file: file, line: line)
+    }
+
     /// The points a drag moves before the content follows it, as UIKit's scroll views have it, with a little over.
     private var slop: CGFloat { 16 }
 
