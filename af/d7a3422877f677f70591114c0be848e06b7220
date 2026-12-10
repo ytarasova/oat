@@ -1,0 +1,21 @@
+OatTests/Fixtures/openrouter/error-on-stop.json
+  s_847bd684121bf0::t_cf6731ee1f1fe5 1-18
+OatTests/HostedReaderTests.swift
+  s_847bd684121bf0::t_52d79ec592b962 413
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "afd7a3422877f677f70591114c0be848e06b7220",
+  "prompts": {},
+  "sessions": {
+    "s_847bd684121bf0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_847bd684121bf0",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
