@@ -8,8 +8,9 @@ struct Nutrient: Equatable, Sendable {
     let unit: String
     let group: String
     let kind: Kind
-    /// The daily amount for every person who has not set their own.
-    let target: Double
+    /// The daily amount for every person who has not set their own. A person's own target, when there is one, is a
+    /// `Tracker`'s and overrides this.
+    let defaultTarget: Double
     /// The name of a `Theme` bar colour; any other name gets the plain bar.
     let colour: String
     /// How many of its group's nutrients sit side by side on the group's card.
@@ -54,18 +55,5 @@ struct Tracker: Equatable, Sendable {
     func over(_ nutrition: Nutrition) -> Double? {
         let eaten = nutrition.amount(nutrient.key)
         return nutrient.kind == .limit && eaten > target ? eaten - target : nil
-    }
-
-    /// What the day says: "12 of 50" and the unit; "at least" before it when a food had no value; past a limit,
-    /// the amount, the unit and how much over. Over a limit is said in words, never in red: DESIGN.md, Voice.
-    func text(for nutrition: Nutrition) -> String {
-        let eaten = Self.number(nutrition.amount(nutrient.key)), atLeast = nutrition.isAtLeast(nutrient.key) ? "at least " : ""
-        if let over = over(nutrition) { return "\(atLeast)\(eaten) \(nutrient.unit), \(Self.number(over)) over" }
-        return "\(atLeast)\(eaten) of \(Self.number(target)) \(nutrient.unit)"
-    }
-
-    /// One decimal under ten, none above: "1.7", "12", "2,300".
-    private static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 1 : 0))))
     }
 }

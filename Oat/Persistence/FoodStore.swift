@@ -11,7 +11,7 @@ final class FoodStore: @unchecked Sendable {
         fatalError("Oat/oat.sqlite is not in the app: run `make data`, then `xcodegen`, then build again")
     }
 
-    /// In database order, which is the order they are shown in.
+    /// In the order they are shown in: the groups in the order of `groups.tsv`, then each group's nutrients in their own.
     let nutrients: [Nutrient]
     /// The most one food of one meal may weigh.
     let mostGrams: Double
@@ -39,9 +39,9 @@ final class FoodStore: @unchecked Sendable {
         db = handle!
         do {
             var read: [Nutrient] = []
-            try Self.query(db, "select key, name, unit, grp, kind, target, colour, per_row from nutrient order by position", []) { row in
+            try Self.query(db, "select n.key, n.name, n.unit, n.grp, n.kind, n.target, n.colour, g.per_row from nutrient n join nutrient_group g on g.name = n.grp order by g.position, n.position", []) { row in
                 read.append(Nutrient(key: row.text(0), name: row.text(1), unit: row.text(2), group: row.text(3), kind: .init(rawValue: row.text(4))!,
-                                     target: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
+                                     defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
             }
             nutrients = read
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")

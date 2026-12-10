@@ -37,7 +37,7 @@ struct OatApp: App {
             // A fresh install has no Application Support folder yet; making it touches no file in it.
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
             let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
-            let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.target) }
+            let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.defaultTarget) }
             return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit, read: MealReader(foods: foods).read))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.

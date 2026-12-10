@@ -64,9 +64,11 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     #expect(testFoods.nutrients.map(\.unit) == rows.map { $0["unit"]! })
     #expect(testFoods.nutrients.map(\.group) == rows.map { $0["group"]! })
     #expect(testFoods.nutrients.map(\.kind.rawValue) == rows.map { $0["kind"]! })
-    #expect(testFoods.nutrients.map(\.target) == rows.map { Double($0["target"]!)! })
+    #expect(testFoods.nutrients.map(\.defaultTarget) == rows.map { Double($0["target"]!)! })
     #expect(testFoods.nutrients.map(\.colour) == rows.map { $0["colour"]! })
-    #expect(testFoods.nutrients.map(\.perRow) == rows.map { Int($0["per_row"]!)! })
+    // A group's width is one row of groups.tsv, however many nutrients are in the group.
+    let perRow = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, Int($0["per_row"]!)!) })
+    #expect(testFoods.nutrients.map(\.perRow) == rows.map { perRow[$0["group"]!]! })
 }
 
 @Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
