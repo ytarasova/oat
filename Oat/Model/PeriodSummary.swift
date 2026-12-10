@@ -5,6 +5,7 @@ struct DaySummary: Equatable, Sendable {
     /// The start of the day.
     let day: Date
     let nutrition: Nutrition
+    /// What the day's mark in the strip shows, out of the summary's `targetsShown`.
     let met: Int
 }
 
@@ -30,8 +31,8 @@ struct PeriodSummary: Equatable, Sendable {
     init(_ period: Period, meals: [LoggedMeal], trackers: [Tracker], today: Date, in calendar: Calendar) {
         let end = period.countedEnd(in: calendar, today: today)
         let inPeriod = meals.filter { $0.eatenAt >= period.start && $0.eatenAt < end }
-        // A reference has nothing to meet (nil), so it is not shown as a target.
-        targetsShown = trackers.filter { $0.isMet(by: Nutrition()) != nil }.count
+        // A reference has nothing to meet, so it is not shown as a target.
+        targetsShown = trackers.filter { $0.nutrient.kind != .reference }.count
         days = Dictionary(grouping: inPeriod) { calendar.startOfDay(for: $0.eatenAt) }
             .map { day, meals in
                 let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)
@@ -41,6 +42,6 @@ struct PeriodSummary: Equatable, Sendable {
         let average = days.isEmpty ? nil : days.map(\.nutrition).reduce(Nutrition(), +).divided(by: days.count)
         self.average = average
         averageMet = average.map { average in trackers.filter { $0.isMet(by: average) == true }.count }
-        holdsToday = period.start <= today && today < period.end
+        holdsToday = period.holds(today)
     }
 }

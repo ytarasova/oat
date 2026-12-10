@@ -72,7 +72,7 @@ import Observation
 
     /// What the target field of `key` shows: what is being typed, or the target.
     func text(_ key: String) -> String {
-        typed[key] ?? nutrient(key).map { field.string(from: Tracker.shown(target(of: $0)) as NSNumber) ?? "" } ?? ""
+        typed[key] ?? nutrient(key).map { field.string(from: Tracker.written(target(of: $0)) as NSNumber) ?? "" } ?? ""
     }
 
     /// The person typed in the field of `key`. Typing again clears the refusal; the field handing back the same text, as
@@ -86,7 +86,7 @@ import Observation
     func message(_ key: String) -> String? { refusals[key] }
 
     /// Keeps what was typed in the field of `key` as its target, or says in plain words why not and keeps nothing.
-    /// It is kept as the day's cards write it (`Tracker.shown`), so the field, the card and whether it is met agree.
+    /// It is kept as the day's cards write it (`Tracker.written`), so the field, the card and whether it is met agree.
     /// The data's default typed in is not the person's own: the tracker then follows the data again.
     func commit(_ key: String) {
         guard let text = typed[key], let nutrient = nutrient(key) else { return }
@@ -95,14 +95,14 @@ import Observation
         let most = nutrient.defaultTarget * mostTimesTheDefault
         guard !trimmed.isEmpty else { refusals[key] = "Type a number. \(old)"; return }
         guard let read = field.number(from: trimmed)?.doubleValue, read.isFinite else { refusals[key] = "That is not a number. \(old)"; return }
-        let amount = Tracker.shown(read)
+        let amount = Tracker.written(read)
         guard amount > 0 else { refusals[key] = "A target must be more than 0. \(old)"; return }
         guard amount <= most else {
             refusals[key] = "That is more than \(words(most, nutrient)), \(number(mostTimesTheDefault)) times the default. \(old)"
             return
         }
         guard known(key) else { return }
-        if save(TargetChoice(nutrient: key, target: amount == Tracker.shown(nutrient.defaultTarget) ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
+        if save(TargetChoice(nutrient: key, target: amount == Tracker.written(nutrient.defaultTarget) ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
     }
 
     func hide(_ key: String) { if known(key) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) } }
@@ -177,7 +177,7 @@ import Observation
     /// "50 g", "2,300 mg": as the day's cards write an amount.
     private func words(_ value: Double, _ nutrient: Nutrient) -> String { "\(number(value)) \(nutrient.unit)" }
     private func number(_ value: Double) -> String {
-        Tracker.shown(value).formatted(.number.locale(locale()).precision(.fractionLength(0...1)))
+        Tracker.written(value).formatted(.number.locale(locale()).precision(.fractionLength(0...1)))
     }
 
     /// Reads and writes a field's number in the phone's own decimal mark, and no other: "1,5" is not one and a half

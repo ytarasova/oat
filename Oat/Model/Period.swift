@@ -29,6 +29,9 @@ struct Period: Equatable, Sendable {
         end = interval.end
     }
 
+    /// Whether `moment` is in the period: "holds today" everywhere is this, asked of today.
+    func holds(_ moment: Date) -> Bool { start <= moment && moment < end }
+
     func before(in calendar: Calendar) -> Period {
         Period(kind, containing: calendar.date(byAdding: .day, value: -1, to: start)!, in: calendar)
     }

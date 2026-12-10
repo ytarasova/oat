@@ -61,9 +61,8 @@ import Observation
     var isToday: Bool { shownDate == todayDate }
     /// The day, week, month or year shown.
     var period: Period { Period(kind, containing: day, in: calendar) }
-    /// True when the period shown holds today: there is nothing after it, and a meal can be typed. The period shown never
-    /// starts after today (`show` stops there), so having no next period is holding today.
-    var holdsToday: Bool { period.after(in: calendar, today: today) == nil }
+    /// True when the period shown holds today: there is nothing after it, and a meal can be typed.
+    var holdsToday: Bool { period.holds(today) }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -88,9 +87,9 @@ import Observation
             default: return day.formatted(formats.weekday(.wide).day().month(.wide).withYear(!isThisYear(day)))
             }
         case .week:
-            let period = period, thisWeek = Period(.week, containing: today, in: calendar)
-            if period == thisWeek { return "This week" }
-            if period == thisWeek.before(in: calendar) { return "Last week" }
+            let period = period
+            if period.holds(today) { return "This week" }
+            if period.after(in: calendar, today: today)?.holds(today) == true { return "Last week" }
             return weekSpan(period)
         case .month:
             return holdsToday ? "This month" : day.formatted(formats.month(.wide).withYear(!isThisYear(day)))
@@ -319,12 +318,15 @@ import Observation
 
     /// The mark of one day, or of one week of a year, with its targets met said in words.
     private func mark(_ part: Period, meals: [LoggedMeal]) -> StripMark {
-        let today = today, summary = PeriodSummary(part, meals: meals, trackers: trackers, today: today, in: calendar)
-        let isFuture = part.start > today, met = summary.averageMet, ofAll = summary.targetsShown
+        let today = today, isFuture = part.start > today, isToday = part.holds(today), ofAll = summary?.targetsShown ?? 0
+        // A day's count is the one the summary shown already holds. A week of a year is added up here: it is the
+        // average of its own days, and a year's first and last weeks reach past the year's summary.
+        let met = part.kind == .day ? summary?.days.first { $0.day == part.start }?.met
+            : PeriodSummary(part, meals: meals, trackers: trackers, today: today, in: calendar).averageMet
         // Today, or this week, is not over: its count is so far.
-        let soFar = summary.holdsToday ? " so far" : ""
+        let soFar = isToday ? " so far" : ""
         let when = part.kind == .week ? "Week of \(part.start.formatted(formats.day().month(.wide).withYear(!isThisYear(part.start))))"
-            : (summary.holdsToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
+            : (isToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
         let what = isFuture ? "still to come"
             : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
         // A year's first week can start in the year before, in its first row: its caption names that month first, or
@@ -333,7 +335,7 @@ import Observation
         let count = met.map { ["\($0) of \(ofAll)\(soFar)"] } ?? []
         return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: (month + count).joined(separator: "\n"),
                          filled: met.map { ofAll > 0 ? Double($0) / Double(ofAll) : 0 } ?? 0, logged: met != nil,
-                         isFuture: isFuture, isToday: summary.holdsToday, sentence: "\(when), \(what)")
+                         isFuture: isFuture, isToday: isToday, sentence: "\(when), \(what)")
     }
 
     /// A week's or a month's days in weeks under the weekday headings, with empty places before the first day and

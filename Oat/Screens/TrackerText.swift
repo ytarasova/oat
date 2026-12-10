@@ -10,9 +10,9 @@ extension Tracker {
         return "\(atLeast)\(eaten) of \(Self.number(target)) \(nutrient.unit)"
     }
 
-    /// One decimal under ten, none above: "1.7", "12", "2,300". Rounded by the model's `shown`, which judges whether
+    /// One decimal under ten, none above: "1.7", "12", "2,300". Rounded by the model's `written`, which judges whether
     /// a target is met, so a card never says "50 of 50" over a target counted as not met.
     private static func number(_ value: Double) -> String {
-        shown(value).formatted(.number.precision(.fractionLength(0...1)))
+        written(value).formatted(.number.precision(.fractionLength(0...1)))
     }
 }
