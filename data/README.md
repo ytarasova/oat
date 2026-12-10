@@ -35,7 +35,7 @@ One row per group, which is one card on the day. Written by hand. The row order 
 
 ## portions.tsv
 
-One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out. The app does not read this file yet: the hosted reader that comes next uses it.
+One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out. The hosted reader's food lookup gives each food's portions to the model, so it can judge an amount; the app does not use that reader yet.
 
 - `food`: the `id` of the food in `foods.tsv`.
 - `name`: the measure, as a person says it.
@@ -50,9 +50,12 @@ Limits built into the app, the label for food amounts, and the name of the model
 - `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal. It describes `foods.tsv` itself, the unit its amounts are in: changing it means changing that file too.
 - `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs. It describes `foods.tsv` itself, the weight its values are for: changing it means changing that file too.
 - `grams_the_values_of_earlier_meals_are_for`: the weight of food the values are for in meals stored by an earlier version of the app, which kept no weight with them (100, the USDA weight the app used then). It describes meals already stored: never change it, and do not change it along with the setting above. Changing `grams_the_nutrient_values_are_for` leaves those meals' totals as they were.
-- `learned_items_sent_to_the_model` and `reader_model`: nothing reads either until the hosted reader that comes in the next plan lands. The build still requires both.
-- `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
-- `reader_model`: the name of the model that reads a meal into foods and amounts. It is the model the next change will use; the owner has not confirmed it yet.
+- The last five rows are read by the hosted reader (`Oat/Services/HostedReader.swift`) and by `make match`. The app does not use that reader yet: a later step switches it over. The build still requires every one.
+- `learned_items_sent_to_the_model`: how many of the things the person taught Oat (their words for one food, or for a dish) are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
+- `reader_model`: the OpenRouter name of the model that reads a meal into foods and amounts. The owner has not confirmed it yet.
+- `most_requests_to_the_model_for_one_meal`: how many times Oat asks the model while reading one meal. Each time the model either looks foods up or answers; a model still looking foods up after this many is stopped, and the person is asked to name each food plainly. 8 leaves room for a meal of several foods looked up one by one.
+- `seconds_to_wait_for_the_model`: how long one request to the model may go without an answer before Oat gives up and says it took too long. 30 is a starting value.
+- `most_tokens_the_model_may_answer_with`: the most tokens one answer of the model may use. An answer cut off at this length is refused as a whole. 2000 is far past what a meal of ten foods needs.
 
 ## match.tsv
 
