@@ -1,0 +1,31 @@
+Oat/Model/Meals.swift
+  s_607f699e7908e4::t_bef721949ed094 63,103,109
+Oat/Persistence/MealStore.swift
+  s_607f699e7908e4::t_4bfe508c3fc1e5 7,12,33
+Oat/Screens/DayScreen.swift
+  s_607f699e7908e4::t_65024f3ca8604a 12,35,52,54,73-74,78-79,83,163,165-166,174
+Oat/Views/DayView.swift
+  s_607f699e7908e4::t_d91e9f33ceb2af 22,63,90,95
+Oat/Views/NutritionView.swift
+  s_607f699e7908e4::t_2c2c54ccfccd49 49,55
+tools/nodata.py
+  s_607f699e7908e4::t_d0bc7be4fcd917 59,68-70,281-282
+tools/test_nodata.py
+  s_607f699e7908e4::t_73ce578865f7b4 14,63,166,242-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "656f7b3258fe11b1d7fdb7763d6be39e7db4d83b",
+  "prompts": {},
+  "sessions": {
+    "s_607f699e7908e4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_607f699e7908e4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
