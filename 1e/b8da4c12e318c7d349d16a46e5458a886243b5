@@ -1,0 +1,43 @@
+Makefile
+  s_76946766e67cf3::t_e54a86e439b370 24-25,35,71
+Oat.entitlements
+  s_76946766e67cf3::t_01f855ed14c94f 1-11
+Oat/OatApp.swift
+  s_76946766e67cf3::t_d6647d3b2e2839 9,14,51,55,57
+Oat/Persistence/KeyStore.swift
+  s_76946766e67cf3::t_d4a426833add14 1-49
+Oat/Screens/ReadingText.swift
+  s_76946766e67cf3::t_c15951a510061c 8-9
+Oat/Screens/SettingsScreen.swift
+  s_76946766e67cf3::t_26fe45320b7ffe 1-68
+Oat/Services/HostedReader.swift
+  s_76946766e67cf3::t_2344c1ba5baa0c 20-21,61,66
+Oat/Views/DayView.swift
+  s_76946766e67cf3::t_bf95ad5d1ae62d 6-7,22,53
+Oat/Views/SettingsView.swift
+  s_76946766e67cf3::t_a2c3c17a9ddbe8 1-70
+OatTests/HostedReaderTests.swift
+  s_76946766e67cf3::t_08e91013141fee 365-373
+OatTests/KeyStoreTests.swift
+  s_76946766e67cf3::t_2f9d25fe6297cf 1-80
+OatTests/SettingsScreenTests.swift
+  s_76946766e67cf3::t_29541015f30749 1-92
+project.yml
+  s_76946766e67cf3::t_7291b0e5cf53da 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1eb8da4c12e318c7d349d16a46e5458a886243b5",
+  "prompts": {},
+  "sessions": {
+    "s_76946766e67cf3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_76946766e67cf3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
