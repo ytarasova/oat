@@ -1,0 +1,23 @@
+DESIGN.md
+  s_992d5454bcc0aa::t_4ea9eb1a56abfb 287-289,291-295
+Oat/Views/PeriodView.swift
+  s_992d5454bcc0aa::t_02c52eb9c1c312 146
+Oat/Views/TargetsView.swift
+  s_992d5454bcc0aa::t_d4b7dc736141ad 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "569f2a69463a2bfd5f5b3f157ce0691a04818e9f",
+  "prompts": {},
+  "sessions": {
+    "s_992d5454bcc0aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_992d5454bcc0aa",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
