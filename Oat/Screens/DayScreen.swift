@@ -122,8 +122,8 @@ struct Exchange: Identifiable, Equatable {
                 // The model said these words began another meal: the one waiting goes, as Cancel would drop it.
                 let dropped = meal.startsNewMeal && !chat.isEmpty
                 if dropped { chat = [] }
-                // Everything said in the chat, so a changed meal is not logged under the words of its change alone.
-                meal.text = (chat.map(\.said) + [text]).joined(separator: "\n")
+                // The words that began the meal: its changes ("skim, not whole") read as things eaten on the day's card.
+                meal.text = chat.first?.said ?? text
                 chat.append(Exchange(said: text, reply: meal, dropsEarlierMeal: dropped))
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
