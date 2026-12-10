@@ -56,8 +56,8 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 1 step 4: the whole-branch review's fixes (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.4.md)
 - [x] Plan 1 step 5: whole-branch review and PR; #11 merged into main as 0f61aee (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.5.md)
 - [x] Plan 2 step 1: `data/match.tsv` and `make match` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.1.md)
-- [x] Plan 2 step 2: the hosted reader service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.2.md)
-- [x] Plan 2 step 3: every answer checked before it is shown (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.3.md)
+- [ ] Plan 2 step 2: the hosted reader service
+- [ ] Plan 2 step 3: every answer checked before it is shown
 - [ ] Plan 2 step 4: the key in settings, `make secrets`
 - [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
 - [ ] Plan 2: whole-branch review and PR
@@ -136,3 +136,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 01:30 UTC: local model run of the match list through the hosted reader at e7d592a: 4 of 50 raw (the local server ignores the JSON schema, so answers came wrapped in prose and were refused, as designed); 21 of 50 through a scratchpad proxy that keeps only the JSON object (on-device baseline: 6 of 50). Real finding: the food lookup ranks 'Crackers, milk' before milk and returns nothing unless every word is in a name, so the model spends its turns; five fixes (11 to 15) sent to the implementer. Not G4
 - 2026-12-10 01:58 UTC: steps 2.2 and 2.3 at afd7a34: fifteen fixes in (ten from review and owner read, five from the local run); redirect delegate returns nil, read by me. Local Qwen run of the match list on afd7a34: 34 of 50 (21 before the lookup and instruction fixes; on-device 6); remaining misses are mostly answers not in the schema, which the local server does not enforce. Not G4. Step 4.2 at 401a8dd: my rerun 77 Python and 102 Swift; code review 2 new findings, UX passes, owner read closed after my check of the code; four last fixes sent. Rechecks of 2.2/2.3 running
 - 2026-12-10 02:08 UTC: steps 2.2 and 2.3 final at 1617bd9 (my rerun: 112 Python, 99 Swift); reviewer over three rounds: no open finding; owner read: 2 objects standing on purpose (hosted model not run, model name unconfirmed); check-pr ok on both; merged into reader/hosted at b917765 and ticked. Step 2.4 (key in settings, make secrets) dispatched, sonnet
+- 2026-12-10 02:08 UTC: boxes 2.2 and 2.3 left unticked though merged with check-pr ok: they prove UC1 and UC5, which are ui use cases, and check-goal takes their proof only with the screen's screenshots and a UX review; those come with the app's switch to this reader and the chat walk (as with 4.1 and UC8)
