@@ -1,0 +1,25 @@
+OatTests/Fixtures/data/settings.tsv
+  s_f3d7f1e87b73d1::t_f6f0c2488d3c2c 6
+data/settings.tsv
+  s_f3d7f1e87b73d1::t_e8d031c548d3d4 6
+tools/build_db.py
+  s_f3d7f1e87b73d1::t_5a91dc42661aa3 14,23-24,46-60,62-68,84,86-91,106-123,125-130
+tools/test_build_db.py
+  s_f3d7f1e87b73d1::t_408b9a88eeb37e 13-14,78,84,99-100,157-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03e1624e7286f4b5907fb7ca1973c84335a4397e",
+  "prompts": {},
+  "sessions": {
+    "s_f3d7f1e87b73d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f3d7f1e87b73d1",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
