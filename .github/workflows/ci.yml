@@ -38,6 +38,7 @@ jobs:
           persist-credentials: false
       # exits 1 on an error; a warning is printed and left to the reviewer
       - run: make design
+      - run: make nodata  # no domain data and no layer break in the Swift; reads data/ at run time
 
   secrets:
     runs-on: ubuntu-latest
