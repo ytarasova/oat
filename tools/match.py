@@ -1,8 +1,9 @@
 """Judges a meal reader's answers against data/match.tsv; data/README.md says what its columns hold.
 
-    match.py <match.tsv> <oat.sqlite>          reads one answer per row on stdin (what tools/match-check prints),
+    match.py <match.tsv> <oat.sqlite>          reads one answer line per row on stdin (what tools/match-check prints),
                                                prints each row with ok or miss, then "N of M"; exits 1 on any miss
-    match.py <match.tsv> <oat.sqlite> --foods  prints, for each food a row expects, how many database foods it accepts
+    match.py <match.tsv> <oat.sqlite> --foods  prints, for each food a row expects, how many database foods it takes;
+                                               exits 1 if one takes none or an id is not in the database
 
 This is only a yardstick for the reader: nothing here ships in the app.
 """
@@ -14,40 +15,52 @@ from collections import namedtuple
 Want = namedtuple("Want", "text must never food low high optional")
 Food = namedtuple("Food", "id name grams")
 
+# An exact weight passes within this either side: a reader's grams come back as decimals, and 125 read back as
+# 124.999 is still the 125 a person said. It is far below any weight a person could tell apart.
+GRAMS_TOLERANCE = 0.01
+
 
 def words(name):
     """The whole words of a food's name, lower case. No stemming and no synonyms, so the check stays dumb."""
     return set(re.findall(r"[^\W_]+", name.lower()))
 
 
+def spec(text):
+    """One way a food may be written: words, -words, #id, grams and ? (see data/README.md)."""
+    must, never, food, low, high, optional = [], [], None, None, None, False
+    for token in text.split():
+        if token == "?":
+            optional = True
+        elif token.startswith("-"):
+            never.append(token[1:].lower())
+        elif token.startswith("#"):
+            food = int(token[1:])
+        elif token[0].isdigit():
+            first, _, last = token.partition("-")
+            low, high = float(first), float(last or first)
+        else:
+            must.append(token.lower())
+    if low is None or (not must and food is None):
+        raise ValueError(f"'{text}' needs words or a #id, and grams")
+    return Want(text, must, never, food, low, high, optional)
+
+
 def wants(cell):
-    """The foods one `expect` cell asks for, in its order."""
-    found = []
-    for text in (part.strip() for part in cell.split(";")):
-        if not text:
-            continue
-        must, never, food, low, high, optional = [], [], None, None, None, False
-        for token in text.split():
-            if token == "?":
-                optional = True
-            elif token.startswith("-"):
-                never.append(token[1:].lower())
-            elif token.startswith("#"):
-                food = int(token[1:])
-            elif token[0].isdigit():
-                first, _, last = token.partition("-")
-                low, high = float(first), float(last or first)
-            else:
-                must.append(token.lower())
-        if low is None or (not must and food is None):
-            raise ValueError(f"'{text}' needs words or a #id, and grams")
-        found.append(Want(text, must, never, food, low, high, optional))
-    return found
+    """The foods one `expect` cell asks for, in its order. Each food is a list of specs, any one of which may take it."""
+    if cell.strip() == "nothing":
+        return []
+    if not cell.strip():
+        raise ValueError("an empty expect cell; a row that expects no food says nothing")
+    return [[spec(text.strip()) for text in food.split("|")] for food in cell.split(";") if food.strip()]
 
 
 def fits(want, food):
     name = words(food.name)
     return (want.food is None or want.food == food.id) and set(want.must) <= name and not set(want.never) & name
+
+
+def in_range(want, food):
+    return want.low - GRAMS_TOLERANCE <= food.grams <= want.high + GRAMS_TOLERANCE
 
 
 def judge(wanted, answer):
@@ -56,15 +69,16 @@ def judge(wanted, answer):
     if isinstance(answer, str):
         return answer
     left = list(answer)
-    for want in wanted:
-        # ponytail: the first food that fits is taken; rows whose foods could fit each other's words would need a matching.
-        food = next((food for food in left if fits(want, food)), None)
-        if food is None:
-            if want.optional:
+    for specs in wanted:
+        # ponytail: first fit, preferring one in range; rows whose foods could take each other's names would need a matching.
+        pairs = [(want, food) for want in specs for food in left if fits(want, food)]
+        if not pairs:
+            if any(want.optional for want in specs):
                 continue
-            return f"nothing came back for {want.text}"
+            return "nothing came back for " + " | ".join(want.text for want in specs)
+        want, food = next((pair for pair in pairs if in_range(*pair)), pairs[0])
         left.remove(food)
-        if not want.low <= food.grams <= want.high:
+        if not in_range(want, food):
             wanted_grams = f"{want.low:g}" if want.low == want.high else f"{want.low:g} to {want.high:g}"
             return f"{food.name} is {food.grams:g} g, not {wanted_grams}"
     if left:
@@ -74,16 +88,19 @@ def judge(wanted, answer):
 
 def read_rows(path):
     with open(path, encoding="utf-8") as f:
-        lines = [line.rstrip("\n") for line in f if line.strip()]
-    header = lines[0].split("\t")
-    return [dict(zip(header, line.split("\t"))) for line in lines[1:]]
+        lines = [(number, line.rstrip("\n").split("\t")) for number, line in enumerate(f, 1) if line.strip()]
+    header = lines[0][1]
+    for number, cells in lines[1:]:
+        if len(cells) != len(header):
+            raise ValueError(f"{path} line {number}: {len(cells)} cells, the header has {len(header)}")
+    return [dict(zip(header, cells)) for _, cells in lines[1:]]
 
 
 def ids(row):
     """The food ids of a row's waiting meal and of what it says the person taught, with where each came from."""
-    for part in filter(str.strip, row.get("waiting", "").split(";")):
+    for part in filter(str.strip, row["waiting"].split(";")):
         yield "waiting", int(part.split()[0])
-    for entry in filter(str.strip, row.get("taught", "").split(";")):
+    for entry in filter(str.strip, row["taught"].split(";")):
         for part in entry.partition("=")[2].split("+"):
             yield "taught", int(part.split()[0])
 
@@ -95,16 +112,19 @@ def main(argv):
         broken = False
         for number, row in enumerate(rows, 1):
             print(f"{number}. {row['sentence']}")
-            for want in wants(row["expect"]):
-                print(f"   {sum(fits(want, Food(id, name, 0)) for id, name in names.items())}  {want.text}")
+            for want in (want for specs in wants(row["expect"]) for want in specs):
+                count = sum(fits(want, Food(id, name, 0)) for id, name in names.items())
+                broken |= count == 0
+                print(f"   {count}  {want.text}")
             for where, food in ids(row):
                 broken |= food not in names
                 print(f"   {where} {food}: {names[food]}" if food in names else f"   {where} {food} is not in the database")
         return 1 if broken else 0
     answers = sys.stdin.read().splitlines()
+    if len(answers) != len(rows):
+        raise ValueError(f"the reader gave {len(answers)} answer lines for {len(rows)} rows")
     passed = 0
-    for number, row in enumerate(rows, 1):
-        line = answers[number - 1] if number <= len(answers) else "!the reader gave no answer"
+    for number, (row, line) in enumerate(zip(rows, answers), 1):
         if line.startswith("!"):
             answer = line[1:]
         else:
@@ -121,4 +141,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except ValueError as refused:
+        sys.exit(f"match.py: {refused}")

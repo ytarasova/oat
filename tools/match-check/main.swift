@@ -31,7 +31,9 @@ func read(_ sentence: String, waiting: [Portion]?, taught: [Taught]) async -> An
     if !taught.isEmpty { return .none("this reader takes nothing a person taught") }
     do {
         switch try await reader.read(sentence) {
-        case .meal(let meal): return .foods(meal.items.map { ($0.food.id, $0.grams ?? 0) })
+        case .meal(let meal):
+            if let item = meal.items.first(where: { $0.grams == nil }) { return .none("the reader gave no grams for \(item.food.name)") }
+            return .foods(meal.items.map { ($0.food.id, $0.grams!) })
         case .nothingFound: return .foods([])
         case .unavailable(let why): return .none(why)
         }
@@ -59,6 +61,7 @@ for line in lines.dropFirst() {
     }
     switch await read(String(cells["sentence"]!), waiting: waiting, taught: taught) {
     case .foods(let foods): print(foods.map { "\($0.food):\($0.grams)" }.joined(separator: "\t"))
-    case .none(let why): print("!" + why)
+    // One line per row, always: a reason that holds a line break would push every later answer onto the wrong row.
+    case .none(let why): print("!" + why.split(whereSeparator: \.isNewline).joined(separator: " "))
     }
 }

@@ -53,6 +53,19 @@ class Judge(unittest.TestCase):
     def test_exact_grams(self):
         self.assertIsNone(judge(wants("#173227 300"), [TEA._replace(grams=300)]))
         self.assertIn("is 300.5 g", judge(wants("#173227 300"), [TEA._replace(grams=300.5)]))
+        self.assertIn("is 299.98 g", judge(wants("#173227 300"), [TEA._replace(grams=299.98)]))
+
+    def test_exact_grams_within_a_hundredth(self):
+        self.assertIsNone(judge(wants("#173227 300"), [TEA._replace(grams=300.005)]))
+        self.assertIsNone(judge(wants("#173227 300"), [TEA._replace(grams=299.995)]))
+
+    def test_either_of_two_specs(self):
+        oats = wants("oats cooked 150-350 | oats -cooked 30-80; milk 50-300")
+        cooked, dry = Food(173905, "Cereals, oats, cooked with water", 250), Food(169705, "Oats", 50)
+        self.assertIsNone(judge(oats, [cooked, MILK._replace(grams=100)]))
+        self.assertIsNone(judge(oats, [dry, MILK._replace(grams=200)]))
+        self.assertIn("Oats is 250 g, not 30 to 80", judge(oats, [dry._replace(grams=250), MILK._replace(grams=200)]))
+        self.assertIn("nothing came back for oats cooked 150-350 | oats -cooked 30-80", judge(oats, [MILK._replace(grams=200)]))
 
     def test_exact_food(self):
         self.assertIn("nothing came back for", judge(wants("#173227 250"), [TEA._replace(id=174155)]))
@@ -71,8 +84,12 @@ class Judge(unittest.TestCase):
         self.assertIn("is 40 g", judge(wants("tea black brewed 150-350; sugars ? 4-15"), [TEA, SUGAR._replace(grams=40)]))
 
     def test_expects_nothing(self):
-        self.assertIsNone(judge(wants(""), []))
-        self.assertIn("extra food", judge(wants(""), [TEA]))
+        self.assertIsNone(judge(wants("nothing"), []))
+        self.assertIn("extra food", judge(wants("nothing"), [TEA]))
+
+    def test_an_empty_expect_cell_is_refused(self):
+        with self.assertRaises(ValueError):
+            wants("")
 
     def test_reader_reason_is_the_miss(self):
         self.assertEqual(judge(TEA_WITH_MILK, "this reader takes no waiting meal"), "this reader takes no waiting meal")
@@ -114,10 +131,18 @@ class Command(unittest.TestCase):
         self.assertIn("miss: this reader takes no waiting meal", result.stdout)
         self.assertTrue(result.stdout.endswith("0 of 2\n"))
 
-    def test_a_row_with_no_answer_is_a_miss(self):
+    def test_fewer_answers_than_rows_is_refused(self):
         result = self.run_check(answers="173227:250.0\t171265:30.0\n")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("miss: the reader gave no answer", result.stdout)
+        self.assertIn("the reader gave 1 answer lines for 2 rows", result.stderr)
+        self.assertNotIn("of 2", result.stdout)
+
+    def test_a_row_with_a_cell_missing_is_refused(self):
+        with open(self.rows, "a", encoding="utf-8") as f:
+            f.write("went for a run\t\t\tnothing\n")
+        result = self.run_check(answers="\n\n\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("line 4: 4 cells, the header has 5", result.stderr)
 
     def test_foods_counts_matching_database_foods(self):
         result = self.run_check("--foods")
@@ -134,6 +159,15 @@ class Command(unittest.TestCase):
         result = self.run_check("--foods")
         self.assertEqual(result.returncode, 1)
         self.assertIn("999 is not in the database", result.stdout)
+        self.assertIn("0  #999 10", result.stdout)
+
+    def test_foods_refuses_a_food_no_database_food_fits(self):
+        with open(self.rows, "a", encoding="utf-8") as f:
+            f.write("a pear\t\t\tpears raw 100-200 | tea black brewed 150-350\t\n")
+        result = self.run_check("--foods")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("0  pears raw 100-200", result.stdout)
+        self.assertIn("1  tea black brewed 150-350", result.stdout)
 
 
 if __name__ == "__main__":
