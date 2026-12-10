@@ -74,12 +74,10 @@ Photos, suggestions and Apple Health are not built yet.
    which one it is ("This week", "Last week", "November 22 – 28" written
    the way your phone writes dates, "This month", "June 2025", "This
    year"), and the arrows and the calendar move
-   by that period. The first line says how many of its days you logged
-   ("3 of 7 days logged"; "so far" while the period is not over). The next
-   line says how many targets the average day meets. The cards, under
-   "Daily average of those 3 days", show that average day against each
-   daily target: days with nothing logged are left out.
-9. Under the cards, a ring for each day (for a year, each week, named by
+   by that period. The cards, under "Daily average of those 3 days", show
+   the average day against each daily target: days with nothing logged are
+   left out.
+9. Above the cards, a ring for each day (for a year, each week, named by
    its first day) fills as far as that day's share of targets met, with
    the count under it; today's says "so far". A dashed ring means nothing
    was logged; a day still to come has no ring. The ⓘ on the card says the

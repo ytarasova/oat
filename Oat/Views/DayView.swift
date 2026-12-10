@@ -74,7 +74,7 @@ struct DayView: View {
         .onChange(of: screen.removed) {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
-        // A day or week opened from the strip, at the foot of the screen, starts at its title, so the person sees what opened.
+        // A day or week opened from the strip, scrolled down there, starts at its title, so the person sees what opened.
         .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
         // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
         .onChange(of: screen.notice) {

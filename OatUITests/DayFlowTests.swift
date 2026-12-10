@@ -873,7 +873,8 @@ final class DayFlowTests: XCTestCase {
         // This week: the forward arrow is faint, and nothing after it opens.
         app.buttons["periodWeek"].tap()
         XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["average"].exists, "no line says how many days were logged")
+        XCTAssertLessThan(app.staticTexts["stripTitle"].frame.minY, app.descendants(matching: .any)["average"].frame.minY,
+                          "the strip is not above the cards")
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
         XCTAssertEqual(marks.count, 7)
         shot("8-week")
@@ -991,18 +992,12 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
     }
 
-    /// Swipes until the strip's last mark is above the bar at the foot of the screen, so the whole strip is in the shot.
+    /// Scrolls until the strip's last mark is above the bar at the foot of the screen, so the strip's end is in the shot.
     @MainActor private func scrollToStripEnd(_ app: XCUIApplication) {
         let marks = app.buttons.matching(identifier: "mark")
         XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: 5), "no strip")
         let bar = field(app).exists ? field(app) : app.buttons["backToToday"]
-        for _ in 0..<20 {
-            // Read again each time, after the list settles: mid-scroll the marks can be missing from a snapshot.
-            guard marks.firstMatch.waitForExistence(timeout: 5) else { break }
-            guard marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 else { break }
-            app.swipeUp()
-            sleep(1)
-        }
+        app.scroll(marks.element(boundBy: marks.count - 1), into: 0.09...((bar.frame.minY - 16) / app.frame.height))
     }
 
     /// Scrolls until `element` sits near the top, under the status bar: a band from there just taller than the element.

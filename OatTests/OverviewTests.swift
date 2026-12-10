@@ -187,7 +187,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     let overview = try screen(meals: [])
     overview.pick(.week)
     #expect(overview.summary?.isEmpty == true)
-    #expect(overview.daysLine == nil && overview.metLine == nil && overview.averageHeading == nil)
+    #expect(overview.averageHeading == nil)
     #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that week. Use the arrows or the calendar to find another, or go back to today.")
@@ -215,21 +215,16 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
 }
 
-@MainActor @Test func theLinesSayHowManyDaysWereLoggedOfHowManyAndSoFarForThePeriodThatHoldsToday() throws {
+@MainActor @Test func theHeadingOverTheCardsSaysTheyAreTheAverageOfTheDaysLogged() throws {
     let overview = try screen()
     overview.pick(.week)
-    // Monday 7 to today, Wednesday 9: three days so far, two of them logged. 7 December (a 60, b 1200) and today so far
-    // (a 40, b 800): a 50 and b 1000 on an average day, both met.
-    #expect(overview.daysLine == "2 of 3 days logged so far")
+    // Monday 7 to today, Wednesday 9: two days logged. 7 December (a 60, b 1200) and today so far (a 40, b 800): a 50
+    // on an average day.
     #expect(overview.averageHeading == "Daily average of those 2 days")
-    #expect(overview.metLine == "2 of 2 targets met on an average day")
     #expect(overview.summary?.average?.amount("a") == 50)
     overview.pick(.month)
-    #expect(overview.daysLine == "2 of 9 days logged so far")
     overview.showBefore()
-    #expect(overview.daysLine == "1 of 30 days logged")
     #expect(overview.averageHeading == "The one day you logged")
-    #expect(overview.metLine == "2 of 2 targets met on an average day")
 }
 
 @MainActor @Test func eachMarkOfTheStripSaysItsDayAndTargetsMetInWords() throws {

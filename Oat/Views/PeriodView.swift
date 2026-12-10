@@ -32,25 +32,20 @@ struct PeriodSwitch: View {
     }
 }
 
-/// A week, month or year: how many days were logged and how many targets the average day meets, then the tracker
-/// cards at the daily average under a heading that says so, then the strip of its days (a year's weeks). With nothing
-/// logged, one card says so in place of the trackers.
+/// A week, month or year: the strip of its days (a year's weeks) first, then the tracker cards at the daily average
+/// under a heading that says so. With nothing logged, one card says so in place of both.
 struct PeriodView: View {
     let screen: DayScreen
 
     var body: some View {
         if let summary = screen.summary {
+            // With nothing logged every mark would be an empty ring: the card below already says so.
+            if !summary.isEmpty { Strip(screen: screen) }
             if let average = summary.average {
-                VStack(alignment: .leading, spacing: Theme.unit / 2) {
-                    if let line = screen.daysLine { Text(line).font(.subheadline.weight(.medium)) }
-                    if let met = screen.metLine { Text(met).font(.subheadline) }
-                }
-                .foregroundStyle(Theme.onSurface)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("average")
                 // A caption like the cards' own labels: the screen has one title, and this is not it.
                 if let heading = screen.averageHeading {
                     Text(heading).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+                        .accessibilityIdentifier("average")
                 }
                 NutritionView(trackers: screen.trackers, nutrition: average)
             } else {
@@ -61,8 +56,6 @@ struct PeriodView: View {
                     .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
                     .accessibilityIdentifier("emptyPeriod")
             }
-            // With nothing logged every mark would be an empty ring: the card above already says so.
-            if !summary.isEmpty { Strip(screen: screen) }
         }
     }
 }

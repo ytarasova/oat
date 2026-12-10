@@ -351,20 +351,17 @@ nutrient, so the true amount may be higher."
   text, the rest are ink on the glass. Each pill is at least 44 points tall.
   At accessibility sizes it is two rows of two. It is a choice, not an
   action, so it does not count as the screen's filled button.
-- **Overview order**: for a week, month or year, under the switch, a line
-  saying how many of its days were logged out of the days it has had ("3 of
-  7 days logged", "so far" for the period that holds today) and how many
-  targets the average day meets; then a `label` caption like the cards' own
-  ("Daily average of those 3 days", or "The one day you logged"), never a
-  second title, and the tracker cards at the daily average; then the
-  strip. The arrows move by the period shown. The title of the period that
+- **Overview order**: for a week, month or year, under the switch, the
+  strip first; then a `label` caption like the cards' own ("Daily average
+  of those 3 days", or "The one day you logged"), never a second title,
+  and the tracker cards at the daily average. The arrows move by the period shown. The title of the period that
   holds today is "This week", "This month", "This year"; another week is
   the range of its dates as the phone writes one. Every date is written in
   the phone's own order and language. A year's first week, which starts in
   the year before, keeps its day in its ring and names its month in the
   caption under it ("Dec"). "Back to today" opens
   today's Day.
-- **Strip**: a glass card under the cards, headed by what its marks count,
+- **Strip**: a glass card over the cards, headed by what its marks count,
   with an info button that explains the rings. A week or a month is its
   days under the weekday initials, in weeks of seven; a year is its weeks,
   named by their first day, a row for each month under the month's short

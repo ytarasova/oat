@@ -158,7 +158,7 @@ extension PeriodSummary {
     }
 }
 
-@Test func theCurrentPeriodSaysItHoldsTodayAndTodaySoFarCountsLikeAnyDay() throws {
+@Test func inTheCurrentPeriodTodaySoFarCountsLikeAnyDay() throws {
     let c = calendar(firstWeekday: 2)
     let now = date(2026, 12, 9, hour: 15, in: c)
     let month = Period(.month, containing: now, in: c)
@@ -166,12 +166,11 @@ extension PeriodSummary {
     let meals = [meal(12, 9, grams: 400, hour: 9, in: c), meal(12, 8, grams: 600, in: c),
                  meal(12, 12, grams: 600, in: c)]  // a meal in the future of "now" is not counted
     let summary = PeriodSummary(month, meals: meals, trackers: trackers, today: now, in: c)
-    #expect(summary.holdsToday)
     #expect(summary.daysWithMeals == 2)
     #expect(try #require(summary.average).amount("a") == 50)  // (60 + 40) / 2
     #expect(summary.days.map(\.met) == [2, 1])
     let november = PeriodSummary(month.before(in: c), meals: meals, trackers: trackers, today: now, in: c)
-    #expect(!november.holdsToday && november.isEmpty)  // meals outside the period are not its meals
+    #expect(november.isEmpty)  // meals outside the period are not its meals
 }
 
 /// A meal of `food` for `grams`, eaten at noon on the given day. `both` has 10 a and 200 b per 100 g.

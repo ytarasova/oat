@@ -42,7 +42,7 @@ struct Exchange: Identifiable, Equatable {
     private(set) var dayMeals: [LoggedMeal] = []
     /// The week, month or year shown, added up; nil on Day, and while its meals could not be read.
     private(set) var summary: PeriodSummary?
-    /// The marks under the cards of a week, month or year, in rows; a nil is an empty place. Empty on Day.
+    /// The marks over the cards of a week, month or year, in rows; a nil is an empty place. Empty on Day.
     private(set) var strip: [StripRow] = []
     /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
     /// is typing: it ends listening at once and the field holds what it showed, heard words and all. The return key
@@ -223,24 +223,10 @@ struct Exchange: Identifiable, Equatable {
     var beforeLabel: String { "\(kind.name) before" }
     var afterLabel: String { "\(kind.name) after" }
 
-    /// Under the switch of a week, month or year: how many of its days have meals, out of the days it has had.
-    /// Nil on Day and when nothing is logged.
-    var daysLine: String? {
-        guard kind != .day, let summary, !summary.isEmpty else { return nil }
-        let period = period, had = calendar.dateComponents([.day], from: period.start, to: period.countedEnd(in: calendar, today: today)).day!
-        return "\(summary.daysWithMeals) of \(had) \(had == 1 ? "day" : "days") logged" + (summary.holdsToday ? " so far" : "")
-    }
-
     /// Over the cards of a week, month or year: they are the average of the days logged, not a day's total.
     var averageHeading: String? {
         guard kind != .day, let summary, !summary.isEmpty else { return nil }
         return summary.daysWithMeals == 1 ? "The one day you logged" : "Daily average of those \(summary.daysWithMeals) days"
-    }
-
-    /// What "targets met" means for a period: the targets the average day meets.
-    var metLine: String? {
-        guard kind != .day, let summary, let met = summary.averageMet else { return nil }
-        return "\(met) of \(summary.targetsShown) targets met on an average day"
     }
 
     /// What a week, month or year with nothing logged says, and what to do. It points at the field only where the field
