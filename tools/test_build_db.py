@@ -7,7 +7,9 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tper_row\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+IRON = "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
+GROUPS = "name\tper_row\nMacros\t1\nStay under\t1\nMinerals\t2\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\ngrams_the_values_of_earlier_meals_are_for\t100\n"
@@ -18,7 +20,7 @@ PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
 def build(files):
     """Write the given data files to a temporary folder and run the build; return (result, database path)."""
     folder = tempfile.mkdtemp()
-    data = {"nutrients.tsv": NUTRIENTS, "foods.tsv": FOODS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS, **files}
+    data = {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "foods.tsv": FOODS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS, **files}
     for name, text in data.items():
         with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
             f.write(text)
@@ -43,7 +45,7 @@ class BuildDb(unittest.TestCase):
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
 
     def test_added_nutrient_appears_in_file_order(self):
-        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
+        nutrients = NUTRIENTS + IRON
         foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
         self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
@@ -61,16 +63,20 @@ class BuildDb(unittest.TestCase):
         self.assertIn("protein", result.stderr)
         self.assertIn("goal", result.stderr)
 
-    def test_per_row_reaches_the_table(self):
-        nutrients = NUTRIENTS + "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\t2\n"
-        foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
-        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key, per_row from nutrient order by position"), [("protein", 1), ("sodium", 1), ("iron", 2)])
+    def test_groups_reach_the_table_in_file_order_with_their_per_row(self):
+        self.assertEqual(query({}, "select name, position, per_row from nutrient_group order by position"),
+                         [("Macros", 0, 1), ("Stay under", 1, 1), ("Minerals", 2, 2)])
+        self.assertEqual([c[1] for c in query({}, "select * from pragma_table_info('nutrient')")].count("per_row"), 0, "per_row is repeated on nutrient rows")
 
-    def test_a_group_with_two_per_row_values_fails(self):
-        result, _ = build({"nutrients.tsv": NUTRIENTS + "zinc\t1095\tZinc\tmg\tMacros\treach\t11\t\t2\n"})
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("zinc", result.stderr)
-        self.assertIn("Macros", result.stderr)
+    def test_a_nutrient_in_a_group_that_does_not_exist_names_file_and_line(self):
+        self.assert_names({"nutrients.tsv": NUTRIENTS + IRON.replace("Minerals", "Metals")}, "nutrients.tsv line 4", "iron", "Metals", "groups.tsv")
+
+    def test_a_bad_group_names_file_and_line(self):
+        self.assert_names({"groups.tsv": GROUPS + "Macros\t1\n"}, "groups.tsv line 5", "Macros")
+        for per_row in ("0", "x", "1.5", ""):
+            with self.subTest(per_row=per_row):
+                self.assert_names({"groups.tsv": GROUPS.replace("Minerals\t2", f"Minerals\t{per_row}")}, "groups.tsv line 4", "Minerals")
+        self.assert_names({"groups.tsv": GROUPS.replace("\tper_row", "")}, "groups.tsv line 1", "per_row")
 
     def test_settings_become_a_table(self):
         self.assertEqual(query({}, "select key, value from setting order by key"),
@@ -105,12 +111,6 @@ class BuildDb(unittest.TestCase):
                 self.assertIn("settings.tsv", result.stderr)
                 self.assertIn(key, result.stderr)
 
-    def test_a_per_row_below_one_fails(self):
-        result, _ = build({"nutrients.tsv": NUTRIENTS.replace("green\t1", "green\t0")})
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("nutrients.tsv", result.stderr)
-        self.assertIn("protein", result.stderr)
-
     def test_a_target_not_above_zero_fails(self):
         for target in ("0", "-1"):
             with self.subTest(target=target):
@@ -132,9 +132,9 @@ class BuildDb(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("protein", result.stderr)
             with self.subTest(per_row=odd):
-                result, _ = build({"nutrients.tsv": NUTRIENTS.replace("green\t1", f"green\t{odd}")})
+                result, _ = build({"groups.tsv": GROUPS.replace("Macros\t1", f"Macros\t{odd}")})
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("protein", result.stderr)
+                self.assertIn("Macros", result.stderr)
         # A decimal part is allowed where a decimal is: a target and the gram limit.
         self.assertEqual(query({"nutrients.tsv": NUTRIENTS.replace("reach\t50", "reach\t1.7")}, "select target from nutrient where key='protein'"), [(1.7,)])
 
@@ -182,7 +182,7 @@ class BuildDb(unittest.TestCase):
         self.assert_names({"foods.tsv": "id\tname\tprotein\n1\tEgg, whole\t12.5\n"}, "foods.tsv line 1", "sodium")
 
     def test_a_missing_header_column_in_any_file_names_file_line_and_column(self):
-        for name, text, column in (("nutrients.tsv", NUTRIENTS.replace("\tper_row", "").replace("\t1\n", "\n"), "per_row"),
+        for name, text, column in (("nutrients.tsv", NUTRIENTS.replace("\tcolour", ""), "colour"),
                                    ("settings.tsv", SETTINGS.replace("\tvalue", ""), "value"),
                                    ("portions.tsv", PORTIONS.replace("\tgrams", ""), "grams"),
                                    ("foods.tsv", FOODS.replace("name\t", "", 1), "name")):
@@ -194,13 +194,14 @@ class BuildDb(unittest.TestCase):
         self.assert_names({"foods.tsv": FOODS + "3\n"}, "foods.tsv line 4", "name")
         self.assert_names({"portions.tsv": PORTIONS + "1\t1 cup\n"}, "portions.tsv line 3", "grams")
         self.assert_names({"nutrients.tsv": NUTRIENTS + "iron\t1089\tIron\tmg\n"}, "nutrients.tsv line 4", "group")
+        self.assert_names({"groups.tsv": GROUPS + "Other\n"}, "groups.tsv line 5", "per_row")
 
     def test_an_empty_food_or_portion_name_names_file_and_line(self):
         self.assert_names({"foods.tsv": FOODS + "3\t\t1\t1\n"}, "foods.tsv line 4", "name")
         self.assert_names({"portions.tsv": PORTIONS + "1\t\t5\n"}, "portions.tsv line 3", "name")
 
     def test_a_duplicate_nutrient_key_names_file_and_line(self):
-        self.assert_names({"nutrients.tsv": NUTRIENTS + "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\n"}, "nutrients.tsv line 4", "protein")
+        self.assert_names({"nutrients.tsv": NUTRIENTS + "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\n"}, "nutrients.tsv line 4", "protein")
 
     def test_an_empty_unit_name_or_group_names_file_and_line(self):
         for field, bad in (("unit", NUTRIENTS.replace("Protein\tg\t", "Protein\t\t")), ("name", NUTRIENTS.replace("Protein\tg\t", "\tg\t")),
@@ -225,12 +226,12 @@ class BuildDb(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         with open(out, "rb") as f:
             self.assertEqual(f.read(), before)
-        self.assertEqual(sorted(os.listdir(folder)), ["foods.tsv", "nutrients.tsv", "out.sqlite", "portions.tsv", "settings.tsv"])
+        self.assertEqual(sorted(os.listdir(folder)), ["foods.tsv", "groups.tsv", "nutrients.tsv", "out.sqlite", "portions.tsv", "settings.tsv"])
 
     def test_a_failed_first_build_leaves_no_database(self):
         result, out = build({"foods.tsv": "id\tname\tprotein\tsodium\n1\tEgg\tlots\t\n"})
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(sorted(os.listdir(os.path.dirname(out))), ["foods.tsv", "nutrients.tsv", "portions.tsv", "settings.tsv"])
+        self.assertEqual(sorted(os.listdir(os.path.dirname(out))), ["foods.tsv", "groups.tsv", "nutrients.tsv", "portions.tsv", "settings.tsv"])
 
     def test_portion_for_unknown_food_fails(self):
         result, _ = build({"portions.tsv": PORTIONS + "99\t1 cup\t200\n"})

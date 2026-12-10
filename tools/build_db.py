@@ -2,7 +2,8 @@
 
 usage: build_db.py <data folder> <out.sqlite>
 
-Tables: nutrient (what Oat can track, with its default daily target), food, food_nutrient (per 100 g;
+Tables: nutrient_group (a card on the day: its name, its order and how many nutrients sit side by side on it),
+nutrient (what Oat can track, with its default daily target), food, food_nutrient (per 100 g;
 no row means USDA has no value, which is unknown, not zero), portion (a named amount of one food in grams),
 setting (the limits, the food amount label and the model's name), and food_search, a full-text index of food names. The app opens the file read-only.
 """
@@ -83,9 +84,10 @@ def build(src, out):
 def fill(src, db):
     db.executescript("""
         pragma foreign_keys = on;
-        create table nutrient (key text primary key, name text not null, unit text not null, grp text not null,
+        create table nutrient_group (name text primary key, position integer not null, per_row integer not null);
+        create table nutrient (key text primary key, name text not null, unit text not null, grp text not null references nutrient_group,
             position integer not null, kind text not null check (kind in ('reach', 'limit', 'reference')),
-            target real not null, colour text not null, per_row integer not null);
+            target real not null, colour text not null);
         create table food (id integer primary key, name text not null);
         create table food_nutrient (food integer not null references food, nutrient text not null references nutrient,
             amount real not null, primary key (food, nutrient)) without rowid;
@@ -94,12 +96,21 @@ def fill(src, db):
         create index portion_food on portion (food);
         create virtual table food_search using fts5(name, content='food', content_rowid='id', tokenize='porter unicode61');
     """)
-    nutrient_rows = rows(f"{src}/nutrients.tsv", ("key", "name", "unit", "group", "kind", "target", "colour", "per_row"),
+    nutrient_rows = rows(f"{src}/nutrients.tsv", ("key", "name", "unit", "group", "kind", "target", "colour"),
                          optional=("colour",), filled=("key", "name", "unit", "group"))
     nutrients = [n for _, n in nutrient_rows]
-    per_row = {}
+    groups = {}
+    for position, (line, g) in enumerate(rows(f"{src}/groups.tsv", ("name", "per_row"), filled=("name", "per_row"))):
+        if g["name"] in groups:
+            sys.exit(f"groups.tsv line {line}: group {g['name']} is already listed on an earlier line")
+        if positive(g["per_row"], int) is None:
+            sys.exit(f"groups.tsv line {line}: {g['name']} has per_row '{g['per_row']}', not a whole number of 1 or more")
+        groups[g["name"]] = (position, int(g["per_row"]))
+    db.executemany("insert into nutrient_group values (?, ?, ?)", [(name, *place) for name, place in groups.items()])
     seen_keys = set()
     for line, n in nutrient_rows:
+        if n["group"] not in groups:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} is in group '{n['group']}', which is not in groups.tsv")
         if n["key"] in seen_keys:
             sys.exit(f"nutrients.tsv line {line}: key {n['key']} is already used on an earlier line")
         seen_keys.add(n["key"])
@@ -108,13 +119,8 @@ def fill(src, db):
         # A target of zero makes every share of it meaningless.
         if positive(n["target"], float) is None:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has target '{n['target']}', not a number above zero")
-        if positive(n["per_row"], int) is None:
-            sys.exit(f"nutrients.tsv line {line}: {n['key']} has per_row '{n['per_row']}', not a whole number of 1 or more")
-        # The app lays out a group's card from its rows; two answers for one card is a typing mistake.
-        if per_row.setdefault(n["group"], n["per_row"]) != n["per_row"]:
-            sys.exit(f"nutrients.tsv line {line}: {n['key']} has per_row {n['per_row']}, but group {n['group']} has {per_row[n['group']]}")
-    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "", int(n["per_row"])) for i, n in enumerate(nutrients)])
+    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
+                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
     for line, food in rows(f"{src}/foods.tsv", ["id", "name"] + keys, optional=keys, filled=("name",)):
