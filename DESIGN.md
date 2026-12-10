@@ -221,15 +221,28 @@ nutrient, say "at least".
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
   "Undo", gone after five seconds.
-- **Message line**: one `label` line in ink above the input bar, for what
-  Oat could not do. No icon, no colour.
+- **Message line**: a `label` line in ink above the input bar, for what
+  Oat could not do, wrapping to as many lines as it needs. No icon, no
+  colour.
+- **Reading line**: while a meal is read, "Reading your meal…" in
+  `label`, muted ink, where the message line goes, announced to VoiceOver;
+  a spinner stands in the send button's place.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
 - **Large text**: at accessibility sizes, every group goes back to one per
   row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
-  cards scrolling beneath do not show through. A microphone and a camera
-  button join it later.
+  cards scrolling beneath do not show through. Its `height` is the height
+  at one line: the field grows to four lines (`Theme.inputBarLines`) so a
+  long meal, and the text kept after a refusal, is read whole, and its
+  placeholder wraps like typed text. A microphone and a camera button join
+  it later.
+- **Strip edge**: the material strip behind a screen's bottom controls
+  (the day's input bar, the proposal's buttons) fades in over a band above
+  it, twice `card-gap` tall at the default text size and scaled with the text, so
+  a row half under it fades out instead of being cut.
+- **Proposal buttons**: "Cancel" and "Log meal" side by side; at
+  accessibility sizes stacked, each the full width, so neither label wraps.
 - **Primary button**: the single filled pill on a screen.
 
 ## Do's and Don'ts

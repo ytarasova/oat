@@ -11,7 +11,7 @@ private final class Clock: @unchecked Sendable {
     func move(days: Int) { now = Calendar.current.date(byAdding: .day, value: days, to: now)! }
 }
 
-private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
+private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
 /// A calendar whose time zone a test can change, as travelling does.
 private final class Zone: @unchecked Sendable {
@@ -19,10 +19,10 @@ private final class Zone: @unchecked Sendable {
     func move(to identifier: String) { calendar.timeZone = TimeZone(identifier: identifier)! }
 }
 
-@MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, unavailable: String? = nil,
+@MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
     let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
-                           now: { clock.now }, calendar: { zone.calendar }, unavailable: { unavailable }, read: read)
+                           now: { clock.now }, calendar: { zone.calendar }, read: read)
     screen.draft = "both"
     return screen
 }
@@ -59,6 +59,16 @@ private final class Zone: @unchecked Sendable {
     #expect(day.draft == "")
     #expect(day.proposal == nil)
     #expect(day.logged == day.dayMeals.first)
+}
+
+@MainActor @Test func whatThePersonTypedWhileTheMealWasReadIsKeptWhenItIsLogged() async throws {
+    let day = try screen()
+    await day.send()
+    // The field stays editable while a meal is read, so the person may have typed more by the time they log it.
+    day.draft = "both and eggs"
+    day.log(try #require(day.proposal))
+    #expect(day.dayMeals.map(\.text) == ["both"])
+    #expect(day.draft == "both and eggs", "what was typed after the meal was read was cleared")
 }
 
 @MainActor @Test func aDoubleTapLogsOnce() async throws {
@@ -142,7 +152,6 @@ private final class Zone: @unchecked Sendable {
         corrected.items[0].amountText = "40"
         day.log(corrected)
         #expect(day.notice == "Oat could not save that. Try again.")
-        #expect(day.messages == ["Oat could not save that. Try again."])
         #expect(day.dayMeals.isEmpty)
         #expect(day.logged == nil)
         #expect(day.proposal?.id == corrected.id, "the sheet closed and the corrections were lost")
@@ -157,12 +166,12 @@ private final class Zone: @unchecked Sendable {
     let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: clock.now)!
     let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     try await readOnlyStore(holding: [meal]) { store in
-        let day = try screen(clock: clock, store: store, unavailable: "Turn on Apple Intelligence.")
+        let day = try screen(clock: clock, store: store)
         day.showDayBefore()
         #expect(day.dayMeals == [meal])
-        #expect(day.messages.isEmpty, "why a meal cannot be read shows on a past day, where none is read")
+        #expect(day.notice == nil)
         day.remove(meal)
-        #expect(day.messages == ["Oat could not save that. Try again."], "a failed remove on a past day shows nothing")
+        #expect(day.notice == "Oat could not save that. Try again.", "a failed remove on a past day shows nothing")
         #expect(day.dayMeals == [meal])
     }
 }
@@ -194,20 +203,10 @@ private final class Zone: @unchecked Sendable {
     #expect(day.nutrition == Nutrition())
 }
 
-@MainActor @Test func anErrorIsNeverHiddenBehindTheReasonAMealCannotBeRead() async throws {
-    let day = try screen(unavailable: "Turn on Apple Intelligence.") { _ in throw Offline() }
-    #expect(day.messages == ["Turn on Apple Intelligence."])
-    await day.send()
-    #expect(day.messages == ["Oat could not read that just now. Try again.", "Turn on Apple Intelligence."])
-    let same = try screen(unavailable: "Turn on Apple Intelligence.") { _ in .unavailable("Turn on Apple Intelligence.") }
-    await same.send()
-    #expect(same.messages == ["Turn on Apple Intelligence."], "the same words twice")
-}
-
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
     let day = try screen { _ in throw Offline() }
     await day.send()
-    #expect(day.notice == "Oat could not read that just now. Try again.")
+    #expect(day.notice == "Oat could not read that just now. Try again. Your text is still here.")
     #expect(day.draft == "both")
     #expect(day.proposal == nil)
     #expect(day.dayMeals.isEmpty)
@@ -215,10 +214,26 @@ private final class Zone: @unchecked Sendable {
     #expect(day.notice == nil)  // typing again clears what went wrong
 }
 
+@MainActor @Test func aReadingTheHostedReaderRefusedSaysWhyKeepsTheTextAndLogsNothing() async throws {
+    for failure in ReadFailure.allCases {
+        let day = try screen { _ in .failed(failure) }
+        await day.send()
+        print("\(failure): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"; waiting meal: \(day.proposal == nil ? "none" : "shown"); meals logged: \(day.dayMeals.count)")
+        #expect(day.notice == failure.message)
+        #expect(day.draft == "both")
+        #expect(day.proposal == nil)
+        #expect(day.dayMeals.isEmpty)
+    }
+    let offline = try screen { _ in .failed(.offline) }
+    await offline.send()
+    #expect(offline.notice == "Oat needs a connection to read a meal. Your text is still here.")
+}
+
 @MainActor @Test func nothingFoundSaysSo() async throws {
     let day = try screen { _ in .nothingFound }
     await day.send()
-    #expect(day.notice == "Oat found no food in that. Try naming what you ate.")
+    #expect(day.notice == "Oat found no food in that. Try naming what you ate. Your text is still here.")
+    #expect(day.draft == "both")
     #expect(day.proposal == nil)
 }
 
@@ -226,6 +241,32 @@ private final class Zone: @unchecked Sendable {
     let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
     #expect(day.canSend)
     day.draft = "  "
+    #expect(!day.canSend)
+    await day.send()
+    #expect(day.notice == nil)
+}
+
+@MainActor @Test func theReturnKeySendsEvenWhenTheFieldSeesItWithTheKeysBeforeIt() {
+    #expect(DayScreen.isReturn(from: "a bowl of oats with milk", to: "a bowl of oats with milk\n"))
+    // A slow screen takes the last key and return in one change, as the walk did on CI.
+    #expect(DayScreen.isReturn(from: "a bowl of oats with mil", to: "a bowl of oats with milk\n"))
+    // Return accepts the correction of the word it ends, which makes the text longer.
+    #expect(DayScreen.isReturn(from: "i dont", to: "i don't\n"))
+    #expect(DayScreen.isReturn(from: "oats milk", to: "oats\n milk"))
+    // A pasted list is joined, not sent.
+    #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk"))
+    #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk\n"))
+    // A paste whose only line break ends it reads as return.
+    #expect(DayScreen.isReturn(from: "", to: "oats and milk\n"))
+    // A correction that comes with a line break inside the text is not return.
+    #expect(!DayScreen.isReturn(from: "i dont eat", to: "i don't\n eat"))
+}
+
+@MainActor @Test func returnInAnEmptyFieldSendsNothing() async throws {
+    let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
+    #expect(DayScreen.isReturn(from: "", to: "\n"))
+    // The view joins the lines, which leaves nothing to send.
+    day.draft = "\n".split(whereSeparator: \.isNewline).joined(separator: " ")
     #expect(!day.canSend)
     await day.send()
     #expect(day.notice == nil)

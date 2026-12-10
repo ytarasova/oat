@@ -6,3 +6,9 @@ grams_the_nutrient_values_are_for	100
 grams_the_values_of_earlier_meals_are_for	100
 learned_items_sent_to_the_model	50
 reader_model	some/model
+most_requests_to_the_model_for_one_meal	4
+seconds_to_wait_for_the_model	20
+most_tokens_the_model_may_answer_with	1000
+most_foods_in_one_answer	5
+most_characters_in_one_meal	100
+most_words_in_one_search	3

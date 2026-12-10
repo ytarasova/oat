@@ -3,6 +3,9 @@ import SwiftUI
 /// One day: the trackers, then the meals, with the input bar in thumb reach.
 struct DayView: View {
     @Bindable var screen: DayScreen
+    let settings: SettingsScreen
+    @State private var openingSettings = false
+    @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
@@ -23,7 +26,10 @@ struct DayView: View {
                     dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
                         .disabled(screen.isToday)
                         .opacity(screen.isToday ? Theme.disabledOpacity : 1)
+                    if !typeSize.isAccessibilitySize { settingsButton }
                 }
+                // At accessibility sizes a fourth control leaves no width for "Today", so the gear goes under the row.
+                if typeSize.isAccessibilitySize { settingsButton.frame(maxWidth: .infinity, alignment: .trailing) }
                 // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
                 NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
                 Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
@@ -47,6 +53,7 @@ struct DayView: View {
         }
         }
         .background(Theme.sky)
+        .sheet(isPresented: $openingSettings) { SettingsView(screen: settings) }
         .sheet(item: $screen.proposal) { proposal in
             ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
         }
@@ -120,6 +127,11 @@ struct DayView: View {
         }
     }
 
+    /// The gear, apart from the day controls, opening settings.
+    private var settingsButton: some View {
+        dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }.padding(.leading, Theme.unit)
+    }
+
     private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
         Button(label, systemImage: icon, action: action)
             .labelStyle(.iconOnly).font(.body.weight(.medium)).foregroundStyle(Theme.onSurface)
@@ -136,11 +148,18 @@ struct DayView: View {
                 // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
                 undoPill("Meal logged", showing: logged)
             }
-            ForEach(screen.messages, id: \.self) { message in
-                Text(message).font(.caption).foregroundStyle(Theme.onSurface)
+            if let notice = screen.notice {
+                Text(notice).font(.caption).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
+            }
+            if screen.reading {
+                // A reading can take seconds; the spinner alone was small and said nothing.
+                Text("Reading your meal…").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("reading")
             }
             if !screen.isToday {
                 Button("Back to today", action: screen.showToday)
@@ -150,11 +169,30 @@ struct DayView: View {
                     .accessibilityIdentifier("backToToday")
             } else {
             HStack(spacing: Theme.unit) {
-                TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted))
-                    .font(.subheadline).foregroundStyle(Theme.onSurface)
-                    .submitLabel(.send)
-                    .onSubmit(send)
-                    .accessibilityIdentifier("meal")
+                // It grows to a few lines, so a long meal, and the text kept after a refusal, can be read whole. The
+                // placeholder is a text of its own beneath the field: the field's own prompt stays on one line, cut short
+                // at large sizes, where this one wraps and the field grows to fit it.
+                ZStack(alignment: .topLeading) {
+                    Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted)
+                        .opacity(screen.draft.isEmpty ? 1 : 0)
+                        .accessibilityHidden(true)
+                    // No title: a title would draw as a second, one-line placeholder over the one above.
+                    TextField("", text: $screen.draft, axis: .vertical)
+                        .accessibilityLabel("What did you eat?")
+                        .lineLimit(1...Theme.inputBarLines)
+                        .foregroundStyle(Theme.onSurface)
+                        .submitLabel(.send)
+                        // Line breaks become spaces; the return key sends.
+                        .onChange(of: screen.draft) { before, now in
+                            guard now.contains(where: \.isNewline) else { return }
+                            screen.draft = now.split(whereSeparator: \.isNewline).joined(separator: " ")
+                            if DayScreen.isReturn(from: before, to: now) { send() }
+                        }
+                        .focused($typing)
+                        .accessibilityIdentifier("meal")
+                }
+                .font(.subheadline)
+                .padding(.vertical, Theme.unit)
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
@@ -169,17 +207,50 @@ struct DayView: View {
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
+            // The field stays editable while a meal is read: switching off a field that grows while it is being edited
+            // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
+            // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-            .disabled(screen.reading || screen.unavailable != nil)
             }
         }
         .padding(.horizontal, Theme.screenPadding)
         .padding(.vertical, Theme.unit)
-        // Glass alone lets the cards scrolling underneath show through the message and the field.
-        .background(.regularMaterial)
+        .barBackground()
+        .onChange(of: screen.reading) {
+            // The line above appears away from where the person tapped; VoiceOver would not find it otherwise.
+            if screen.reading { AccessibilityNotification.Announcement("Reading your meal").post() }
+        }
     }
 
-    private func send() { Task { await screen.send() } }
+    /// Sends the meal and puts the keyboard away, so the answer, or the message and the kept text, are in sight.
+    private func send() {
+        typing = false
+        Task { await screen.send() }
+    }
+}
+
+extension View {
+    /// The strip behind a screen's bottom controls. Glass alone lets the cards scrolling underneath show through the
+    /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
+    func barBackground() -> some View { modifier(BarBackground()) }
+}
+
+private struct BarBackground: ViewModifier {
+    /// The fade's height grows with the text, and is taller than a row of it, so a row half under the strip fades out
+    /// instead of being cut.
+    @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
+
+    func body(content: Content) -> some View {
+        // The plain material reaches the screen's foot under the home indicator; the fade is a band of its own just above.
+        content
+            .background(.regularMaterial)
+            .background(alignment: .top) {
+                Rectangle().fill(.regularMaterial)
+                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                    .frame(height: fade)
+                    .offset(y: -fade)
+            }
+    }
 }
 
 private struct MealCard: View {

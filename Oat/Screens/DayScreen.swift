@@ -10,8 +10,6 @@ import Observation
     private let read: @Sendable (String) async throws -> Reading
     /// The clock; a test sets it to cross midnight.
     private let now: () -> Date
-    /// Why a meal cannot be read here, if it cannot; a test sets it.
-    private let unavailableReason: () -> String?
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
     private let calendarNow: () -> Calendar
     private var calendar: Calendar { calendarNow() }
@@ -33,14 +31,12 @@ import Observation
     private(set) var logged: LoggedMeal?
 
     init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, unavailable: @escaping () -> String? = { MealReader.unavailableReason },
-         read: @escaping @Sendable (String) async throws -> Reading) {
+         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
         self.trackers = trackers
         self.foodUnit = foodUnit
         self.now = now
         calendarNow = calendar
-        unavailableReason = unavailable
         self.read = read
         let today = calendar().dateComponents([.year, .month, .day], from: now())
         todayDate = today
@@ -54,13 +50,14 @@ import Observation
     var day: Date { calendar.date(from: shownDate)! }
     var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
-    /// Asked each time the screen is drawn: the model can become ready while the screen is open.
-    var unavailable: String? { unavailableReason() }
     var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
-    /// What went wrong, then, on today, why a meal cannot be read: one never hides the other.
-    var messages: [String] {
-        guard isToday, let unavailable, unavailable != notice else { return notice.map { [$0] } ?? [] }
-        return (notice.map { [$0] } ?? []) + [unavailable]
+
+    /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
+    /// return as a line break, not a submit. The change can bring the keys typed just before return, when they come
+    /// faster than the screen updates, or the correction of the word it ends; so return is the one line break, typed
+    /// last, or typed alone. A paste with a line break inside it is not a send; one whose only break ends it reads as one.
+    static func isReturn(from before: String, to now: String) -> Bool {
+        now.filter(\.isNewline).count == 1 && (now.last?.isNewline == true || now.count == before.count + 1)
     }
 
     /// "Today", "Yesterday", or the weekday and date, with the year when it is not this year.
@@ -102,12 +99,12 @@ import Observation
         do {
             switch try await read(text) {
             case .meal(let meal): proposal = meal
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
-            case .unavailable(let reason): notice = reason
+            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
+            case .failed(let failure): notice = failure.message
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again."
+            notice = "Oat could not read that just now. Try again. Your text is still here."
         }
     }
 
@@ -121,7 +118,8 @@ import Observation
             todayDate = dateOf(entry.eatenAt)
             go(to: todayDate)
             proposal = nil
-            draft = ""
+            // The field stays editable while a meal is read: text changed since then is the person's next words, kept.
+            if draft.trimmingCharacters(in: .whitespaces) == meal.text { draft = "" }
             logged = entry
         }
     }

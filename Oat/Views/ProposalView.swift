@@ -12,6 +12,7 @@ struct ProposalView: View {
     let log: (ProposedMeal) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -39,7 +40,9 @@ struct ProposalView: View {
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
-            HStack(spacing: Theme.cardGap) {
+            // At accessibility sizes "Log meal" beside Cancel broke onto two lines; stacked, each has the whole width.
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+            buttons {
                 Button("Cancel") { dismiss() }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .glassEffect(in: .capsule)
@@ -58,7 +61,7 @@ struct ProposalView: View {
             .padding(.horizontal, Theme.screenPadding)
             .padding(.vertical, Theme.unit)
             // The same strip as the day's input bar: without it the cards show through behind the buttons.
-            .background(.regularMaterial)
+            .barBackground()
         }
         .background(Theme.sky)
     }
@@ -73,10 +76,6 @@ private struct ItemCard: View {
     /// Room for four digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
 
-    private var chosen: Binding<Int> {
-        Binding(get: { item.food.id }, set: { item.choose($0) })
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
             HStack(alignment: .center) {
@@ -89,24 +88,10 @@ private struct ItemCard: View {
                     .contentShape(.rect)
                     .accessibilityLabel("Remove \(item.phrase)")
             }
-            Menu {
-                // A picker, not buttons: the menu marks the food chosen.
-                Picker("Food", selection: chosen) {
-                    ForEach(item.choices) { Text($0.name).tag($0.id) }
-                }
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    // The menu cuts a long name to a few lines and offers no way to show more; the card shows it whole.
-                    Text(item.food.name).font(.subheadline).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if item.choices.count > 1 { Image(systemName: "chevron.up.chevron.down").font(.caption) }
-                }
-                .foregroundStyle(Theme.onSurface)
-                .frame(minHeight: Theme.buttonHeight)
-            }
-            .disabled(item.choices.count < 2)
-            .accessibilityHint("Pick a different food")
-            .accessibilityIdentifier("food")
+            // The reader settles on one food for the words, so its name is text, shown whole, not a control.
+            Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
                 TextField("Amount", text: $item.amountText)
                     .keyboardType(.decimalPad)

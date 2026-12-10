@@ -24,6 +24,8 @@ enum Theme {
     static let cardPadding: CGFloat = 16
     static let cardGap: CGFloat = 12
     static let inputBarHeight: CGFloat = 48
+    /// The most lines the meal field grows to before it scrolls.
+    static let inputBarLines = 4
     static let buttonHeight: CGFloat = 44
     static let barHeight: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.

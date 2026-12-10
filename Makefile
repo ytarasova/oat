@@ -1,5 +1,12 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design nodata data build test match foods shots icon
+.PHONY: design nodata secrets data build test match foods shots icon
+
+# The secret scan CI runs, over the whole history, at the same gitleaks version. It also fails if `.env`, where `make match`
+# reads the OpenRouter key from, is not git-ignored. Needs mise; the key a person types into Oat's settings is in no file.
+secrets:
+	@command -v mise >/dev/null || { echo "make secrets needs gitleaks, run through mise: install mise from https://mise.jdx.dev, then run make secrets again"; exit 1; }
+	@git check-ignore -q .env || { echo ".env is not git-ignored"; exit 1; }
+	mise x gitleaks@8.30.1 -- gitleaks detect --source . --redact --no-color
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
@@ -21,6 +28,8 @@ build: data
 # Tests run on a simulator named "Oat walk" when there is one, so they do not uninstall and drive the app
 # in the simulator a person is using. Make it once: xcrun simctl create "Oat walk" "iPhone 18 Pro"
 find_device = $(shell xcrun simctl list devices available | grep -m1 '$(1)' | grep -oE '[0-9A-F-]{36}')
+# The simulator's Keychain refuses an unsigned app (status -34018), so the runs that use it sign ad hoc: no account, team or certificate.
+AD_HOC = CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
 DEVICE = $(or $(call find_device,Oat walk),$(call find_device,iPhone))
 
 # The Swift tests of the food store and the reader read a small database built from a fixture data folder,
@@ -30,14 +39,19 @@ test: data
 	python3 -m unittest discover -s tools -p 'test_*.py'
 	python3 tools/build_db.py OatTests/Fixtures/data OatTests/Fixtures/food.sqlite
 	xcodegen
-	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
+	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test $(AD_HOC)
 
-# Read twenty meals with the real on-device model and print what each food was matched to.
-# Needs a Mac with Apple Intelligence on, so it is run by hand, not on CI.
+# Read every sentence of data/match.tsv with the app's hosted reader and judge each answer against what its row accepts.
+# Fails unless every row passes. Needs an OpenRouter key and spends its credit, so it is run by hand, not on CI;
+# with no key and no OAT_READER_URL it stops with one line saying what to set, exit 1.
+# The key is OPENROUTER_API_KEY in the git-ignored .env at the repo root, or already in the environment. The recipe
+# line that reads it is not echoed, and the key reaches the tool only through its environment, never as an argument.
+# OAT_READER_URL and OAT_READER_MODEL, in .env or the environment, point it at another server and model (data/README.md).
 match: data
 	mkdir -p build
-	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/MealReader.swift tools/match-check/main.swift -o build/match-check
-	./build/match-check Oat/oat.sqlite
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
+	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; ./build/match-check Oat/oat.sqlite data/match.tsv > build/match-answers
+	python3 tools/match.py data/match.tsv Oat/oat.sqlite < build/match-answers
 
 # Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
 icon:
@@ -51,10 +65,9 @@ foods:
 	unzip -o -q build/$(FDC).zip -d build
 	python3 tools/build_foods.py build/$(FDC) data
 
-# Walk the day screen in a simulator (OatUITests) and save a screenshot per step to shots/.
-# The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:
-# where it is missing the walk saves the empty day, checks the screen says why, and skips the rest.
-# On CI (`CI=true`) the walk always stops at the empty day: the runner's model never answers.
+# Walk the day screen and settings in a simulator (OatUITests) and save a screenshot per step to shots/.
+# The app is removed first so the walk starts from an empty day. The walk reads meals from recorded answers that the
+# test runner serves on 127.0.0.1 (OatUITests/RecordedReader.swift), so it needs no key and no network, here and on CI.
 shots: data
 	xcodegen
 	mkdir -p shots
@@ -62,5 +75,5 @@ shots: data
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
-	TEST_RUNNER_ON_CI=$(CI) TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test CODE_SIGNING_ALLOWED=NO
+	TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test $(AD_HOC)
 	ls shots/*.png

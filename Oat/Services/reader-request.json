@@ -1,0 +1,73 @@
+{
+  "provider": {
+    "data_collection": "deny",
+    "zdr": true,
+    "require_parameters": true
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "find_foods",
+        "description": "Finds foods in Oat's food table whose names hold every word given, closest first; when no name holds every word, the names holding most of them. Answers with a short list of foods, each with its id, its name and its portions: household measures with what each weighs in grams.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "words": {
+              "type": "string",
+              "description": "A few plain words naming one food as a food table names it: the food first, then how it is prepared."
+            }
+          },
+          "required": ["words"],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "tool_choice": "auto",
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "meal",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "foods": {
+            "type": "array",
+            "description": "Every food and drink in the meal, or none when the person named none.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "The food's id, as find_foods, the waiting meal or what the person taught gives it."
+                },
+                "grams": {
+                  "type": "number",
+                  "description": "How much of it the person had, in grams."
+                },
+                "amount_stated": {
+                  "type": "boolean",
+                  "description": "True when the person said how much; false when the amount is judged."
+                },
+                "words": {
+                  "type": "string",
+                  "description": "The person's own words for this food, copied from the sentence, or from the waiting meal for a food kept from it."
+                }
+              },
+              "required": ["id", "grams", "amount_stated", "words"],
+              "additionalProperties": false
+            }
+          },
+          "reply": {
+            "type": "string",
+            "description": "One short line to the person saying what was read. No amount written in digits."
+          }
+        },
+        "required": ["foods", "reply"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
