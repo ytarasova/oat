@@ -96,7 +96,7 @@ import Observation
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again."
+            notice = "Oat could not read that just now. Try again. Your text is still here."
         }
     }
 

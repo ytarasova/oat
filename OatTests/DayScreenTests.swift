@@ -206,7 +206,7 @@ private final class Zone: @unchecked Sendable {
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
     let day = try screen { _ in throw Offline() }
     await day.send()
-    #expect(day.notice == "Oat could not read that just now. Try again.")
+    #expect(day.notice == "Oat could not read that just now. Try again. Your text is still here.")
     #expect(day.draft == "both")
     #expect(day.proposal == nil)
     #expect(day.dayMeals.isEmpty)

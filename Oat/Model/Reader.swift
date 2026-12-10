@@ -43,6 +43,8 @@ struct ReaderSettings: Equatable, Sendable {
 enum ReadFailure: Error, CaseIterable, Sendable {
     /// No OpenRouter key is set.
     case noKey
+    /// The Keychain would not give the key kept in it.
+    case keyUnreadable
     /// OpenRouter refused the key.
     case keyRefused
     /// The account has no credit left.

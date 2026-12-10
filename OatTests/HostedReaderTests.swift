@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Security
 import SQLite3
 import Testing
 @testable import Oat
@@ -394,6 +395,20 @@ private final class Wire: @unchecked Sendable {
     }
 }
 
+/// The app's reader whose Keychain refuses to give the key, as a locked or broken Keychain does.
+private func readerWithAnUnreadableKey(_ replay: Replay) throws -> HostedReader {
+    let foods = try fixtureFoods(), app = OatApp.hostedReader(foods: foods)
+    return HostedReader(foods: foods, settings: foods.reader, instructions: app.instructions, requestParts: app.requestParts, endpoint: HostedReader.openRouter,
+                        key: { throw KeyStore.Failure(status: errSecInteractionNotAllowed) }, send: replay.send)
+}
+
+@Test func aKeyTheKeychainWillNotGiveIsItsOwnFailureAndNothingIsSent() async throws {
+    let replay = Replay([])
+    #expect(try await reading("the Keychain refused to give the key", readerWithAnUnreadableKey(replay)) == .failed(.keyUnreadable))
+    #expect(replay.sent.isEmpty)
+    #expect(ReadFailure.keyUnreadable.message.contains(SettingsScreen.title))
+}
+
 @Test func theKeyGoesToOpenRouterOnlyAndAnotherServerNeedsNone() async throws {
     // A model on the Mac, and addresses that only look like OpenRouter's: none is sent the key, with or without one set.
     for address in ["http://localhost:8080/v1/chat/completions", "https://openrouter.ai.example.com/api/v1/chat/completions",
@@ -699,6 +714,18 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
                 #expect(replay.sent.count == 1, "\(cause)")
             }
         }
+        // A Keychain that will not give the key: its own message, the text kept, nothing sent.
+        let unreadable = Replay([])
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        guard case .success(let day) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
+                                                      reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
+        day.draft = "a bowl of oats"
+        await day.send()
+        print("the Keychain refused: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
+        #expect(day.notice == ReadFailure.keyUnreadable.message)
+        #expect(day.draft == "a bowl of oats")
+        #expect(unreadable.sent.isEmpty)
         try keys.remove()
         let replay = Replay([])
         try await appDay(replay.send, keys: keys) { day in
