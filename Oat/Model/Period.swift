@@ -3,7 +3,7 @@ import Foundation
 enum PeriodKind: CaseIterable, Sendable {
     case day, week, month, year
 
-    fileprivate var component: Calendar.Component {
+    var component: Calendar.Component {
         switch self {
         case .day: .day
         case .week: .weekOfYear
@@ -37,6 +37,15 @@ struct Period: Equatable, Sendable {
     func after(in calendar: Calendar, today: Date) -> Period? {
         let next = Period(kind, containing: end, in: calendar)
         return next.start <= today ? next : nil
+    }
+
+    /// What the overview's strip shows one mark for: the days of a day, week or month, or the weeks that touch a year,
+    /// in order. A year's first and last weeks are whole weeks, so they can reach into the years beside it.
+    func parts(in calendar: Calendar) -> [Period] {
+        let kind: PeriodKind = kind == .year ? .week : .day
+        var parts = [Period(kind, containing: start, in: calendar)]
+        while parts.last!.end < end { parts.append(Period(kind, containing: parts.last!.end, in: calendar)) }
+        return parts
     }
 
     /// Where counting stops: the period's end, or the end of today for the period that holds today.

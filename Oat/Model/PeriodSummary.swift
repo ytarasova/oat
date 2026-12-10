@@ -18,6 +18,9 @@ struct PeriodSummary: Equatable, Sendable {
     let holdsToday: Bool
     /// How many trackers have a target to meet, the same for every day: what each day's `met` is out of.
     let targetsShown: Int
+    /// How many targets the average day meets, out of `targetsShown`: what "targets met" means for a period. Nil when no
+    /// day has meals.
+    let averageMet: Int?
 
     var daysWithMeals: Int { days.count }
     var isEmpty: Bool { days.isEmpty }
@@ -35,7 +38,9 @@ struct PeriodSummary: Equatable, Sendable {
                 return DaySummary(day: day, nutrition: nutrition, met: trackers.filter { $0.isMet(by: nutrition) == true }.count)
             }
             .sorted { $0.day < $1.day }
-        average = days.isEmpty ? nil : days.map(\.nutrition).reduce(Nutrition(), +).divided(by: days.count)
+        let average = days.isEmpty ? nil : days.map(\.nutrition).reduce(Nutrition(), +).divided(by: days.count)
+        self.average = average
+        averageMet = average.map { average in trackers.filter { $0.isMet(by: average) == true }.count }
         holdsToday = period.start <= today && today < period.end
     }
 }

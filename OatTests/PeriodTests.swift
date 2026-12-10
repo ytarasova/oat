@@ -127,6 +127,22 @@ private func span(_ kind: PeriodKind, _ moment: Date, in calendar: Calendar) -> 
     #expect(lastWeek.after(in: c, today: date(2026, 12, 6, hour: 23, in: c)) == nil)
 }
 
+@Test func aWeekAndAMonthAreMadeOfTheirDaysAndAYearOfTheWeeksThatTouchIt() {
+    let c = calendar(firstWeekday: 2)
+    let week = Period(.week, containing: date(2026, 12, 9, in: c), in: c).parts(in: c)
+    #expect(week.map { ymd($0.start, in: c) } == ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])
+    #expect(week.allSatisfy { $0.kind == .day })
+    let february = Period(.month, containing: date(2028, 2, 10, in: c), in: c).parts(in: c)
+    #expect(february.count == 29 && ymd(february.last!.start, in: c) == "2028-02-29")
+    // 2026 starts on a Thursday: its first week starts Monday 29 December 2025, its last ends Monday 4 January 2027.
+    let year = Period(.year, containing: date(2026, 6, 1, in: c), in: c).parts(in: c)
+    #expect(year.allSatisfy { $0.kind == .week })
+    #expect(year.count == 53)
+    #expect(ymd(year.first!.start, in: c) == "2025-12-29" && ymd(year.last!.end, in: c) == "2027-01-04")
+    #expect(zip(year, year.dropFirst()).allSatisfy { $0.end == $1.start }, "the weeks touch")
+    #expect(Period(.day, containing: date(2026, 12, 9, in: c), in: c).parts(in: c).count == 1)
+}
+
 // MARK: Summary
 
 private let reachA = Tracker(nutrient: reach, target: 50)
@@ -271,6 +287,18 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
     let short = LoggedMeal(eatenAt: date(2026, 12, 9, in: c), text: "x", items: [
         LoggedItem(name: "x", grams: 100, values: ["a": 40], valuesPer: 100), LoggedItem(name: "y", grams: 100, values: [:], valuesPer: 100)])
     #expect(PeriodSummary(meals: [short], trackers: [reachA], in: c).days[0].met == 0)
+}
+
+@Test func aPeriodsTargetsMetAreTheOnesItsAverageDayMeets() {
+    let c = calendar()
+    // a: 60 and 40, averaging 50 (met); b: 1200 and 3400, averaging 2300 (met at the limit), though the second day is over.
+    let summary = PeriodSummary(meals: [meal(12, 8, grams: 600, in: c), meal(12, 9, both, grams: 400, in: c),
+                                        LoggedMeal(eatenAt: date(2026, 12, 9, hour: 13, in: c), text: "x", items: [LoggedItem(name: "x", grams: 100, values: ["b": 2600], valuesPer: 100)])],
+                                trackers: trackers, in: c)
+    #expect(summary.days.map(\.met) == [2, 0])
+    #expect(summary.averageMet == 2)
+    #expect(PeriodSummary(meals: [meal(12, 9, grams: 400, in: c)], trackers: trackers, in: c).averageMet == 1)
+    #expect(PeriodSummary(meals: [], trackers: trackers, in: c).averageMet == nil, "an empty period met nothing, not zero")
 }
 
 @Test func aReferenceHasNothingToMeetSoItIsNotCounted() {
