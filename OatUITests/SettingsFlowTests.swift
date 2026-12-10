@@ -61,10 +61,9 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "test-key", "test-key")).firstMatch.exists, "the key shows beyond its last four")
         shot("s3-kept")
 
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("s4-kept-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         app.terminate()
         app = launch()
@@ -109,11 +108,10 @@ final class SettingsFlowTests: XCTestCase {
 
         app.buttons["settingsDone"].tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         openSettings(app)
         shot("s9-empty-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
     }
 
     @MainActor private func shot(_ name: String) {

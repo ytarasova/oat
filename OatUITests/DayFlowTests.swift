@@ -335,8 +335,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 30), "the meal did not survive a relaunch")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)  // the appearance change is not instant; an earlier shot came out light
+        XCUIDevice.shared.turn(.dark)
         shot("6-relaunched-dark")
         app.buttons["pickDay"].tap()
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar in dark")
@@ -344,7 +343,7 @@ final class DayFlowTests: XCTestCase {
         shot("6b-calendar-dark")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
         replyThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-reply-dark", "6d-message-dark"))
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -472,17 +471,16 @@ final class DayFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
 
         // Dark: listening, the first words in.
-        XCUIDevice.shared.appearance = .dark
         app.terminate()
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
-        sleep(2)  // the appearance change is not instant
+        XCUIDevice.shared.turn(.dark)
         listen.tap()
         expectField(app, "a bowl")
         shot("9l-listening-dark")
         listen.tap()
         expectField(app, "a bowl of oats with mild")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         // Opening settings while listening ends it and keeps the words heard so far.
         app.terminate()
@@ -606,10 +604,9 @@ final class DayFlowTests: XCTestCase {
         }
         try fromMemory()
         shot("9a-from-memory")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9a2-from-memory-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["cancel"].tap()
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal from memory waiting")
 
@@ -644,10 +641,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(forget.isEnabled)
         XCTAssertEqual(app.staticTexts["whatOatLearns"].label, "Oat remembers the meals you log.")
         shot("9c-settings-learned")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9c2-settings-learned-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         forget.tap()
         XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5), "forgetting did not ask first")
         XCTAssertEqual(app.staticTexts["forgetQuestion"].label, "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay.")
@@ -655,10 +651,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(learned.label, learnedLine, "what Oat learned went before the person confirmed")
         sleep(1)
         shot("9d-forget-question")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9d2-forget-question-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["keepLearned"].tap()
         XCTAssertTrue(forget.waitForExistence(timeout: 5), "Keep did not go back")
         XCTAssertEqual(learned.label, learnedLine, "Keep lost what Oat learned")
@@ -698,10 +693,9 @@ final class DayFlowTests: XCTestCase {
         openSettings()
         XCTAssertEqual(forget.label, "Nothing learned yet", "what Oat forgot came back after a relaunch")
         shot("9e-forgotten")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9e2-forgotten-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["settingsDone"].tap()
 
         // Forgotten, the same words go to the reader again.
@@ -989,12 +983,11 @@ final class DayFlowTests: XCTestCase {
         shot("8j-back-to-today")
 
         app.choose("Week")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("8k-week-dark")
         scrollToStripEnd(app)
         shot("8l-week-strip-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         sleep(1)
 
         // A meal typed on a week is read on today's Day. The microphone is beside the field there too.

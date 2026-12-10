@@ -166,13 +166,12 @@ final class TrackersFlowTests: XCTestCase {
         shot("t8c-group-hidden")
 
         // Dark, then the largest text, with the hidden tracker still hidden.
-        XCUIDevice.shared.appearance = .dark
+        XCUIDevice.shared.turn(.dark)
         app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         reveal(app, app.buttons["show-\(hidden.key)"])
-        sleep(2)
         shot("t9-trackers-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.terminate()
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         app = XCUIApplication()
