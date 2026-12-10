@@ -24,11 +24,16 @@ private struct Broken: Error {}
     private(set) var released = 0
     /// What the listener asked to be called when the app leaves the foreground.
     private(set) var leave: (@MainActor () -> Void)?
+    /// How many times the listener stopped watching for that.
+    private(set) var unwatched = 0
+    /// Whether the listener said it was finishing while its last words were awaited.
+    var finishingSeen = false
     /// One recogniser per start, oldest first.
     private var recognisers: [(Listener.Heard) -> Void] = []
 
     func listener() -> Listener {
-        Listener(microphone: { self.asked += 1; await self.whileAsking(); return self.microphone },
+        Listener(leavesForeground: { self.leave = $0; return { self.unwatched += 1 } },
+                 microphone: { self.asked += 1; await self.whileAsking(); return self.microphone },
                  speech: { self.speech }, onDevice: { self.onDevice },
                  record: { hear in
                      if let failure = self.startFailure { throw failure }
@@ -36,7 +41,7 @@ private struct Broken: Error {}
                      self.recognisers.append(hear)
                      return Listener.Recording(finish: { self.finished += 1; self.onFinish() }, release: { self.released += 1 })
                  },
-                 lastWordsWait: wait, leavesForeground: { self.leave = $0 })
+                 lastWordsWait: wait)
     }
 
     /// The newest recogniser says `heard`, or the one from start number `start`.
@@ -63,13 +68,23 @@ private struct Broken: Error {}
 @MainActor @Test func theLastWordsAfterStopAreKeptAndNothingAfterThem() async {
     let phone = Phone()
     phone.wait = .seconds(5)
-    phone.onFinish = { Task { phone.say(.final("two eggs and toast")); phone.say(.words("two eggs and toast and")); phone.say(.final("later")) } }
     let listener = phone.listener()
+    phone.onFinish = {
+        Task {
+            phone.finishingSeen = listener.isFinishing && !listener.isListening
+            phone.say(.final("two eggs and toast"))
+            phone.say(.words("two eggs and toast and"))
+            phone.say(.final("later"))
+        }
+    }
     await listener.start()
     phone.say(.words("two eggs and"))
+    #expect(!listener.isFinishing)
     let clock = ContinuousClock(), began = clock.now
     await listener.stop()
     #expect(clock.now - began < .seconds(5), "the stop waited out its bound")
+    #expect(phone.finishingSeen, "the wait for the last words was not shown")
+    #expect(!listener.isFinishing)
     #expect(listener.words == "two eggs and toast")
     #expect(phone.finished == 1)
     #expect(phone.released == 1)
@@ -220,8 +235,32 @@ private struct Broken: Error {}
     var listener: Listener? = phone.listener()
     await listener?.start()
     #expect(phone.released == 0)
+    #expect(phone.unwatched == 0)
     listener = nil
     #expect(phone.released == 1)
+    #expect(phone.unwatched == 1)
+}
+
+/// The app's signal for a listener: a notification posted on any thread calls it on the main actor, until it stops
+/// watching. A name of the test's own stands in for the system's background notification.
+@MainActor @Test func theAppsSignalReachesTheListenerUntilItStopsWatching() async {
+    final class Count { var calls = 0 }
+    let count = Count(), name = Notification.Name("ListenerTests.leftForeground")
+    let stopWatching = OatApp.watch(name) { count.calls += 1 }
+    func post() async {
+        await withCheckedContinuation { done in
+            DispatchQueue.global().async {
+                NotificationCenter.default.post(name: name, object: nil)
+                done.resume()
+            }
+        }
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }  // the hop to the main queue ran
+    }
+    await post()
+    #expect(count.calls == 1)
+    stopWatching()
+    await post()
+    #expect(count.calls == 1)
 }
 
 /// The system calls these on its own threads. Each is called here from a background queue: one that assumed the

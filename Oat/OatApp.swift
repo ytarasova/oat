@@ -1,6 +1,7 @@
 import os
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct OatApp: App {
@@ -44,5 +45,22 @@ struct OatApp: App {
             log.error("The person's store did not open: \(error)")
             return .failure(CannotOpen(message: "Oat could not open your saved meals, so it cannot log new ones. Nothing has been deleted."))
         }
+    }
+
+    /// The listener for speaking a meal, told when the app goes to the background so it lets go of the microphone.
+    /// A screen that listens gets its listener here, so none can forget that signal.
+    @MainActor static func listener() -> Listener {
+        Listener(leavesForeground: { watch(UIApplication.didEnterBackgroundNotification, call: $0) })
+    }
+
+    /// Calls `call` on the main actor each time `name` is posted, until the closure it returns is called.
+    @MainActor static func watch(_ name: Notification.Name, call: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        let token = NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil, using: whenPosted(call))
+        return { NotificationCenter.default.removeObserver(token) }
+    }
+
+    /// Made outside the main actor: a notification is delivered on the thread that posts it.
+    nonisolated private static func whenPosted(_ call: @escaping @MainActor () -> Void) -> @Sendable (Notification) -> Void {
+        { _ in DispatchQueue.main.async { MainActor.assumeIsolated(call) } }
     }
 }

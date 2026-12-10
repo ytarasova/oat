@@ -42,6 +42,8 @@ import Speech
     /// Why listening did not start or stopped early.
     private(set) var message: String?
     var isListening: Bool { state == .listening }
+    /// After a stop, while the recogniser's last words are awaited (at most `lastWordsWait`): a start does nothing yet.
+    var isFinishing: Bool { state == .finishing }
 
     /// `finishing`: the microphone is off and the recogniser's last words are awaited.
     private enum State { case idle, asking, listening, finishing }
@@ -50,7 +52,9 @@ import Speech
     /// Counts starts, so a recogniser from an earlier start is never heard.
     private var session = 0
     /// The stop waiting for the last words; resumed when listening ends.
-    private var waiting: CheckedContinuation<Void, Never>?
+    @ObservationIgnored private var waiting: CheckedContinuation<Void, Never>?
+    /// Stops the app's foreground signal from calling this listener.
+    @ObservationIgnored private var stopWatching: (@MainActor () -> Void)?
 
     private let microphone: @MainActor () async -> Bool
     private let speech: @MainActor () async -> SFSpeechRecognizerAuthorizationStatus
@@ -58,23 +62,27 @@ import Speech
     private let record: Record
     private let wait: Duration
 
-    /// `leavesForeground` is given what to call when the app leaves the foreground; by default nothing calls it.
-    init(microphone: @escaping @MainActor () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
+    /// `leavesForeground` is given what to call when the app leaves the foreground, and returns what stops that.
+    /// It has no default: this layer cannot see the app's lifecycle, so the app passes it (`OatApp.listener()`).
+    init(leavesForeground: (_ call: @escaping @MainActor () -> Void) -> @MainActor () -> Void,
+         microphone: @escaping @MainActor () async -> Bool = { await AVAudioApplication.requestRecordPermission() },
          speech: @escaping @MainActor () async -> SFSpeechRecognizerAuthorizationStatus = { await Listener.askSpeech() },
          onDevice: @escaping @MainActor () -> Bool = { SFSpeechRecognizer().map { $0.supportsOnDeviceRecognition && $0.isAvailable } ?? false },
          record: @escaping Record = Listener.recordOnDevice,
-         lastWordsWait: Duration = Listener.lastWordsWait,
-         leavesForeground: (_ call: @escaping @MainActor () -> Void) -> Void = { _ in }) {
+         lastWordsWait: Duration = Listener.lastWordsWait) {
         self.microphone = microphone
         self.speech = speech
         self.onDevice = onDevice
         self.record = record
         wait = lastWordsWait
         // Away from the foreground the microphone is lost anyway: let go now and keep the words.
-        leavesForeground { [weak self] in self?.end(nil) }
+        stopWatching = leavesForeground { [weak self] in self?.end(nil) }
     }
 
-    isolated deinit { recording?.release() }
+    isolated deinit {
+        stopWatching?()
+        recording?.release()
+    }
 
     /// Asks for what is needed, the first time with the system's prompts, then listens. Does nothing unless idle.
     func start() async {
@@ -163,8 +171,8 @@ import Speech
     // isolation: the system calls them on its own threads, and a closure made on the main actor would stop the app.
 
     private static let log = Logger(subsystem: "app.oat.Oat", category: "speech")
-    /// Frames in each buffer the microphone hands over: the header's own example, inside the 100 to 400 ms it supports.
-    private static let tapFrames: AVAudioFrameCount = 8192
+    /// Seconds of sound in each buffer the microphone hands over, inside the 100 to 400 ms the header supports.
+    private static let tapSeconds = 0.2
 
     private static func recordOnDevice(_ hear: @escaping @MainActor (Heard) -> Void) throws -> Recording {
         // Checked again where the request is made: without on-device support the request would go to a server.
@@ -183,7 +191,7 @@ import Speech
             deactivate(audio)
             throw Failure.noMicrophone
         }
-        input.installTap(onBus: 0, bufferSize: tapFrames, format: format, block: tap(into: request))
+        input.installTap(onBus: 0, bufferSize: AVAudioFrameCount(format.sampleRate * tapSeconds), format: format, block: tap(into: request))
         let task = recognizer.recognitionTask(with: request, resultHandler: results(to: hear))
         let interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: audio,
                                                                   queue: nil, using: interruptions(to: hear))

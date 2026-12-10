@@ -46,7 +46,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Oat listens while you say what you ate. The sound stays on this iPhone and is never saved."
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Oat turns your speech into words on this iPhone. The sound is never stored or sent. The words go where typed meals go."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Oat turns your speech into words on this phone. The sound is never stored or sent. The words of a meal are sent to be read, as typed meals are."
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1.0"
