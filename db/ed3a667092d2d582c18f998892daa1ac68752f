@@ -1,0 +1,19 @@
+Oat/Views/DayView.swift
+  s_159ddc2d2a4271::t_1394cd2dfcb157 33-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dbed3a667092d2d582c18f998892daa1ac68752f",
+  "prompts": {},
+  "sessions": {
+    "s_159ddc2d2a4271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_159ddc2d2a4271",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
