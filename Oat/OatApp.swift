@@ -5,13 +5,12 @@ import SwiftUI
 @main
 struct OatApp: App {
     // The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
-    @State private var day = Self.openDay(foods: .bundled, store: ModelConfiguration().url, reader: Self.hostedReader(foods: .bundled))
-    @State private var settings = SettingsScreen(save: KeyStore.openRouter.save, read: KeyStore.openRouter.read, remove: KeyStore.openRouter.remove)
+    @State private var opened = Self.openDay(foods: .bundled, store: ModelConfiguration().url, reader: Self.hostedReader(foods: .bundled))
 
     var body: some Scene {
         WindowGroup {
-            switch day {
-            case .success(let day): DayView(screen: day, settings: settings)
+            switch opened {
+            case .success(let opened): DayView(screen: opened.day, settings: opened.settings)
             case .failure(let failure):
                 // The person's meals are never reset to get past this: nothing is logged until the store opens.
                 Text(failure.message)
@@ -31,17 +30,20 @@ struct OatApp: App {
 
     private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
 
-    /// The day screen over the person's store at `store`, reading meals with `reader`, or what to tell the person when
-    /// it cannot be opened. Every tracker follows its default in the food database: nothing lets a person set their own yet.
-    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader) -> Result<DayScreen, CannotOpen> {
+    /// The day and settings screens over the person's store at `store`, reading meals with `reader`, or what to tell the
+    /// person when it cannot be opened. Every tracker follows its default in the food database: nothing lets a person set
+    /// their own yet.
+    @MainActor static func openDay(foods: FoodStore, store: URL, reader: HostedReader) -> Result<(day: DayScreen, settings: SettingsScreen), CannotOpen> {
         do {
             // A fresh install has no Application Support folder yet; making it touches no file in it.
             try FileManager.default.createDirectory(at: store.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: store))
+            let container = try ModelContainer.personStore(ModelConfiguration(url: store))
+            let memory = MemoryStore(container)
             let trackers = foods.nutrients.map { Tracker(nutrient: $0, target: $0.defaultTarget) }
-            return .success(DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), trackers: trackers, foodUnit: foods.foodUnit,
-                                      // Nothing is taught yet: learning from approved meals passes it.
-                                      read: { [reader] in try await reader.read($0, waiting: $1, taught: []) }))
+            let day = DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), learning: Learning(memory: memory, foods: foods),
+                                trackers: trackers, foodUnit: foods.foodUnit, read: { [reader] in try await reader.read($0, waiting: $1, taught: $2) })
+            let keys = KeyStore.openRouter
+            return .success((day, SettingsScreen(save: keys.save, read: keys.read, remove: keys.remove, learned: memory.count, forgetLearned: memory.forget)))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")

@@ -17,8 +17,11 @@ struct Exchange: Identifiable, Equatable {
     /// The label shown beside a food's amount, from the database's settings.
     let foodUnit: String
     private let meals: MealStore
-    /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change.
-    private let read: @Sendable (String, ProposedMeal?) async throws -> Reading
+    /// What the logged meals taught, given back to the reader and for a sentence said again.
+    private let learning: Learning
+    /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change,
+    /// and what the person taught Oat.
+    private let read: @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading
     /// The clock; a test sets it to cross midnight.
     private let now: () -> Date
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
@@ -42,10 +45,13 @@ struct Exchange: Identifiable, Equatable {
     private(set) var removed: LoggedMeal?
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
+    /// What logging that meal replaced in what Oat learned, so its undo takes the lesson back too; nil when it taught nothing.
+    private var lesson: MemoryStore.Before?
 
-    init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String, ProposedMeal?) async throws -> Reading) {
+    init(meals: MealStore, learning: Learning, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
+         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading) {
         self.meals = meals
+        self.learning = learning
         self.trackers = trackers
         self.foodUnit = foodUnit
         self.now = now
@@ -117,9 +123,10 @@ struct Exchange: Identifiable, Equatable {
         load()
     }
 
-    /// Sends what the person typed, with the meal waiting when there is one: the reader decides whether the words change
-    /// it or are a new meal, and answers with the whole meal either way. Its answer becomes the newest reply. A refusal
-    /// leaves the chat as it was and the text in the field.
+    /// Sends what the person typed, with the meal waiting when there is one and what they taught Oat: the reader decides
+    /// whether the words change it or are a new meal, and answers with the whole meal either way. Its answer becomes the
+    /// newest reply. A first sentence in the same words as a dish logged before is that dish at once, with no reader, so
+    /// it needs no key and no connection. A refusal leaves the chat as it was and the text in the field.
     func send() async {
         guard canSend else { return }
         let text = draft.trimmingCharacters(in: .whitespaces)
@@ -127,7 +134,14 @@ struct Exchange: Identifiable, Equatable {
         notice = nil
         defer { reading = false }
         do {
-            switch try await read(text, pending) {
+            let reading: Reading
+            if pending == nil, var recalled = try learning.recall(text) {
+                recalled.reply = fromMemory
+                reading = .meal(recalled)
+            } else {
+                reading = try await read(text, pending, try learning.taught())
+            }
+            switch reading {
             case .meal(var meal):
                 // The model said these words began another meal: the one waiting goes, as Cancel would drop it.
                 let dropped = meal.startsNewMeal && !chat.isEmpty
@@ -149,7 +163,7 @@ struct Exchange: Identifiable, Equatable {
     /// Logs the waiting meal, as the person corrected it, and ends the chat. A second tap finds no meal waiting and logs
     /// nothing; a failed save keeps the chat with the person's corrections, and the screen where it was.
     func log() {
-        guard canLog, let entry = pending?.logged(at: now()) else { return }
+        guard canLog, let meal = pending, let entry = meal.logged(at: now()) else { return }
         change({ try meals.log(entry) }) {
             // The meal is eaten now: after midnight the screen moves to the new today, so the meal is in sight under
             // its "Meal logged".
@@ -157,6 +171,12 @@ struct Exchange: Identifiable, Equatable {
             go(to: todayDate)
             chat = []
             logged = entry
+            // Learned once the meal is in, so nothing is learned from a meal that was not logged. A lesson that fails
+            // leaves the meal logged: the next time, those words go to the model as if new.
+            do { lesson = try learning.learn(from: meal, at: entry.eatenAt) } catch {
+                lesson = nil
+                notice = "Your meal is logged, but Oat could not learn from it. Next time it reads these words afresh."
+            }
         }
     }
 
@@ -191,7 +211,15 @@ struct Exchange: Identifiable, Equatable {
         if let removed {
             change({ try meals.log(removed) }) { self.removed = nil }
         } else if let logged {
-            change({ try meals.remove(logged) }) { self.logged = nil }
+            // A meal taken back teaches nothing: what its log taught goes back to what it was.
+            change({ try meals.remove(logged) }) {
+                self.logged = nil
+                guard let lesson else { return }
+                self.lesson = nil
+                do { try learning.unlearn(lesson) } catch {
+                    notice = "Meal removed, but Oat still remembers it. \(SettingsScreen.title) can forget what Oat learned."
+                }
+            }
         }
     }
 

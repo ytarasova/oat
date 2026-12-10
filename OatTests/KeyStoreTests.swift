@@ -106,7 +106,7 @@ private func isSynchronizable(_ item: [String: Any]) -> Bool {
 @MainActor @Test func theKeptKeyIsInNoLogAndNoDefaults() async throws {
     let marker = "test-key-\(UUID().uuidString.prefix(8))"
     try await withTestKeyStore { store in
-        let screen = SettingsScreen(save: store.save, read: store.read, remove: store.remove)
+        let screen = SettingsScreen(save: store.save, read: store.read, remove: store.remove, learned: { (0, 0) }, forgetLearned: {})
         screen.pasted = marker
         screen.save()
         #expect(screen.kept != nil)

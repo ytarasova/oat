@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Settings, opened from the day screen's title row. One section so far: how the OpenRouter key is kept.
+/// Settings, opened from the day screen's title row: how the OpenRouter key is kept, and what Oat learned.
 struct SettingsView: View {
     @Bindable var screen: SettingsScreen
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemove = false
+    @State private var confirmingForget = false
     @State private var explaining = false
 
     var body: some View {
@@ -68,6 +69,23 @@ struct SettingsView: View {
                 }
                 .padding(Theme.cardPadding)
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+                Text("What Oat learned").font(.title3).foregroundStyle(Theme.onSurface)
+                VStack(alignment: .leading, spacing: Theme.cardGap) {
+                    Text(screen.whatOatLearns).font(.subheadline).foregroundStyle(Theme.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("whatOatLearns")
+                    if let learned = screen.learned {
+                        Text(learned).font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                            .accessibilityIdentifier("learned")
+                    }
+                    forgetting
+                    if let message = screen.learnedMessage {
+                        Text(message).font(.caption).foregroundStyle(Theme.onSurface)
+                            .accessibilityIdentifier("learnedMessage")
+                    }
+                }
+                .padding(Theme.cardPadding)
+                .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
             }
             .padding(Theme.screenPadding)
         }
@@ -88,7 +106,7 @@ struct SettingsView: View {
             .padding(.vertical, -Theme.unit * 1.5)
             .accessibilityIdentifier("keyInfo")
             .popover(isPresented: $explaining) {
-                Text("OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what you have taught Oat, and nothing else about you.")
+                Text("OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what Oat learned from the meals you logged, and nothing else about you.")
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: Theme.unit * 34)
@@ -123,6 +141,38 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                 .glassEffect(in: .capsule)
                 .accessibilityIdentifier("removeKey")
+        }
+    }
+
+    /// "Forget what Oat learned", then one question, asked as "Remove key" asks, with a way back. Both answers are glass:
+    /// Save stays the screen's one filled pill.
+    @ViewBuilder private var forgetting: some View {
+        if confirmingForget {
+            Text(screen.forgetQuestion).font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("forgetQuestion")
+            HStack(spacing: Theme.cardGap) {
+                Button("Keep") { confirmingForget = false }
+                    .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                    .glassEffect(in: .capsule)
+                    .accessibilityIdentifier("keepLearned")
+                Button("Forget") {
+                    confirmingForget = false
+                    screen.forgetAll()
+                }
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .glassEffect(in: .capsule)
+                .accessibilityIdentifier("confirmForget")
+            }
+            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+        } else {
+            Button(screen.forgetLabel) { confirmingForget = true }
+                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .glassEffect(in: .capsule)
+                .disabled(!screen.canForget)
+                .opacity(screen.canForget ? 1 : Theme.disabledOpacity)
+                .accessibilityIdentifier("forgetLearned")
         }
     }
 }

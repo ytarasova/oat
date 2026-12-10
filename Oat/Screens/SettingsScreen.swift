@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// The settings screen's state and actions. One section so far, "Meal reading": the OpenRouter key. The key itself is
-/// never held here once it is saved, only the line that says whether one is kept.
+/// The settings screen's state and actions. Two sections: "Meal reading", the OpenRouter key, and "What Oat learned",
+/// the dishes and food choices kept from logged meals, which the person can forget. The key itself is never held here
+/// once it is saved, only the line that says whether one is kept.
 @MainActor @Observable final class SettingsScreen {
     /// What the screen and the control that opens it are called; the messages that send a person here use it too.
     nonisolated static let title = "Settings"
@@ -13,6 +14,8 @@ import Observation
     private let keep: (String) throws -> Void
     private let look: () throws -> String?
     private let forget: () throws -> Void
+    private let countLearned: () throws -> (dishes: Int, choices: Int)
+    private let forgetLearned: () throws -> Void
 
     /// What is in the paste field. Typing again clears the message.
     var pasted = "" { didSet { message = nil } }
@@ -21,11 +24,40 @@ import Observation
     private(set) var kept: String?
     /// What went wrong with the Keychain, in plain words.
     private(set) var message: String?
+    /// How much Oat has learned, or nil when it has learned nothing.
+    private(set) var learned: String?
+    /// What went wrong with what Oat learned, in plain words.
+    private(set) var learnedMessage: String?
 
-    init(save: @escaping (String) throws -> Void, read: @escaping () throws -> String?, remove: @escaping () throws -> Void) {
+    init(save: @escaping (String) throws -> Void, read: @escaping () throws -> String?, remove: @escaping () throws -> Void,
+         learned: @escaping () throws -> (dishes: Int, choices: Int), forgetLearned: @escaping () throws -> Void) {
         keep = save
         look = read
         forget = remove
+        countLearned = learned
+        self.forgetLearned = forgetLearned
+        refresh()
+    }
+
+    /// What Oat learns and where it goes, said once on the screen; the key's ⓘ says the same.
+    var whatOatLearns: String {
+        "When you log a meal, Oat keeps your words for it and the food you chose for each word, and sends them to OpenRouter with each meal you type."
+    }
+    /// The question asked before forgetting: what goes and what stays.
+    var forgetQuestion: String { "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay." }
+    /// There is something to forget.
+    var canForget: Bool { learned != nil }
+    /// The control's words, which say so when there is nothing to forget.
+    var forgetLabel: String { canForget ? "Forget what Oat learned" : "Nothing learned yet" }
+
+    /// Removes every dish and food choice; logged meals stay.
+    func forgetAll() {
+        do {
+            try forgetLearned()
+        } catch {
+            learnedMessage = "Oat could not forget what it learned. Try again."
+            return
+        }
         refresh()
     }
 
@@ -58,14 +90,23 @@ import Observation
     /// The sheet opened: look at the Keychain again, so a read that failed is retried and the line is current.
     func appeared() {
         message = nil
+        learnedMessage = nil
         refresh()
     }
 
     /// The sheet closed: what was pasted and not saved is forgotten, not kept for the next time.
     func closed() { pasted = "" }
 
-    /// Looks at the Keychain again for what to show.
+    /// Looks at the Keychain and at what Oat learned again for what to show.
     private func refresh() {
+        do {
+            let (dishes, choices) = try countLearned()
+            learned = dishes + choices == 0 ? nil
+                : "Oat has learned \(dishes == 1 ? "1 dish" : "\(dishes) dishes") and \(choices == 1 ? "1 food choice" : "\(choices) food choices")."
+        } catch {
+            learned = nil
+            learnedMessage = "Oat could not look at what it learned."
+        }
         do {
             guard let key = try look() else { kept = nil; return }
             kept = key.count < 2 * Self.shown ? "Key kept" : "Key ending in \(key.suffix(Self.shown))"

@@ -1,0 +1,49 @@
+import Foundation
+
+/// Learning from an approved meal, and giving it back. Logging a meal keeps its first sentence as a dish with its foods
+/// and grams, and each food's words as the choice of that food. A first sentence said again in the same words is that
+/// dish at once, with no model. Every dish and choice goes to the reader with a new sentence, for the model to use.
+/// "The same words" is a stored key after the plainest tidying; nothing here reads what words mean.
+@MainActor struct Learning {
+    let memory: MemoryStore
+    let foods: FoodStore
+
+    /// Words as a stored key: lower case, no spaces at the ends, one space between words.
+    static func key(_ words: String) -> String { words.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+
+    /// Remembers the meal the person logged: its words, which began it, as a dish with its foods and grams, and each
+    /// food's words as the choice of that food. Gives back what it replaced, for undo.
+    func learn(from meal: ProposedMeal, at moment: Date) throws -> MemoryStore.Before {
+        let items = meal.items.compactMap { item in item.grams.map { DishItem(words: item.phrase, foodID: item.food.id, grams: $0) } }
+        // The same words twice in one meal: the later food is the choice.
+        let choices = Dictionary(meal.items.map { (Self.key($0.phrase), $0.food.id) }, uniquingKeysWith: { _, later in later })
+        return try memory.learn(dish: Self.key(meal.text), items: items, choices: choices, at: moment)
+    }
+
+    /// Takes back one lesson, leaving what it replaced as it was.
+    func unlearn(_ before: MemoryStore.Before) throws { try memory.restore(before) }
+
+    /// The dish logged before under these same words, as a meal to approve: its foods at the grams approved, none a
+    /// guess. Nil when no dish has these words, or none of its foods is in the database any more; a food the database
+    /// no longer has is left out.
+    func recall(_ sentence: String) throws -> ProposedMeal? {
+        guard let dish = try memory.dish(Self.key(sentence)) else { return nil }
+        let items = try dish.items.compactMap { item in
+            try foods.food(id: item.foodID).map { ProposedItem(phrase: item.words, food: $0, grams: item.grams, amountIsGuess: false) }
+        }
+        return items.isEmpty ? nil : ProposedMeal(text: sentence, items: items, mostGrams: foods.mostGrams)
+    }
+
+    /// Every dish and food choice, the most recently used first, as many as the setting sends; a food the database no
+    /// longer has is left out, and a dish with none left.
+    func taught() throws -> [Taught] {
+        let limit = foods.reader.taughtSent
+        let (dishes, choices) = try memory.recent(limit)
+        let dated: [(used: Date, taught: Taught?)] = try dishes.map { dish in
+            let held = try dish.items.compactMap { item in try foods.food(id: item.foodID).map { FoodAmount(food: $0, grams: item.grams) } }
+            return (dish.lastUsed, held.isEmpty ? nil : .dish(words: dish.words, foods: held))
+        } + choices.map { choice in (choice.lastUsed, try foods.food(id: choice.foodID).map { .choice(words: choice.words, food: $0) }) }
+        // A stable sort: a dish and the choices logged with it keep that order.
+        return Array(dated.sorted { $0.used > $1.used }.compactMap(\.taught).prefix(limit))
+    }
+}

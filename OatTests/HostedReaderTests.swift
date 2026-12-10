@@ -711,7 +711,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     defer { try? FileManager.default.removeItem(at: folder) }
     let foods = try fixtureFoods()
     let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: send)
-    guard case .success(let day) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+    guard case .success((let day, _)) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
         Issue.record("the day did not open"); return
     }
     day.draft = "a bowl of oats"
@@ -798,7 +798,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         let unreadable = Replay([])
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        guard case .success(let day) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
+        guard case .success((let day, _)) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
                                                       reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
         day.draft = "a bowl of oats"
         await day.send()
