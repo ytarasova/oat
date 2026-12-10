@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 03:11 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 03:13 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-10 03:11 UTC
 
@@ -26,6 +26,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
+- Plan 5 step 1, the speech service: branch `voice/input-s1` (plan branch `voice/input`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p5s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p5s1.md`, opus, 1h 30m
 - Plan 2 step 5, the on-device reader deleted and the app on the hosted reader (the walk on recorded answers; the real-model run waits for the key): branch `reader/hosted-s5` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s5`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s5.md`, opus, 1h 30m
 
 ## What is left
@@ -140,3 +141,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 03:03 UTC: step 2.4 final at e64bc6e, merged into reader/hosted at 2b8fe8f and ticked: my rerun 112 Python and 120 Swift, no leaks; reviewer over three rounds no open finding; UX review passes; owner read 6 points on the evidence wording, answered in the file; 14 screenshots read by me and pushed to the evidence branch at 5eb1626. The entitlements file is gone: ad hoc signing alone passes the Keychain tests
 - 2026-12-10 03:04 UTC: step 2.5 dispatched (opus; grown past the plan's sonnet because the walk now needs recorded answers served to the app): delete the on-device reader, day screen on the hosted reader, a debug-only reader address so walks run without the key. Simulator runs now take a lock directory, after two walks broke each other
 - 2026-12-10 03:11 UTC: Plan 4 steps 1 and 2 landed on overview/periods at ec054d2 (step head deb4119; main joined); reviews clean, 33 screenshots on the evidence branch at dbeb136
+- 2026-12-10 03:13 UTC: Decision: plan 4 step 3 (trackers in settings) waits for plan 2 step 5 to land, then reader/hosted is merged into the overview branch once (a trial merge conflicts in OatApp, FoodStore and DayView; step 2.5 changes two of them again). Plan 4 is then stacked on plan 2. Plan 5 step 1 (speech service) dispatched meanwhile on voice/input-s1.
