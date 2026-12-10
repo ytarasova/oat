@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 13:55 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 14:49 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 14:43 UTC
+Watched: 2026-12-10 14:49 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -159,3 +159,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 12:29 UTC: Plan 4: whole-branch review (0 must-fix, 6 should-fix, then 2) fixed at 290c5cc: 199 Swift and 112 Python tests on the run's own rerun; PR #13 (overview/periods into main) is open and passes check-pr; CI pending
 - 2026-12-10 12:53 UTC: PR #13: check-pr, design and secrets pass on CI; build fails in the trackers walk on the runner (typing into Protein's target: 'Neither element nor any descendant has keyboard focus'); the implementer is finding the cause. Plan 3 whole-branch fixes at 807c4db: 166 Swift and 112 Python on the run's own rerun, 67 frames read; second read 0 must-fix, 4 should-fix, in a last round
 - 2026-12-10 13:55 UTC: PR #13 (plan 4: the overview and trackers in settings) merged into main as aa96c98 under the owner's 'PRs into main, as they pass': build, check-pr, design and secrets green on baa7824. G7 holds. CI's first failure led to a real fault fixed at baa7824: only the line of digits in a target's box took a tap. Owner asked to speed up: ruling recorded, fewer review rounds from here. Chat branch merged with the overview work at 2fd47c1, walks running
+- 2026-12-10 14:49 UTC: Chat branch merged with the overview work (merge 0432e9b, 13 conflicts, 242 Swift and 112 Python tests pass by the implementer); three of four walks pass; the trackers walk fails only after the other walks run first: its scroll helper drags one way and overshoots the Trackers heading. One shared two-way scroll helper is being written
