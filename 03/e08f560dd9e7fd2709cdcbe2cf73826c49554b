@@ -1,0 +1,49 @@
+Oat/Model/Reader.swift
+  s_e1cba870b7a9de::t_c0c114c41ae14c 29-30,44-46
+Oat/OatApp.swift
+  s_e1cba870b7a9de::t_01b6386bf51e09 52-53,56-57
+Oat/Persistence/FoodStore.swift
+  s_e1cba870b7a9de::t_820f64bf0324a0 57-58
+Oat/Screens/ReadingText.swift
+  s_e1cba870b7a9de::t_418a59d456c51e 12,14-15,17
+Oat/Services/HostedReader.swift
+  s_e1cba870b7a9de::t_1dc1075ceddbf8 26-28,30-57,73-75,94-95,145,152-153,161-175,183-185,209-210,235,280-293
+Oat/Services/reader-instructions.txt
+  s_e1cba870b7a9de::t_f7cea8322417b8 5,12-14,23,31-32
+Oat/Services/reader-request.json
+  s_e1cba870b7a9de::t_e52beda4c666bd 56,65
+OatTests/Fixtures/data/settings.tsv
+  s_e1cba870b7a9de::t_de94bc77c4248a 12
+OatTests/Fixtures/openrouter/error-finish.json
+  s_e1cba870b7a9de::t_8b015bbd08b60c 1-16
+OatTests/Fixtures/openrouter/refusal-on-stop.json
+  s_e1cba870b7a9de::t_84406db91d3f3a 1-17
+OatTests/HostedReaderTests.swift
+  s_e1cba870b7a9de::t_88de51939db3b8 172-173,175-176,182,189-204,316-318,335-355,370,372-373,385,387-389,395-401,403-404,435,438-441,443-466,560-561
+data/README.md
+  s_e1cba870b7a9de::t_4913945ea4c5f2 53,57-58,60
+data/settings.tsv
+  s_e1cba870b7a9de::t_96695842f54bc2 12
+tools/build_db.py
+  s_e1cba870b7a9de::t_e305989f8d8b76 28
+tools/match-check/main.swift
+  s_e1cba870b7a9de::t_b8dcdd606bcba4 35
+tools/test_build_db.py
+  s_e1cba870b7a9de::t_5ec8d7356561b2 17,19,88,114-115,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03e08f560dd9e7fd2709cdcbe2cf73826c49554b",
+  "prompts": {},
+  "sessions": {
+    "s_e1cba870b7a9de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e1cba870b7a9de",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
