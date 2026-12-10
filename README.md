@@ -19,21 +19,28 @@ Voice, photos, suggestions and Apple Health are not built yet.
 3. Your words show at the foot of the day, and Oat's reply under them: a
    line saying what it understood, each food by its name in the food table
    with an amount, and what this meal alone adds to the trackers. "This is
-   a guess" under an amount means you did not say how much. Nothing is
-   logged yet.
-4. To change the meal, type the change in the same bar, as you would say
-   it ("no milk", "make it 300 g", "skim, not whole"), and send it; the
-   keyboard stays up for it. Oat replies with the whole meal again with
-   that change; the earlier reply stays above, faded. You can also type a
-   new amount in the newest reply, or remove a food with its cross; a
-   cleared amount cannot be logged. If a change cannot be read, the message
+   a guess" under an amount means you did not say how much. "Not logged
+   yet." over the buttons says nothing is in your day until you log it.
+   Scroll down for what this meal alone adds to the trackers.
+4. To change the meal, type the change in the same bar ("Change it, or add
+   a food"), as you would say it ("no milk", "make it 300 g", "skim, not
+   whole"), and send it; the keyboard stays up for it (at the largest text
+   sizes it goes so the reply has room: tap the bar to bring it back). Oat
+   replies with the whole meal again with that change; the earlier reply
+   stays above, faded. If what you type is a different meal rather than a
+   change, Oat says so, drops the one before without logging it, and starts
+   again from your new words. You can also type a new amount in the newest
+   reply, which then counts as said, not a guess, or remove a food with its
+   cross; a cleared amount cannot be logged. While a change is being read
+   the amounts cannot be edited. If a change cannot be read, the message
    says why, your change stays in the bar and the meal waits as it was.
 5. Tap "Log meal" above the bar. The chat goes, "Meal logged" shows above
-   the bar, the meal appears under the nutrient cards, and every nutrient
-   bar moves. "Cancel" drops the meal and the chat and logs nothing. The
-   chat is not saved: closing Oat drops it. A meal waiting stays with
-   today: an earlier day shows none of it, and "Back to today" finds it
-   again.
+   the bar, the meal appears under the nutrient cards, named by the words
+   you began it with, and every nutrient bar moves. "Cancel" drops the
+   meal and the chat and logs nothing. The chat is not saved: closing Oat
+   drops a meal waiting, unlogged. A meal waiting stays with today: an
+   earlier day shows none of it and its button says "Back to today, a meal
+   is waiting".
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
@@ -67,7 +74,11 @@ with a change also the meal waiting for it (each food, its amount and your
 words for it), and OpenRouter passes them to a model from a provider that keeps none of
 it and trains on none of it. Nothing else of yours goes: no name, account or
 device id, no logged meal, no photo. The foods and every number you see come
-from the food table on the phone, never from the model.
+from the food table on the phone, never from the model. The one line above
+the foods in Oat's reply is the model's own words: it is told to name what it
+understood and never to give an amount, a figure or a word on health, and Oat
+hides a line that holds a digit or runs long, but nothing in Oat can catch a
+number written out in words there.
 
 What goes, over https to `openrouter.ai`, in one request and one more each
 time the model looks a food up:

@@ -51,13 +51,22 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.exists, "the field lost the keyboard after the send")
         XCTAssertFalse(app.buttons["remove"].exists, "a meal was logged before Log meal")
         XCTAssertLessThanOrEqual(app.staticTexts["reply"].frame.maxY, app.buttons["cancel"].frame.minY, "the reply is under the bar")
+        // Nothing logged yet, said beside the buttons and in sight over the keyboard; the field invites a change.
+        let notLogged = app.staticTexts["notLogged"]
+        XCTAssertEqual(notLogged.label, "Not logged yet.")
+        XCTAssertLessThanOrEqual(notLogged.frame.maxY, app.keyboards.element.frame.minY, "'Not logged yet.' is under the keyboard")
+        XCTAssertEqual(field(app).label, "Change it, or add a food", "the field still asks what was eaten while a meal waits")
         shot("2-reply")
 
         // A change, typed at once without tapping the field: the same reading with the waiting meal in it, and the
-        // whole meal comes back.
-        reader.queue(.file("lookup-skim"), .file("change-skim"))
+        // whole meal comes back. While it is read the amounts and the remove controls are off: its answer replaces them.
+        reader.queue(.file("lookup-skim"), .file("change-skim", delay: 3))
         field(app).typeText("skim, not whole")
         app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.staticTexts["reading"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields.matching(identifier: "amount").firstMatch.isEnabled, "an amount can be changed while a change is read")
+        XCTAssertFalse(app.buttons.matching(identifier: "removeFood").firstMatch.isEnabled, "a food can be removed while a change is read")
+        shot("2b-change-reading")
         wait(for: said(app), count: 2)
         XCTAssertEqual(reader.requests.count, 4)
         let change = String(decoding: reader.requests[2], as: UTF8.self)
@@ -76,9 +85,15 @@ final class DayFlowTests: XCTestCase {
         try expectFoods(app, "change-oats")
         XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 1, "a stated amount is called a guess")
         shot("3b-second-change")
+        // The earlier replies, scrolled up to: muted, one line per food, no fields.
+        let earliest = app.descendants(matching: .any).matching(identifier: "earlierReply").element(boundBy: 0)
+        reveal(app, earliest)
+        XCTAssertTrue(earliest.label.hasPrefix("Oat replied: Oats with whole milk."), "the first reply is not readable: \(earliest.label)")
+        shot("3b2-earlier-replies")
 
         // A refused change: its message, the text kept, and the meal still waiting as it was.
         reader.queue(.status(429))
+        field(app).tap()
         field(app).typeText("and a coffee")
         app.buttons["sendMeal"].tap()
         expectMessage(app, busy)
@@ -105,6 +120,8 @@ final class DayFlowTests: XCTestCase {
         shot("3d-cleared-amount")
         grams.typeText("250")
         XCTAssertTrue(app.buttons["log"].isEnabled)
+        // An amount typed by hand is said, not a guess: neither food reads "This is a guess" now.
+        XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 0, "an amount typed by hand reads as a guess")
         XCTAssertNotEqual(protein.label, before, "the meal's numbers did not follow the amount")
         XCTAssertEqual(reader.requests.count, 6, "an amount typed by hand was sent to be read")
         let mealProtein = protein.label
@@ -116,6 +133,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(said(app).count, 0, "the chat stays after the meal is logged")
         XCTAssertFalse(app.buttons["log"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", ", 250 g")).firstMatch.exists, "the meal's card lacks the amount set by hand")
+        // The card names the meal by the sentence that began it; the changes are not things eaten.
+        XCTAssertTrue(app.staticTexts[meal].exists, "the meal's card does not show the sentence that began it")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "skim, not whole")).firstMatch.exists, "the card lists a change as eaten")
         shot("3f-logged")  // before the "Meal logged" offer goes, after five seconds
         toTop(app)
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-protein"].firstMatch.label, mealProtein, "the day does not show the meal as logged")
@@ -191,11 +211,28 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
         XCTAssertEqual(said(app).count, 0, "yesterday shows today's chat")
         XCTAssertFalse(app.buttons["log"].exists, "the waiting meal can be logged from yesterday")
-        XCTAssertTrue(app.buttons["backToToday"].exists)
+        XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting", "a past day does not say a meal waits")
         shot("4i-yesterday-meal-waiting")
         app.buttons["backToToday"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 5), "the waiting meal was lost on the way back to today")
         XCTAssertEqual(said(app).count, 1)
+        try expectFoods(app, "oats-and-milk")
+        sleep(1)
+        shot("4i1-back-to-today")
+
+        // Words the model takes for a new meal, not a change: the meal waiting is dropped, as Cancel would, and the
+        // chat starts again from them, saying so.
+        reader.queue(.file("new-meal"))
+        field(app).tap()
+        field(app).typeText("a banana")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.staticTexts["dropped"].waitForExistence(timeout: 30), "nothing says the meal before was dropped")
+        XCTAssertEqual(app.staticTexts["dropped"].label, "A new meal. The one before was dropped, not logged.")
+        XCTAssertEqual(said(app).count, 1, "the dropped meal's turns stay")
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: a banana")
+        try expectFoods(app, "new-meal")
+        XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "the dropped meal was logged")
+        shot("4i2-new-meal")
         app.buttons["cancel"].tap()
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal waiting")
         XCTAssertEqual(said(app).count, 0, "Cancel left the chat")
@@ -298,9 +335,20 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         sleep(1)
         XCTAssertTrue(app.buttons["log"].isHittable && app.buttons["cancel"].isHittable, "Log meal or Cancel is covered")
-        XCTAssertTrue(app.keyboards.element.exists, "the field lost the keyboard after the send")
-        let words = said(app).element(boundBy: 0)
-        XCTAssertTrue(words.isHittable && words.frame.minY >= 0, "the chat did not move into view: the person's words are at \(words.frame.minY)")
+        if largest {
+            // The keyboard goes so the reply has room: Oat's line and the first food with its amount are in sight.
+            XCTAssertFalse(app.keyboards.element.exists, "the keyboard stays up over the reply at the largest text")
+            let line = app.staticTexts["reply"], food = app.staticTexts.matching(identifier: "food").firstMatch
+            let amount = app.textFields.matching(identifier: "amount").firstMatch
+            for (element, name) in [(line, "Oat's line"), (food, "the first food"), (amount, "its amount")] {
+                XCTAssertTrue(element.frame.minY >= 0 && element.frame.maxY <= app.buttons["cancel"].frame.minY,
+                              "\(name) is out of sight at the largest text: \(element.frame)")
+            }
+        } else {
+            XCTAssertTrue(app.keyboards.element.exists, "the field lost the keyboard after the send")
+            let words = said(app).element(boundBy: 0)
+            XCTAssertTrue(words.isHittable && words.frame.minY >= 0, "the chat did not move into view: the person's words are at \(words.frame.minY)")
+        }
         shot(shots.reply)
         if largest {
             // At the largest text "Log meal" beside Cancel broke onto two lines; stacked, each has the full width.
