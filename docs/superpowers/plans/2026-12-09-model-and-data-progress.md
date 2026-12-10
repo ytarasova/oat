@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 02:08 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 02:27 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 02:08 UTC
+Watched: 2026-12-10 02:27 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -137,3 +137,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 01:58 UTC: steps 2.2 and 2.3 at afd7a34: fifteen fixes in (ten from review and owner read, five from the local run); redirect delegate returns nil, read by me. Local Qwen run of the match list on afd7a34: 34 of 50 (21 before the lookup and instruction fixes; on-device 6); remaining misses are mostly answers not in the schema, which the local server does not enforce. Not G4. Step 4.2 at 401a8dd: my rerun 77 Python and 102 Swift; code review 2 new findings, UX passes, owner read closed after my check of the code; four last fixes sent. Rechecks of 2.2/2.3 running
 - 2026-12-10 02:08 UTC: steps 2.2 and 2.3 final at 1617bd9 (my rerun: 112 Python, 99 Swift); reviewer over three rounds: no open finding; owner read: 2 objects standing on purpose (hosted model not run, model name unconfirmed); check-pr ok on both; merged into reader/hosted at b917765 and ticked. Step 2.4 (key in settings, make secrets) dispatched, sonnet
 - 2026-12-10 02:08 UTC: boxes 2.2 and 2.3 left unticked though merged with check-pr ok: they prove UC1 and UC5, which are ui use cases, and check-goal takes their proof only with the screen's screenshots and a UX review; those come with the app's switch to this reader and the chat walk (as with 4.1 and UC8)
+- 2026-12-10 02:27 UTC: step 2.4 at c6a1f80: my rerun 112 Python and 116 Swift, make secrets no leaks, four screenshots read; code review 7 should-fix (password content type invites iCloud sync of the key; the walk's keychain-service switch read in every build; an entitlements file that may not be needed); UX review fails with 2 must-fix (no word on where a key comes from; remove confirmation with no way back); thirteen fixes sent back. Signing: the reviewer finds no account, team, certificate or profile touched
