@@ -219,7 +219,9 @@ extension View {
     /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
     func barBackground() -> some View {
         background {
+            // To the screen's foot, under the home indicator, as the plain material background was.
             Rectangle().fill(.regularMaterial)
+                .ignoresSafeArea(edges: .bottom)
                 .padding(.top, -Theme.cardGap)
                 .mask {
                     VStack(spacing: 0) {
