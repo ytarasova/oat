@@ -1,0 +1,21 @@
+{
+  "id": "gen-recorded-taught-milk",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":173227,\"grams\":240,\"amount_stated\":false,\"words\":\"tea\"},{\"id\":171269,\"grams\":30,\"amount_stated\":false,\"words\":\"milk\"}],\"reply\":\"Tea with the skim milk you chose before.\",\"new_meal\":false}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1700,
+    "completion_tokens": 60,
+    "total_tokens": 1760
+  }
+}

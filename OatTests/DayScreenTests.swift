@@ -791,7 +791,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     let recalled = try #require(day.pending)
     #expect(recalled.items.map { "\($0.phrase) \($0.food.id) \($0.amountText)" } == ["oats 3 40", "milk 1 250"], "not the amounts approved")
     #expect(recalled.items.allSatisfy { !$0.amountIsGuess && recalled.hint(for: $0) == nil }, "an approved amount is marked as a guess")
-    #expect(recalled.reply == "From what Oat learned: this meal as you logged it before.")
+    #expect(recalled.reply == "From what Oat learned.")
     #expect(day.notice == nil && day.draft == "")
     day.log()
     #expect(day.dayMeals.count == 2, "a meal from memory could not be logged")

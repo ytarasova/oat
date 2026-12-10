@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemove = false
     @State private var confirmingForget = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var explaining = false
 
     var body: some View {
@@ -151,7 +152,9 @@ struct SettingsView: View {
             Text(screen.forgetQuestion).font(.subheadline).foregroundStyle(Theme.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("forgetQuestion")
-            HStack(spacing: Theme.cardGap) {
+            // At accessibility sizes side by side filled each pill to its edges; stacked, each has the whole width.
+            let answers = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+            answers {
                 Button("Keep") { confirmingForget = false }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .glassEffect(in: .capsule)

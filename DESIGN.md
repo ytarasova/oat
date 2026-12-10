@@ -270,9 +270,10 @@ nutrient, say "at least".
   Log meal or Cancel, as the undo bar offers Undo.
 - **Reply from memory**: a first sentence in the same words as a meal logged
   before comes back at once as the same reply card, its line Oat's own in
-  plain words ("From what Oat learned: this meal as you logged it before.")
-  where the model's line goes, and its amounts as approved, so with no guess
-  hint. No badge, no icon, no colour: the line says it.
+  plain words ("From what Oat learned.") where the model's line goes, short
+  so the first food's amount stays in sight at the largest text, and its
+  amounts as approved, so with no guess hint. No badge, no icon, no colour:
+  the line says it.
 - **Learned card**: in settings, under "What Oat learned" in `title3`, a
   glass card: one `body` line saying what Oat keeps and that it goes to
   OpenRouter with each meal, a medium line with how many dishes and food
@@ -280,8 +281,8 @@ nutrient, say "at least".
   With nothing learned the pill reads "Nothing learned yet" and is off, at
   the faded opacity. Forgetting asks first in the card, as "Remove key"
   does: the question says what goes and what stays, then "Keep" and
-  "Forget" side by side, both glass pills, so "Save" stays the screen's one
-  filled pill.
+  "Forget" side by side (stacked, each the full width, at accessibility
+  sizes), both glass pills, so "Save" stays the screen's one filled pill.
 - **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
   while a meal waits, under a `label` line "Not logged yet.", so the keyboard
   never covers them; side by side, and

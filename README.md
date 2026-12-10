@@ -58,8 +58,8 @@ nothing when you tap "Cancel":
   and the reply comes at once, with no key or connection needed. Capitals,
   spaces at the ends and extra spaces between words do not matter; any other
   difference ("oats with milk" and "oats and milk") is a new sentence, read
-  as usual. Its line says "From what Oat learned: this meal as you logged it
-  before.", and its amounts carry no "This is a guess", since they are yours.
+  as usual. Its line says "From what Oat learned.", and its amounts are the
+  ones you logged, with no "This is a guess", since they are yours.
   Log it, change it by hand or by typing a change, or cancel it, as any
   reply. Logging the same words again keeps the newest foods and amounts.
 - Your words for each food and the food you logged for them: if you logged

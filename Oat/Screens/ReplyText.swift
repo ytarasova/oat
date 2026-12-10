@@ -14,7 +14,8 @@ extension DayScreen {
     /// Said beside Log meal and Cancel while a meal waits, so no one takes the reply for a meal already in the day.
     var notLoggedYet: String { "Not logged yet." }
     /// Oat's line over a dish said again in the same words: it comes from what the person logged, not from the model.
-    var fromMemory: String { "From what Oat learned: this meal as you logged it before." }
+    /// Short, so at the largest text the first food's amount is still in sight under it.
+    var fromMemory: String { "From what Oat learned." }
     /// Beside the note that a new meal dropped the one waiting: the way to have it back.
     var bringBackLabel: String { "Bring it back" }
     /// A past day's way back; it says when a meal is waiting there, since a past day shows none of the chat.

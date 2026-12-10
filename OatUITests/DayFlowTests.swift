@@ -152,6 +152,8 @@ final class DayFlowTests: XCTestCase {
         shot("3g-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
+        try walkWhatOatLearned(app, reader)
+
         reader.queue(.file("no-food"))
         field(app).tap()
         field(app).typeText("asdf qwer")
@@ -341,6 +343,156 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(reader.allGiven)
     }
 
+    /// What Oat learned from the meal just logged, oats at 60 g and, as "milk", skim milk at 250 g. The same words again
+    /// are that meal at once, from memory, with no request; a new sentence goes to the reader with what was learned (its
+    /// answer is hand-written: it proves the screen, not the model); settings says what is kept and forgets it after
+    /// asking; then the same words go to the reader again. It ends at the default text size, light, with no meal waiting.
+    @MainActor private func walkWhatOatLearned(_ app: XCUIApplication, _ reader: RecordedReader) throws {
+        let logged = [(id: 169705, grams: 60.0), (id: 171269, grams: 250.0)]
+        let learnedLine = "Oat has learned 1 dish and 2 food choices."
+        let asked = reader.requests.count
+        func fromMemory() throws {
+            let before = reader.requests.count
+            field(app).tap()
+            field(app).typeText(meal)
+            app.buttons["sendMeal"].tap()
+            XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 10), "no reply from memory")
+            XCTAssertEqual(reader.requests.count, before, "the reader was asked for a meal Oat learned")
+            XCTAssertEqual(app.staticTexts["reply"].label, "Oat replied: From what Oat learned.")
+            try expectFoods(app, logged)
+            XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 0, "an amount the person logged is called a guess")
+            sleep(1)
+            // Oat's line and the first food's amount are in sight above the bar, at every text size.
+            for element in [app.staticTexts["reply"], app.textFields.matching(identifier: "amount").firstMatch] {
+                XCTAssertTrue(element.frame.minY >= 0 && element.frame.maxY <= app.buttons["cancel"].frame.minY, "out of sight: \(element.frame)")
+            }
+        }
+        try fromMemory()
+        shot("9a-from-memory")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9a2-from-memory-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal from memory waiting")
+
+        // "milk" was logged as skim milk: a new sentence with milk in it is sent with that choice, and the dish.
+        reader.queue(.file("taught-milk"))
+        field(app).tap()
+        field(app).typeText("tea with milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(reader.requests.count, asked + 1)
+        let sent = try sentInput(reader.requests[asked])
+        let choices = try XCTUnwrap(sent["taught_food_choices"] as? [[String: Any]]).map { "\($0["words"] as? String ?? "") = \($0["id"] as? Int ?? 0)" }
+        XCTAssertEqual(Set(choices), ["a bowl of oats = 169705", "milk = 171269"], "the food choices learned were not sent")
+        XCTAssertEqual((sent["taught_dishes"] as? [[String: Any]])?.map { $0["words"] as? String }, [meal], "the dish learned was not sent")
+        try expectFoods(app, "taught-milk")
+        sleep(1)
+        shot("9b-taught-choice")
+        app.buttons["cancel"].tap()
+
+        // Settings says what Oat learned, and asks before forgetting it; "Keep" goes back with nothing lost.
+        let learned = app.staticTexts["learned"], forget = app.buttons["forgetLearned"]
+        func openSettings() {
+            toTop(app)
+            app.buttons["settings"].tap()
+            XCTAssertTrue(app.staticTexts["What Oat learned"].waitForExistence(timeout: 10), "no section for what Oat learned")
+            // Down to the card's control: at the largest text it is two screens down.
+            for _ in 0..<4 where !(forget.isHittable && forget.frame.maxY < app.frame.maxY) { app.swipeUp() }
+            sleep(1)
+        }
+        openSettings()
+        XCTAssertEqual(learned.label, learnedLine)
+        XCTAssertEqual(forget.label, "Forget what Oat learned")
+        XCTAssertTrue(forget.isEnabled)
+        XCTAssertTrue(app.staticTexts["whatOatLearns"].label.contains("sends them to OpenRouter with each meal"), "nothing says where what Oat learned goes")
+        shot("9c-settings-learned")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9c2-settings-learned-dark")
+        XCUIDevice.shared.appearance = .light
+        forget.tap()
+        XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5), "forgetting did not ask first")
+        XCTAssertEqual(app.staticTexts["forgetQuestion"].label, "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay.")
+        XCTAssertTrue(app.buttons["keepLearned"].exists, "no way back from the question")
+        XCTAssertEqual(learned.label, learnedLine, "what Oat learned went before the person confirmed")
+        sleep(1)
+        shot("9d-forget-question")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9d2-forget-question-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["keepLearned"].tap()
+        XCTAssertTrue(forget.waitForExistence(timeout: 5), "Keep did not go back")
+        XCTAssertEqual(learned.label, learnedLine, "Keep lost what Oat learned")
+        app.buttons["settingsDone"].tap()
+
+        // The largest text: the meal from memory, what Oat learned, the question, and forgetting.
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        try fromMemory()
+        shot("9a3-from-memory-largest-text")
+        app.buttons["cancel"].tap()
+        openSettings()
+        XCTAssertEqual(learned.label, learnedLine)
+        shot("9c3-settings-learned-largest-text")
+        forget.tap()
+        XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        sleep(1)
+        shot("9d3-forget-question-largest-text")
+        app.buttons["confirmForget"].tap()
+        XCTAssertTrue(forget.waitForExistence(timeout: 5))
+        XCTAssertFalse(learned.exists, "what Oat learned is still shown after forgetting")
+        XCTAssertEqual(forget.label, "Nothing learned yet")
+        XCTAssertFalse(forget.isEnabled, "forgetting can be tapped with nothing learned")
+        sleep(1)
+        shot("9e3-forgotten-largest-text")
+        app.buttons["settingsDone"].tap()
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        // The logged meal stays.
+        XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "forgetting removed a logged meal")
+        openSettings()
+        XCTAssertEqual(forget.label, "Nothing learned yet", "what Oat forgot came back after a relaunch")
+        shot("9e-forgotten")
+        XCUIDevice.shared.appearance = .dark
+        sleep(2)
+        shot("9e2-forgotten-dark")
+        XCUIDevice.shared.appearance = .light
+        app.buttons["settingsDone"].tap()
+
+        // Forgotten, the same words go to the reader again.
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertEqual(reader.requests.count, asked + 3, "the words were not read again after forgetting")
+        XCTAssertEqual(app.staticTexts["reply"].label, "Oat replied: Oats with whole milk.")
+        let request = try sentInput(reader.requests[asked + 1])
+        XCTAssertEqual((request["taught_food_choices"] as? [Any])?.count, 0, "a food choice was sent after forgetting")
+        XCTAssertEqual((request["taught_dishes"] as? [Any])?.count, 0, "a dish was sent after forgetting")
+        sleep(1)
+        shot("9f-read-again")
+        app.buttons["cancel"].tap()
+        XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
+    }
+
+    /// What the app told the model in the request `body`: the person's message, as JSON.
+    private func sentInput(_ body: Data) throws -> [String: Any] {
+        let request = try XCTUnwrap(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try XCTUnwrap(request["messages"] as? [[String: Any]])
+        let content = try XCTUnwrap(messages.first { $0["role"] as? String == "user" }?["content"] as? String)
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
+    }
+
     /// Reads the meal and shows the reply, cancels it, then sends the same text to `refusal` and shows its message.
     @MainActor private func replyThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
                                              message: String, shots: (reply: String, message: String), largest: Bool = false) {
@@ -402,11 +554,19 @@ final class DayFlowTests: XCTestCase {
 
     /// The newest reply lists the foods of the recorded answer `file`, by the database's names, at its grams.
     @MainActor private func expectFoods(_ app: XCUIApplication, _ file: String) throws {
-        let foods = try recordedFoods(file)
+        try expectFoods(app, try recordedFoods(file), file)
+    }
+
+    /// The newest reply lists these foods, by their database ids, at these grams.
+    @MainActor private func expectFoods(_ app: XCUIApplication, _ foods: [(id: Int, grams: Double)]) throws {
+        try expectFoods(app, try foods.map { (try foodName($0.id), $0.grams) }, "from memory")
+    }
+
+    @MainActor private func expectFoods(_ app: XCUIApplication, _ foods: [(name: String, grams: Double)], _ source: String) throws {
         let names = app.staticTexts.matching(identifier: "food")
         let amounts = app.textFields.matching(identifier: "amount")
-        XCTAssertEqual(names.count, foods.count, "\(file): not every food is in the reply")
-        XCTAssertEqual(amounts.count, foods.count, "\(file): an earlier reply's amounts can still be changed")
+        XCTAssertEqual(names.count, foods.count, "\(source): not every food is in the reply")
+        XCTAssertEqual(amounts.count, foods.count, "\(source): an earlier reply's amounts can still be changed")
         for (index, food) in foods.enumerated() where index < names.count {
             XCTAssertEqual(names.element(boundBy: index).label, food.name)
             XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
@@ -484,13 +644,17 @@ final class DayFlowTests: XCTestCase {
         let message = (completion["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]
         let content = try XCTUnwrap(message?["content"] as? String)
         let answer = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
+        return try XCTUnwrap(answer["foods"] as? [[String: Any]]).map { food in
+            (try foodName(try XCTUnwrap(food["id"] as? Int)), try XCTUnwrap(food["grams"] as? Double))
+        }
+    }
+
+    /// The food's name in `data/foods.tsv`.
+    private func foodName(_ id: Int) throws -> String {
         let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
         let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
-        return try XCTUnwrap(answer["foods"] as? [[String: Any]]).map { food in
-            let id = try XCTUnwrap(food["id"] as? Int)
-            let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
-            return (String(row.split(separator: "\t")[1]), try XCTUnwrap(food["grams"] as? Double))
-        }
+        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
+        return String(row.split(separator: "\t")[1])
     }
 
     @MainActor private func shot(_ name: String) {
