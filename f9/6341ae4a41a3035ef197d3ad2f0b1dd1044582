@@ -1,0 +1,21 @@
+README.md
+  s_3c5c23d3e30223::t_777c9467dd079c 63-68
+data/README.md
+  s_3c5c23d3e30223::t_12a02a31f96761 3,15,21-22,26-34,38,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f96341ae4a41a3035ef197d3ad2f0b1dd1044582",
+  "prompts": {},
+  "sessions": {
+    "s_3c5c23d3e30223": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3c5c23d3e30223",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
