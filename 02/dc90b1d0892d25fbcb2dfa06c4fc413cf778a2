@@ -1,0 +1,21 @@
+Oat/Screens/ReplyText.swift
+  s_94b58d6c476e7a::t_88c7b68ab7fc66 11-16
+Oat/Views/DayView.swift
+  s_94b58d6c476e7a::t_0c733374278c29 186-188,193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "02dc90b1d0892d25fbcb2dfa06c4fc413cf778a2",
+  "prompts": {},
+  "sessions": {
+    "s_94b58d6c476e7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_94b58d6c476e7a",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
