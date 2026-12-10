@@ -1,0 +1,23 @@
+Oat/Screens/DayScreen.swift
+  s_b8d78e52a6e644::t_1b69cb563fc3b5 36,40
+OatTests/DayScreenTests.swift
+  s_b8d78e52a6e644::t_687ed3b6d00d88 704-708
+OatUITests/DayFlowTests.swift
+  s_b8d78e52a6e644::t_8c4ce60e564e68 375-385
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b65f0a67694fe56462a4e1c6305fc0f76641e82",
+  "prompts": {},
+  "sessions": {
+    "s_b8d78e52a6e644": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b8d78e52a6e644",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
