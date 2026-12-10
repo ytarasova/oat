@@ -410,7 +410,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 
 @Test func anErrorInsideAnAnswerOrAnAnswerCutShortShowsNothing() async throws {
     let expected: [(String, ReadFailure)] = [("error", .serviceFailed), ("error-on-choice", .serviceFailed), ("cut-short", .cutShort), ("refusal", .refused),
-                                             ("refusal-on-stop", .refused), ("error-finish", .serviceFailed)]
+                                             ("refusal-on-stop", .refused), ("error-finish", .serviceFailed), ("error-on-stop", .serviceFailed)]
     for (file, failure) in expected {
         #expect(try await reading("HTTP 200 with \(file).json", reader(Replay([ok(try openRouter(file))]))) == .failed(failure), "\(failure)")
     }
