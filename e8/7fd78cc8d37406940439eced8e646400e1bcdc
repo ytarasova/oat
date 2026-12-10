@@ -1,0 +1,61 @@
+Oat/Model/Nutrient.swift
+  s_dcb0c2910692b4::t_82d5e8e67340f9 77
+Oat/Model/Targets.swift
+  s_dcb0c2910692b4::t_4d5f165441cc93 1-25
+Oat/OatApp.swift
+  s_dcb0c2910692b4::t_6be4fcfa93e414 23,43-48,50-52,56-62
+Oat/Persistence/FoodStore.swift
+  s_dcb0c2910692b4::t_fd458810f054cd 22-23,56
+Oat/Persistence/TargetStore.swift
+  s_dcb0c2910692b4::t_7f9dc1810baf72 1-53
+Oat/Screens/DayScreen.swift
+  s_dcb0c2910692b4::t_981e61756ea7bf 8-10,43,46,283-286
+Oat/Screens/TargetsScreen.swift
+  s_dcb0c2910692b4::t_855f37792d83cd 1-172
+Oat/Views/DayView.swift
+  s_dcb0c2910692b4::t_c81c1a3e97b4dc 8,67-71
+Oat/Views/SettingsView.swift
+  s_dcb0c2910692b4::t_938eedae3dae78 3,6,72-73
+Oat/Views/TargetsView.swift
+  s_dcb0c2910692b4::t_80332bc25f3301 1-104
+OatTests/DayScreenTests.swift
+  s_dcb0c2910692b4::t_32b958b84db5ff 24,34,36,192
+OatTests/Fixtures/data/settings.tsv
+  s_dcb0c2910692b4::t_9149f892fd82eb 14
+OatTests/HostedReaderTests.swift
+  s_dcb0c2910692b4::t_efb1033679e5ce 567,570
+OatTests/OpenTests.swift
+  s_dcb0c2910692b4::t_07a1e801a9c432 30,33-38,50,53
+OatTests/OverviewTests.swift
+  s_dcb0c2910692b4::t_3a291e3b6a184a 51
+OatTests/PersonStoreTests.swift
+  s_dcb0c2910692b4::t_1b3329c34bd921 7,98-99,120-123,135
+OatTests/TargetsScreenTests.swift
+  s_dcb0c2910692b4::t_887c46a09069c6 1-192
+OatTests/TargetsTests.swift
+  s_dcb0c2910692b4::t_027430d49dc505 1-79
+data/README.md
+  s_dcb0c2910692b4::t_1e5bbafa84264a 54
+data/settings.tsv
+  s_dcb0c2910692b4::t_d0749fd7acce47 14
+tools/build_db.py
+  s_dcb0c2910692b4::t_80b7038325a87e 26
+tools/test_build_db.py
+  s_dcb0c2910692b4::t_7c9f010022a49e 18,22-23,93,120-121,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e87fd78cc8d37406940439eced8e646400e1bcdc",
+  "prompts": {},
+  "sessions": {
+    "s_dcb0c2910692b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_dcb0c2910692b4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
