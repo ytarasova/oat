@@ -1,0 +1,47 @@
+.github/workflows/ci.yml
+  s_c8116f455ad340::t_354ebb1aae9217 43-46,50,52-53
+Oat/Model/Reader.swift
+  s_c8116f455ad340::t_cf5c3d711be4fc 39-40,46-47,50-51
+Oat/OatApp.swift
+  s_c8116f455ad340::t_d377754501f160 57-65,70-72,74-77
+Oat/Persistence/FoodStore.swift
+  s_c8116f455ad340::t_d2b2236a99283d 61-62
+Oat/Screens/DayScreen.swift
+  s_c8116f455ad340::t_cd39eef948add8 127
+Oat/Screens/ReadingText.swift
+  s_c8116f455ad340::t_cce6571bfa040c 8,10
+Oat/Services/HostedReader.swift
+  s_c8116f455ad340::t_a1935455a65a0f 37-38,41-43,64,66-67,71-73
+OatTests/DayScreenTests.swift
+  s_c8116f455ad340::t_d18f5006e711d1 138,372
+OatTests/Fixtures/data/settings.tsv
+  s_c8116f455ad340::t_f7976fc312516f 13
+OatTests/HostedReaderTests.swift
+  s_c8116f455ad340::t_1ad1d3331199e5 2-3,264-265,292-365,390-401,410-423,742-764,843-853,877-878
+README.md
+  s_c8116f455ad340::t_21e1885e6c5bbf 68-96,99-101,136-137
+data/README.md
+  s_c8116f455ad340::t_2e6e2dbc9b83d8 38,49,53-54,62
+data/settings.tsv
+  s_c8116f455ad340::t_7fdf827ba58a59 13
+tools/build_db.py
+  s_c8116f455ad340::t_988ddc2aa2c9a7 28-29
+tools/test_build_db.py
+  s_c8116f455ad340::t_f3153e19ed0a22 18,20-21,92,105,119-120,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83b93457fb4c41bb3eea74b80a44a55608096be9",
+  "prompts": {},
+  "sessions": {
+    "s_c8116f455ad340": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_c8116f455ad340",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
