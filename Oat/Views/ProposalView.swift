@@ -12,6 +12,7 @@ struct ProposalView: View {
     let log: (ProposedMeal) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -39,7 +40,9 @@ struct ProposalView: View {
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
-            HStack(spacing: Theme.cardGap) {
+            // At accessibility sizes "Log meal" beside Cancel broke onto two lines; stacked, each has the whole width.
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+            buttons {
                 Button("Cancel") { dismiss() }
                     .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                     .glassEffect(in: .capsule)
@@ -58,7 +61,7 @@ struct ProposalView: View {
             .padding(.horizontal, Theme.screenPadding)
             .padding(.vertical, Theme.unit)
             // The same strip as the day's input bar: without it the cards show through behind the buttons.
-            .background(.regularMaterial)
+            .barBackground()
         }
         .background(Theme.sky)
     }

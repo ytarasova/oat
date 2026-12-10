@@ -196,8 +196,10 @@ struct DayView: View {
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
+            // The field stays editable while a meal is read: switching off a field that grows while it is being edited
+            // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
+            // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-            .disabled(screen.reading)
             }
         }
         .padding(.horizontal, Theme.screenPadding)

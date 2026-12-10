@@ -12,9 +12,10 @@ Voice, photos, suggestions and Apple Health are not built yet.
 1. Open Oat. The day starts empty. Add your OpenRouter key once in
    Settings first (below): Oat cannot read a meal without it.
 2. Type what you ate in the bar at the bottom the way you would say it,
-   for example "a bowl of oats with milk", and send it. While Oat reads
-   it, a spinner stands where the send button was; a reading can take a
-   few seconds.
+   for example "a bowl of oats with milk", and send it with the arrow or
+   the return key. While Oat reads it, "Reading your meal..." shows above
+   the bar and a spinner stands where the send button was; a reading can
+   take a few seconds. The bar grows to show a long meal whole.
 3. Oat shows what it read under "Is this right?": each food by its name in
    the food table, with an amount. "This is a guess" under an amount means
    you did not say how much. Change an amount or remove a food. Nothing is

@@ -30,8 +30,8 @@ final class DayFlowTests: XCTestCase {
         // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
         let foods = try recordedFoods()
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 3))
-        app.textFields["meal"].tap()
-        app.textFields["meal"].typeText(meal)
+        field(app).tap()
+        field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "no spinner while the meal is read")
         XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal...", "no line says the meal is being read")
@@ -82,7 +82,7 @@ final class DayFlowTests: XCTestCase {
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10), "meal not in the day")
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal logged", "nothing says the meal went in")
-        XCTAssertEqual(app.textFields["meal"].value as? String, "What did you eat?", "field not cleared after logging")
+        XCTAssertEqual(field(app).value as? String, "", "field not cleared after logging")
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
         shot("3-logged")
 
@@ -93,11 +93,11 @@ final class DayFlowTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
         reader.queue(.file("no-food"))
-        app.textFields["meal"].tap()
-        app.textFields["meal"].typeText("asdf qwer")
+        field(app).tap()
+        field(app).typeText("asdf qwer")
         app.buttons["sendMeal"].tap()
         expectMessage(app, noFood)
-        XCTAssertEqual(app.textFields["meal"].value as? String, "asdf qwer", "the typed text was lost")
+        XCTAssertEqual(field(app).value as? String, "asdf qwer", "the typed text was lost")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "something was logged")
         shot("4-nothing-found")
 
@@ -109,7 +109,7 @@ final class DayFlowTests: XCTestCase {
             reader.queue(answer)
             app.buttons["sendMeal"].tap()
             expectMessage(app, message)
-            XCTAssertEqual(app.textFields["meal"].value as? String, meal, "\(name): the typed text was lost")
+            XCTAssertEqual(field(app).value as? String, meal, "\(name): the typed text was lost")
             XCTAssertFalse(app.buttons["log"].exists, "\(name): a meal was offered")
             XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "\(name): something was logged")
             shot(name)
@@ -129,11 +129,11 @@ final class DayFlowTests: XCTestCase {
             return XCTFail("a key is kept under the walk's Keychain service; the walk stops before it is sent to OpenRouter")
         }
         app.buttons["settingsDone"].tap()
-        app.textFields["meal"].tap()
-        app.textFields["meal"].typeText(meal)
-        app.buttons["sendMeal"].tap()
+        // Sent with the return key: the field grows, so return is a line break, which sends.
+        field(app).tap()
+        field(app).typeText(meal + "\n")
         expectMessage(app, noKey)
-        XCTAssertEqual(app.textFields["meal"].value as? String, meal, "the typed text was lost")
+        XCTAssertEqual(field(app).value as? String, meal, "the typed text was lost")
         shot("4h-no-key")
         app.terminate()
         app.launchEnvironment["OAT_READER_URL"] = reader.address
@@ -150,7 +150,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Nothing logged that day."].exists)
         XCTAssertFalse(app.buttons["remove"].exists)
-        XCTAssertFalse(app.textFields["meal"].exists)
+        XCTAssertFalse(field(app).exists)
         shot("4b-yesterday")
         app.buttons["backToToday"].tap()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
@@ -209,8 +209,8 @@ final class DayFlowTests: XCTestCase {
     @MainActor private func proposalThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
                                                 message: String, shots: (proposal: String, message: String), stacked: Bool = false) {
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"), refusal)
-        app.textFields["meal"].tap()
-        app.textFields["meal"].typeText(meal)
+        field(app).tap()
+        field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         sleep(1)
@@ -235,10 +235,15 @@ final class DayFlowTests: XCTestCase {
 
     /// Replaces what the meal field holds with `text`.
     @MainActor private func retype(_ app: XCUIApplication, _ text: String) {
-        let field = app.textFields["meal"]
-        field.tap()
-        let held = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count) + text)
+        let meal = field(app)
+        meal.tap()
+        let held = meal.value as? String ?? ""
+        meal.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count) + text)
+    }
+
+    /// The meal field, whatever kind of text element the system makes of a field that grows.
+    @MainActor private func field(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "meal").firstMatch
     }
 
     /// The foods and grams the recorded answer gives, each food by its name in `data/foods.tsv`.
