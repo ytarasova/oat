@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 16:47 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 17:15 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 16:47 UTC
+Watched: 2026-12-10 17:15 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -171,3 +171,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 16:25 UTC: Owner: 'keep it' (learned meals sent as built); 'the meal card is the thread' recorded for the next plan; 'please remove all the stupid wording around openrouter' and 'nobody needs to know the implementation details there': wording cut on the chat branch at 5242b4d (242 Swift, 112 Python by the implementer), lessons in PR #14. Two walk assertions failed in the full run (a tap sent during a fling; a check on the field's reported height); both fixed in the walk by the run itself, full walk rerunning
 - 2026-12-10 16:42 UTC: Chat branch at e13b847 (chat/approval and chat/approval-s2 pushed): the run's own rerun, 112 Python and 242 Swift tests pass, full walk 4 of 4 with 101 frames, make nodata passes. Lessons PR #14 green on all four checks, left for the owner to read and merge as its body says. Frame read, one code read of the merge and after, and the PR body are in flight
 - 2026-12-10 16:47 UTC: PR #15 (plan 3: approve a meal in the chat, Oat learns the meals you log) open at e13b847, check-pr ok locally; 101 frames read by a fresh context (clean) and pushed at evidence c01ee08; one code read of the merge and after: 0 must-fix, 5 should-fix, owed in the voice PR. Voice branch: merging the chat branch in, with those fixes
+- 2026-12-10 17:15 UTC: Voice branch at acd11ed (voice/input pushed): chat branch merged in (merge 3b01091, 6 conflicts), the five should-fixes of the chat code read and the data-source wording fixed; the run's own rerun: 112 Python and 273 Swift tests pass; the implementer's full walk 5 of 5 with 118 frames. Frame read and one code read in flight. PR #15: check-pr, design, secrets pass, build running
