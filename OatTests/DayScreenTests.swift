@@ -215,6 +215,20 @@ private final class Zone: @unchecked Sendable {
     #expect(day.notice == nil)  // typing again clears what went wrong
 }
 
+@MainActor @Test func aReadingTheHostedReaderRefusedSaysWhyKeepsTheTextAndLogsNothing() async throws {
+    for failure in ReadFailure.allCases {
+        let day = try screen { _ in .failed(failure) }
+        await day.send()
+        #expect(day.notice == failure.message)
+        #expect(day.draft == "both")
+        #expect(day.proposal == nil)
+        #expect(day.dayMeals.isEmpty)
+    }
+    let offline = try screen { _ in .failed(.offline) }
+    await offline.send()
+    #expect(offline.messages == ["Oat needs a connection to read a meal. Your text is still here."])
+}
+
 @MainActor @Test func nothingFoundSaysSo() async throws {
     let day = try screen { _ in .nothingFound }
     await day.send()

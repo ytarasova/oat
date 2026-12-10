@@ -6,6 +6,8 @@ enum Reading: Equatable, Sendable {
     case nothingFound
     /// The on-device model cannot run; the text says why and what to do.
     case unavailable(String)
+    /// The hosted reader gave no meal, for this reason; nothing of its answer is kept.
+    case failed(ReadFailure)
 }
 
 /// Turns what a person typed into a proposed meal. The on-device model reads food names and

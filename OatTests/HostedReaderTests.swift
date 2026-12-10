@@ -1,0 +1,413 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import Oat
+
+// The hosted reader against replayed OpenRouter answers. The files under Fixtures/openrouter are written by hand in the
+// shape OpenRouter's documentation gives, not recorded: no key exists yet. No test here reaches the network.
+
+/// A key no scanner takes for a real one, so a test can look for it in everything the reader says.
+private let fakeKey = "not-a-real-key"
+
+/// Plays back answers in order, as OpenRouter would give them, and keeps every request it was sent.
+private final class Replay: @unchecked Sendable {
+    private var answers: [Result<(Data, Int), any Error>]
+    private(set) var sent: [URLRequest] = []
+
+    init(_ answers: [Result<(Data, Int), any Error>]) { self.answers = answers }
+
+    func send(_ request: URLRequest) async throws -> (Data, Int) {
+        sent.append(request)
+        guard !answers.isEmpty else { Issue.record("the reader asked more often than the test expected"); throw URLError(.cancelled) }
+        return try answers.removeFirst().get()
+    }
+}
+
+private func openRouter(_ name: String) throws -> Data { try Data(contentsOf: fixture("openrouter/\(name).json")) }
+private func ok(_ data: Data) -> Result<(Data, Int), any Error> { .success((data, 200)) }
+
+/// The hand-made completion with `change` made to its one choice.
+private func completion(_ name: String = "completion", _ change: (inout [String: Any]) -> Void) throws -> Data {
+    var body = try #require(JSONSerialization.jsonObject(with: openRouter(name)) as? [String: Any])
+    var choices = try #require(body["choices"] as? [[String: Any]])
+    change(&choices[0])
+    body["choices"] = choices
+    return try JSONSerialization.data(withJSONObject: body)
+}
+
+/// The hand-made completion answering with `content` as the model's text.
+private func answer(_ content: String) throws -> Data {
+    try completion { choice in
+        var message = choice["message"] as! [String: Any]
+        message["content"] = content
+        choice["message"] = message
+    }
+}
+
+/// An answer holding these foods, each `[id, grams, stated, words]`.
+private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.") throws -> Data {
+    let items = foods.map { ["id": $0.id, "grams": $0.grams, "amount_stated": $0.stated, "words": $0.words] as [String: Any] }
+    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply]), as: UTF8.self))
+}
+
+/// The hand-made lookup with the model asking find_foods for `words`.
+private func lookup(_ words: String, call: String) throws -> Data {
+    try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        let arguments = String(decoding: try! JSONSerialization.data(withJSONObject: ["words": words]), as: UTF8.self)
+        message["tool_calls"] = [["id": call, "type": "function", "function": ["name": "find_foods", "arguments": arguments]]]
+        choice["message"] = message
+    }
+}
+
+/// The app's own reader over the fixture database, with the app's instructions and request files, sending to `replay`.
+private func reader(_ replay: Replay, key: String? = fakeKey, change: (inout ReaderSettings) -> Void = { _ in }) throws -> HostedReader {
+    let foods = try fixtureFoods(), app = OatApp.hostedReader(foods: foods)
+    var settings = foods.reader
+    change(&settings)
+    return HostedReader(foods: foods, settings: settings, instructions: app.instructions, request: app.request, key: { key }, send: replay.send)
+}
+
+private func body(_ request: URLRequest) throws -> [String: Any] {
+    let data = try #require(request.httpBody)
+    return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+}
+
+private func messages(_ request: URLRequest) throws -> [[String: Any]] { try #require(try body(request)["messages"] as? [[String: Any]]) }
+
+/// What the person's message tells the model: the sentence, the waiting meal and what was taught.
+private func input(_ request: URLRequest) throws -> [String: Any] {
+    let user = try #require(try messages(request).first { $0["role"] as? String == "user" })
+    let content = try #require(user["content"] as? String)
+    return try #require(JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
+}
+
+private func meal(_ reading: Reading) throws -> ProposedMeal {
+    guard case .meal(let meal) = reading else { Issue.record("no meal: \(reading)"); throw URLError(.cancelled) }
+    return meal
+}
+
+private func food(_ id: Int) throws -> Food { try #require(try fixtureFoods().food(id: id)) }
+
+// MARK: what comes back
+
+@Test func oneFoodComesBackWithTheDatabasesNameAndNumbers() async throws {
+    let replay = Replay([ok(try openRouter("completion"))])
+    let read = try meal(try await reader(replay).read("a bowl of oats", waiting: nil, taught: []))
+    let oats = try food(3)
+    #expect(read.text == "a bowl of oats")
+    // The answer calls the food "Golden flakes"; the name shown is the database's.
+    #expect(read.items.map(\.food) == [oats])
+    #expect(read.items.map(\.food.name) == ["Oats"])
+    #expect(read.items.map(\.grams) == [40])
+    #expect(read.items.map(\.amountIsGuess) == [true])
+    #expect(read.items.map(\.phrase) == ["a bowl of oats"])
+    #expect(read.items[0].choices == [oats])
+    #expect(read.nutrition == oats.nutrition(grams: 40))
+    #expect(read.reply == "A usual bowl of oats.")
+    #expect(read.mostGrams == (try fixtureFoods()).mostGrams)
+    #expect(replay.sent.count == 1)
+}
+
+@Test func severalFoodsComeBackInTheAnswersOrder() async throws {
+    let replay = Replay([ok(try answer([(1, 250, true, "a glass of milk"), (5, 120, false, "a banana"), (6, 21, true, "a spoon of honey")]))])
+    let read = try meal(try await reader(replay).read("a glass of milk, a banana and a spoon of honey", waiting: nil, taught: []))
+    #expect(read.items.map(\.food) == [try food(1), try food(5), try food(6)])
+    #expect(read.items.map(\.grams) == [250, 120, 21])
+    #expect(read.items.map(\.amountIsGuess) == [false, true, false])
+    #expect(read.items.map(\.phrase) == ["a glass of milk", "a banana", "a spoon of honey"])
+}
+
+@Test func theModelLooksFoodsUpTwiceThenAnswers() async throws {
+    let replay = Replay([ok(try lookup("oats", call: "call_oats")), ok(try lookup("milk whole", call: "call_milk")),
+                         ok(try answer([(3, 40, false, "oats"), (1, 200, false, "milk")]))])
+    let read = try meal(try await reader(replay).read("oats with milk", waiting: nil, taught: []))
+    #expect(read.items.map(\.food.id) == [3, 1])
+    #expect(replay.sent.count == 3)
+    // Each request carries the conversation so far: the model's call as it came, then the lookup's rows for it.
+    let last = try messages(replay.sent[2])
+    #expect(last.map { $0["role"] as? String } == ["system", "user", "assistant", "tool", "assistant", "tool"])
+    #expect(last.map { $0["tool_call_id"] as? String } == [nil, nil, nil, "call_oats", nil, "call_milk"])
+    let calls = try #require(last[4]["tool_calls"] as? [[String: Any]])
+    #expect((calls[0]["function"] as? [String: Any])?["arguments"] as? String == #"{"words":"milk whole"}"#)
+    // The lookup gives what the food store finds, each food with its id, name and portions, no more than the setting's count.
+    let foods = try fixtureFoods()
+    for (index, words) in [(3, "oats"), (5, "milk whole")] {
+        let content = try #require(last[index]["content"] as? String)
+        let rows = try #require(JSONSerialization.jsonObject(with: Data(content.utf8)) as? [[String: Any]])
+        let found = try foods.findWithPortions(words, limit: foods.foodsPerSearch)
+        #expect(rows.map { $0["id"] as? Int } == found.map(\.food.id))
+        #expect(rows.map { $0["name"] as? String } == found.map(\.food.name))
+        #expect(rows.map { ($0["portions"] as? [[String: Any]])?.map { Portion(name: $0["name"] as! String, grams: $0["grams"] as! Double) } }
+                == found.map { Optional($0.portions) })
+        #expect(!found.isEmpty && found.count <= foods.foodsPerSearch)
+    }
+    #expect(try foods.findWithPortions("milk whole", limit: foods.foodsPerSearch).first?.portions.isEmpty == false, "the fixture's whole milk has portions")
+}
+
+@Test func aWaitingMealIsSentAndTheChangedMealComesBack() async throws {
+    let milk = try food(1), oats = try food(3)
+    let waiting = ProposedMeal(text: "oats with milk", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true, choices: [oats]),
+                                                               ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: true, choices: [milk])],
+                               mostGrams: 5000)
+    let replay = Replay([ok(try answer([(3, 40, false, "oats")]))])
+    let read = try meal(try await reader(replay).read("no milk", waiting: waiting, taught: []))
+    #expect(read.items.map(\.food.id) == [3])
+    #expect(read.items.map(\.grams) == [40])
+    let sent = try input(replay.sent[0])
+    #expect(sent["sentence"] as? String == "no milk")
+    let meal = try #require(sent["waiting_meal"] as? [[String: Any]])
+    #expect(meal.map { $0["id"] as? Int } == [3, 1])
+    #expect(meal.map { $0["name"] as? String } == ["Oats", "Milk, whole"])
+    #expect(meal.map { $0["grams"] as? Double } == [40, 200])
+}
+
+@Test func whatThePersonTaughtIsSentAndAFoodChoiceIsHonoured() async throws {
+    let skim = try food(2), oats = try food(3), honey = try food(6)
+    let taught: [Taught] = [.choice(words: "milk", food: skim),
+                            .dish(words: "my usual porridge", foods: [FoodAmount(food: oats, grams: 50), FoodAmount(food: skim, grams: 200), FoodAmount(food: honey, grams: 10)])]
+    // The model answers with the skim milk the person taught for "milk".
+    let replay = Replay([ok(try answer([(2, 250, false, "milk")]))])
+    let read = try meal(try await reader(replay).read("a glass of milk", waiting: nil, taught: taught))
+    #expect(read.items.map(\.food) == [skim])
+    let sent = try input(replay.sent[0])
+    #expect(sent["waiting_meal"] == nil, "no meal is waiting")
+    let choices = try #require(sent["taught_food_choices"] as? [[String: Any]])
+    #expect(choices.map { "\($0["words"]!) = \($0["id"]!) \($0["name"]!)" } == ["milk = 2 Milk, skim"])
+    let dishes = try #require(sent["taught_dishes"] as? [[String: Any]])
+    #expect(dishes.map { $0["words"] as? String } == ["my usual porridge"])
+    let foods = try #require(dishes[0]["foods"] as? [[String: Any]])
+    #expect(foods.map { $0["id"] as? Int } == [3, 2, 6])
+    #expect(foods.map { $0["name"] as? String } == ["Oats", "Milk, skim", "Honey"])
+    #expect(foods.map { $0["grams"] as? Double } == [50, 200, 10])
+}
+
+@Test func onlyTheSettingsCountOfTaughtThingsIsSent() async throws {
+    let skim = try food(2), oats = try food(3)
+    let taught: [Taught] = [.choice(words: "milk", food: skim), .choice(words: "porridge", food: oats), .dish(words: "my bowl", foods: [FoodAmount(food: oats, grams: 50)])]
+    let replay = Replay([ok(try answer([(2, 250, false, "milk")]))])
+    _ = try await reader(replay) { $0.taughtSent = 2 }.read("milk", waiting: nil, taught: taught)
+    let sent = try input(replay.sent[0])
+    #expect((sent["taught_food_choices"] as? [[String: Any]])?.map { $0["words"] as? String } == ["milk", "porridge"])
+    #expect((sent["taught_dishes"] as? [[String: Any]])?.isEmpty == true)
+}
+
+@Test func anEmptyListIsNothingFound() async throws {
+    let replay = Replay([ok(try answer([], reply: "I found no food in that."))])
+    #expect(try await reader(replay).read("hello there", waiting: nil, taught: []) == .nothingFound)
+}
+
+// MARK: what is sent
+
+@Test func theRequestCarriesOnlyTheMealsWordsTheSettingsAndThePrivacyRouting() async throws {
+    let replay = Replay([ok(try openRouter("completion"))])
+    let foods = try fixtureFoods()
+    _ = try await reader(replay).read("a bowl of oats", waiting: nil, taught: [])
+    let request = try #require(replay.sent.first)
+    #expect(request.url?.absoluteString == "https://openrouter.ai/api/v1/chat/completions")
+    #expect(request.httpMethod == "POST")
+    #expect(request.timeoutInterval == foods.reader.timeout)
+    // The key goes in the authorization header and nowhere else; no other header says who or where the person is.
+    #expect(request.allHTTPHeaderFields == ["Authorization": "Bearer \(fakeKey)", "Content-Type": "application/json"])
+    let sent = try body(request)
+    #expect(!String(decoding: try #require(request.httpBody), as: UTF8.self).contains(fakeKey))
+    #expect(Set(sent.keys) == ["model", "messages", "tools", "tool_choice", "response_format", "max_tokens", "provider"], "no user, no metadata")
+    #expect(sent["model"] as? String == foods.reader.model)
+    #expect(sent["max_tokens"] as? Int == foods.reader.answerTokens)
+    // Only providers that keep no text and do not train on it, and only those that honour the tool and the answer's shape.
+    let provider = try #require(sent["provider"] as? [String: Any])
+    #expect(provider["data_collection"] as? String == "deny")
+    #expect(provider["zdr"] as? Bool == true)
+    #expect(provider["require_parameters"] as? Bool == true)
+    #expect(Set(provider.keys) == ["data_collection", "zdr", "require_parameters"])
+    let format = try #require(sent["response_format"] as? [String: Any])
+    #expect(format["type"] as? String == "json_schema")
+    #expect((format["json_schema"] as? [String: Any])?["strict"] as? Bool == true)
+    let tools = try #require(sent["tools"] as? [[String: Any]])
+    #expect(tools.map { ($0["function"] as? [String: Any])?["name"] as? String } == ["find_foods"])
+    // Two messages: the instructions file as it is, and the sentence with nothing else.
+    let said = try messages(request)
+    #expect(said.map { $0["role"] as? String } == ["system", "user"])
+    #expect(said[0]["content"] as? String == OatApp.hostedReader(foods: foods).instructions)
+    let person = try input(request)
+    #expect(Set(person.keys) == ["sentence", "taught_food_choices", "taught_dishes"])
+    #expect(person["sentence"] as? String == "a bowl of oats")
+}
+
+@Test func theInstructionsNameNoFoodAndHoldNoNumber() throws {
+    let instructions = OatApp.hostedReader(foods: try fixtureFoods()).instructions
+    #expect(!instructions.isEmpty)
+    let number = instructions.first { $0.isNumber }
+    #expect(number == nil)
+    // Every food in the app's own database, by the first part of its name: "Milk" of "Milk, whole".
+    let path = try #require(Bundle.main.path(forResource: "oat", ofType: "sqlite"))  // the database file, not a food
+    var db: OpaquePointer?, statement: OpaquePointer?
+    sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil)
+    defer { sqlite3_close(db) }
+    sqlite3_prepare_v2(db, "select distinct name from food", -1, &statement, nil)
+    defer { sqlite3_finalize(statement) }
+    // Words only, lower case, one space apart: a name is in the text when its words are, as whole words.
+    func words(_ text: String) -> String { " " + text.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ") + " " }
+    let text = words(instructions)
+    var names = 0
+    while sqlite3_step(statement) == SQLITE_ROW {
+        let first = words(String(String(cString: sqlite3_column_text(statement, 0)).split(separator: ",")[0]))
+        names += 1
+        #expect(!text.contains(first), "\(first)")
+    }
+    #expect(names > 0)
+}
+
+@Test func withNoKeyNothingIsSent() async throws {
+    for key in [nil, "", "  "] as [String?] {
+        let replay = Replay([])
+        #expect(try await reader(replay, key: key).read("a bowl of oats", waiting: nil, taught: []) == .failed(.noKey))
+        #expect(replay.sent.isEmpty)
+    }
+}
+
+@Test func theAppsReaderHasNoKeyYetAndSaysSo() async throws {
+    #expect(try await OatApp.hostedReader(foods: try fixtureFoods()).read("a bowl of oats", waiting: nil, taught: []) == .failed(.noKey))
+}
+
+// MARK: every failure, with nothing shown
+
+@Test func eachRefusalByStatusHasItsOwnFailure() async throws {
+    let expected: [(Int, ReadFailure)] = [(401, .keyRefused), (402, .noCredit), (403, .refused), (404, .noPrivateProvider), (408, .timedOut),
+                                          (429, .busy), (400, .requestFailed), (413, .requestFailed), (422, .requestFailed),
+                                          (500, .serviceFailed), (502, .serviceFailed), (503, .serviceFailed), (504, .serviceFailed)]
+    for (status, failure) in expected {
+        let replay = Replay([.success((try openRouter("error"), status))])
+        #expect(try await reader(replay).read("a bowl of oats", waiting: nil, taught: []) == .failed(failure), "\(status)")
+        #expect(replay.sent.count == 1, "\(status) is not asked again")
+    }
+}
+
+@Test func noConnectionOrNoAnswerInTimeSaysWhich() async throws {
+    let expected: [(any Error, ReadFailure)] = [(URLError(.notConnectedToInternet), .offline), (URLError(.cannotFindHost), .offline),
+                                               (URLError(.networkConnectionLost), .offline), (URLError(.timedOut), .timedOut),
+                                               (CocoaError(.fileReadUnknown), .offline)]
+    for (error, failure) in expected {
+        #expect(try await reader(Replay([.failure(error)])).read("a bowl of oats", waiting: nil, taught: []) == .failed(failure), "\(error)")
+    }
+}
+
+@Test func anErrorInsideAnAnswerOrAnAnswerCutShortShowsNothing() async throws {
+    let expected: [(Data, ReadFailure)] = [(try openRouter("error"), .serviceFailed), (try openRouter("error-on-choice"), .serviceFailed),
+                                           (try openRouter("cut-short"), .cutShort), (try openRouter("refusal"), .refused)]
+    for (data, failure) in expected {
+        #expect(try await reader(Replay([ok(data)])).read("a bowl of oats", waiting: nil, taught: []) == .failed(failure), "\(failure)")
+    }
+}
+
+@Test func anAnswerThatDoesNotParseOrFitShowsNothing() async throws {
+    let bodies: [Data] = [Data("not json".utf8), Data("{}".utf8), Data(#"{"choices": []}"#.utf8),
+                          try answer("not json"), try answer("{}"), try answer(#"{"foods": [], "reply": 3}"#),
+                          try answer(#"{"foods": [{"id": 3, "grams": "forty", "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#),
+                          try answer(#"{"foods": [{"id": 3.5, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#),
+                          try answer(#"{"foods": [{"id": 3, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#),
+                          try completion { choice in var message = choice["message"] as! [String: Any]; message["content"] = NSNull(); choice["message"] = message }]
+    for (index, data) in bodies.enumerated() {
+        #expect(try await reader(Replay([ok(data)])).read("a bowl of oats", waiting: nil, taught: []) == .failed(.malformed), "body \(index)")
+    }
+}
+
+@Test func aReplyHoldingANumberIsRefusedWhole() async throws {
+    for reply in ["Oats, 40 g.", "Oats, ½ a cup."] {
+        let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: reply))])
+        #expect(try await reader(replay).read("a bowl of oats", waiting: nil, taught: []) == .failed(.malformed), "\(reply)")
+    }
+}
+
+@Test func anUnknownFoodShowsNothingOfTheMeal() async throws {
+    // The first food is real; the second is not in the database, so the whole meal is refused.
+    let replay = Replay([ok(try answer([(3, 40, false, "oats"), (999_999, 100, false, "golden flakes")]))])
+    #expect(try await reader(replay).read("oats and golden flakes", waiting: nil, taught: []) == .failed(.unknownFood))
+}
+
+@Test func anAmountNoOneCouldEatShowsNothingOfTheMeal() async throws {
+    let most = try fixtureFoods().mostGrams
+    for grams in [0, -5, most + 1, 1e300] {
+        let replay = Replay([ok(try answer([(3, 40, false, "oats"), (1, grams, true, "milk")]))])
+        #expect(try await reader(replay).read("oats and milk", waiting: nil, taught: []) == .failed(.impossibleAmount), "\(grams) g")
+    }
+    let replay = Replay([ok(try answer([(1, most, true, "milk")]))])
+    #expect(try meal(try await reader(replay).read("milk", waiting: nil, taught: [])).items.map(\.grams) == [most], "the most allowed is taken")
+}
+
+@Test func aLookupTheModelGetsWrongShowsNothing() async throws {
+    let wrongName = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = [["id": "call_x", "type": "function", "function": ["name": "order_pizza", "arguments": #"{"words":"oats"}"#]]]
+        choice["message"] = message
+    }
+    let badArguments = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = [["id": "call_x", "type": "function", "function": ["name": "find_foods", "arguments": "oats"]]]
+        choice["message"] = message
+    }
+    for data in [wrongName, badArguments] {
+        #expect(try await reader(Replay([ok(data)])).read("oats", waiting: nil, taught: []) == .failed(.malformed))
+    }
+}
+
+@Test func aModelThatKeepsLookingIsStoppedAtTheSettingsCount() async throws {
+    let foods = try fixtureFoods()
+    for requests in [1, foods.reader.requests] {
+        // More lookups than the cap, then an answer: a reader with no cap would read a meal here.
+        let replay = Replay(try (0..<requests + 2).map { ok(try lookup("oats", call: "call_\($0)")) } + [ok(try openRouter("completion"))])
+        #expect(try await reader(replay) { $0.requests = requests }.read("oats", waiting: nil, taught: []) == .failed(.tooManyRequests))
+        #expect(replay.sent.count == requests)
+    }
+}
+
+@Test func theKeyIsInNoMessageAndNoFailure() async throws {
+    for failure in ReadFailure.allCases {
+        #expect(!failure.message.contains(fakeKey))
+        #expect(!String(describing: failure).contains(fakeKey))
+        #expect(!String(reflecting: failure).contains(fakeKey))
+    }
+    // And no reading of any refusal carries it, whatever the body said.
+    let echoing = Data(#"{"error": {"code": 401, "message": "Bearer \#(fakeKey) is not valid"}}"#.utf8)
+    for status in [200, 401, 500] {
+        let reading = try await reader(Replay([.success((echoing, status))])).read("oats", waiting: nil, taught: [])
+        #expect(!String(describing: reading).contains(fakeKey))
+    }
+}
+
+@Test func everyMessageIsPlainAndSaysTheTextStays() {
+    for failure in ReadFailure.allCases {
+        #expect(failure.message.hasSuffix("Your text is still here."), "\(failure)")
+        let number = failure.message.first { $0.isNumber }
+        #expect(number == nil, "\(failure): no codes")
+        for jargon in ["HTTP", "API", "error", "JSON", "token", "status"] {
+            #expect(!failure.message.localizedCaseInsensitiveContains(jargon), "\(failure): \(jargon)")
+        }
+    }
+    #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
+}
+
+// MARK: the food store's additions
+
+@Test func findWithPortionsGivesEachFoodItsMeasuresInTheDatasOrder() throws {
+    let foods = try fixtureFoods()
+    let found = try foods.findWithPortions("milk whole", limit: 5)
+    #expect(found.map(\.food) == (try foods.find("milk whole", limit: 5)))
+    let byID = Dictionary(uniqueKeysWithValues: found.map { ($0.food.id, $0.portions) })
+    #expect(byID[1] == [Portion(name: "1 cup", grams: 244), Portion(name: "1 fl oz", grams: 30.5)])
+    #expect(byID[10] == [], "a food with no portion rows has none")
+}
+
+@Test func aFoodByIDIsItsRowOrNothing() throws {
+    let foods = try fixtureFoods()
+    #expect(try foods.food(id: 3) == (try foods.find("oats", limit: 5)).first { $0.id == 3 })
+    #expect(try foods.food(id: 999_999) == nil)
+}
+
+@Test func theReadersSettingsAreTheirDataFolderRows() throws {
+    let rows = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/settings.tsv")).map { ($0["key"]!, $0["value"]!) })
+    #expect(try fixtureFoods().reader == ReaderSettings(model: rows["reader_model"]!, taughtSent: Int(rows["learned_items_sent_to_the_model"]!)!,
+                                                         requests: Int(rows["most_requests_to_the_model_for_one_meal"]!)!,
+                                                         timeout: Double(rows["seconds_to_wait_for_the_model"]!)!,
+                                                         answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!))
+}

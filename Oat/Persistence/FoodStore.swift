@@ -24,6 +24,8 @@ final class FoodStore: @unchecked Sendable {
     /// The grams the nutrient values of a meal stored without a weight are for. Its own setting: it describes meals
     /// already stored, so editing `valuesPer` never rescales them.
     let valuesPerOfEarlierMeals: Double
+    /// How the hosted reader asks its model.
+    let reader: ReaderSettings
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -49,6 +51,10 @@ final class FoodStore: @unchecked Sendable {
             foodUnit = try Self.setting(db, "food_amount_unit")
             valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
             valuesPerOfEarlierMeals = try Self.setting(db, "grams_the_values_of_earlier_meals_are_for")
+            reader = ReaderSettings(model: try Self.setting(db, "reader_model"), taughtSent: try Self.setting(db, "learned_items_sent_to_the_model"),
+                                    requests: try Self.setting(db, "most_requests_to_the_model_for_one_meal"),
+                                    timeout: try Self.setting(db, "seconds_to_wait_for_the_model"),
+                                    answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"))
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }
@@ -68,6 +74,24 @@ final class FoodStore: @unchecked Sendable {
         try Self.query(db, "select f.id, f.name from food_search s join food f on f.id = s.rowid where food_search match ? order by bm25(food_search), length(f.name) limit ?",
                        [terms, limit]) { found.append((Int($0.number(0)), $0.text(1))) }
         return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
+    }
+
+    /// What `find` returns, each food with its household measures in the order the data gives them.
+    func findWithPortions(_ words: String, limit: Int) throws -> [(food: Food, portions: [Portion])] {
+        try find(words, limit: limit).map { ($0, try portions($0.id)) }
+    }
+
+    /// The food with this id, or nil when the database has none.
+    func food(id: Int) throws -> Food? {
+        var name: String?
+        try Self.query(db, "select name from food where id = ?", [id]) { name = $0.text(0) }
+        return try name.map { Food(id: id, name: $0, values: try values(id), valuesPer: valuesPer) }
+    }
+
+    private func portions(_ food: Int) throws -> [Portion] {
+        var found: [Portion] = []
+        try Self.query(db, "select name, grams from portion where food = ? order by rowid", [food]) { found.append(Portion(name: $0.text(0), grams: $0.number(1))) }  // nodata: grams is the portion table's column, not a unit shown
+        return found
     }
 
     private static func setting<Value: LosslessStringConvertible>(_ db: OpaquePointer, _ key: String) throws -> Value {

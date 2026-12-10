@@ -104,6 +104,7 @@ import Observation
             case .meal(let meal): proposal = meal
             case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
             case .unavailable(let reason): notice = reason
+            case .failed(let failure): notice = failure.message
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.

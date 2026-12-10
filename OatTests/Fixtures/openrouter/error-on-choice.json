@@ -1,0 +1,18 @@
+{
+  "choices": [
+    {
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":3,"
+      },
+      "finish_reason": "error",
+      "error": {
+        "code": 502,
+        "message": "Provider disconnected mid-stream",
+        "metadata": {
+          "error_type": "provider_unavailable"
+        }
+      }
+    }
+  ]
+}

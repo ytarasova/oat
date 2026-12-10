@@ -45,4 +45,21 @@ struct OatApp: App {
             return .failure(CannotOpen(message: "Oat could not open your saved meals, so it cannot log new ones. Nothing has been deleted."))
         }
     }
+
+    /// The hosted reader as the app builds it: its instructions and its request's fixed parts from the app's files,
+    /// over the network. No key is kept yet, so it says one is needed. The day still reads with the on-device reader;
+    /// the step that switches over changes `openDay`'s reader to
+    /// `{ try await hostedReader(foods: foods).read($0, waiting: nil, taught: []) }`.
+    nonisolated static func hostedReader(foods: FoodStore) -> HostedReader {
+        HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
+                     request: bundled("reader-request", "json"), key: { nil }, send: HostedReader.overTheNetwork)
+    }
+
+    /// A file the app carries. One that is missing is a broken build, so it stops the app with the reason.
+    private nonisolated static func bundled(_ name: String, _ type: String) -> Data {
+        guard let url = Bundle.main.url(forResource: name, withExtension: type), let data = try? Data(contentsOf: url) else {
+            fatalError("\(name).\(type) is not in the app: build it again with make build")
+        }
+        return data
+    }
 }

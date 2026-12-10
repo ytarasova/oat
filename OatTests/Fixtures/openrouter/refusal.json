@@ -1,0 +1,17 @@
+{
+  "id": "gen-hand-made-refusal",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "content_filter",
+      "native_finish_reason": "refusal",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "refusal": "The model declined to answer."
+      }
+    }
+  ]
+}
