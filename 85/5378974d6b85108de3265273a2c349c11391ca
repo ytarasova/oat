@@ -1,0 +1,35 @@
+Oat/Model/Meals.swift
+  s_489aa79694314d::t_b7716a05ada2eb 41-42
+Oat/OatApp.swift
+  s_489aa79694314d::t_1e020be20baed7 43-44
+Oat/Screens/DayScreen.swift
+  s_489aa79694314d::t_f46c95cb32e3e7 4-12,18-19,36-38,45,66-74,105-107,115-121,131-134,136-137,140,145-163
+Oat/Screens/ReplyText.swift
+  s_489aa79694314d::t_81d449aa291ffe 1-24
+Oat/Services/reader-instructions.txt
+  s_489aa79694314d::t_f057b745a062eb 34
+Oat/Views/ConversationView.swift
+  s_489aa79694314d::t_33b3d467b094bc 1-148
+Oat/Views/DayView.swift
+  s_489aa79694314d::t_898a02f506ad68 43-44,56-62,157,233-263,265,271,291-293
+OatTests/DayScreenTests.swift
+  s_489aa79694314d::t_b54898a8057294 15-19,27-52,54,74-75,78-80,83-88,92,97-98,102,105-167,169-172,175-182,184-196,199-213,216-220,222,224-234,237-239,243-252,254-256,258,261-263,265-267,272-281,311,315-317,321-322,370,374,382,384,387,390,396,400,404,420-421,423,430,471-473,479-480,482,524-537
+OatTests/HostedReaderTests.swift
+  s_489aa79694314d::t_4201326e88a714 577,584-590,594-606,633,682,686
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "855378974d6b85108de3265273a2c349c11391ca",
+  "prompts": {},
+  "sessions": {
+    "s_489aa79694314d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_489aa79694314d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
