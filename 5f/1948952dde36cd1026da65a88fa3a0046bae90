@@ -1,0 +1,33 @@
+OatTests/Fixtures/data/groups.tsv
+  s_0aab4704423105::t_d6ec21b061ba5c 1-4
+OatTests/Fixtures/data/nutrients.tsv
+  s_0aab4704423105::t_58830de0f0efb4 1-4
+data/groups.tsv
+  s_0aab4704423105::t_998ab315c15f29 1-5
+data/nutrients.tsv
+  s_0aab4704423105::t_15b8dfc55870bb 1-22
+tools/build_db.py
+  s_0aab4704423105::t_ca12274f08d1aa 5-6,87-88,90,99,102-109,112-113,122-123
+tools/nodata.py
+  s_0aab4704423105::t_031076df40e024 109-110
+tools/test_build_db.py
+  s_0aab4704423105::t_8451784ac27048 10-12,23,48,66-69,71-79,135,137,185,197,204,229,234
+tools/test_nodata.py
+  s_0aab4704423105::t_c2de4c7799d18a 10-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5f1948952dde36cd1026da65a88fa3a0046bae90",
+  "prompts": {},
+  "sessions": {
+    "s_0aab4704423105": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0aab4704423105",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
