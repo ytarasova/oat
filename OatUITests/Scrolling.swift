@@ -76,8 +76,10 @@ extension XCUIApplication {
 
     /// Turns a nutrition card to its page named `name`, as a finger swipes across the page shown, and waits for the
     /// page to settle with its left edge in the column. `card` counts the cards from the top: the day's is 0, the
-    /// waiting meal's the last. Fails naming the page and where it is when it does not come.
-    @MainActor func showPage(_ name: String, card: Int = 0, file: StaticString = #filePath, line: UInt = #line) {
+    /// waiting meal's the last. The page's name is first brought into `band`; a card at the end of the day cannot rise
+    /// past the bar, so its walk gives the band down to the bar. Fails naming the page and where it is when it does not come.
+    @MainActor func showPage(_ name: String, card: Int = 0, band: ClosedRange<CGFloat> = 0.1...0.5,
+                             file: StaticString = #filePath, line: UInt = #line) {
         let pager = descendants(matching: .any).matching(identifier: "pages").element(boundBy: card)
         guard pager.waitForExistence(timeout: 5) else { return XCTFail("no nutrition card \(card)", file: file, line: line) }
         let names = pager.descendants(matching: .any).matching(identifier: "pageName")
@@ -89,7 +91,7 @@ extension XCUIApplication {
             if isShown(settled(names.element(boundBy: wanted))) { return }
             guard let shown = (0..<order.count).first(where: { isShown(names.element(boundBy: $0).frame) }) else { continue }
             // The page's name in sight, then a drag across the row under it, where no button is pressed.
-            scroll(names.element(boundBy: shown), into: 0.1...0.5, file: file, line: line)
+            scroll(names.element(boundBy: shown), into: band, file: file, line: line)
             let forward = wanted > shown, row = names.element(boundBy: shown).frame.maxY + 24
             let start = coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width * (forward ? 0.85 : 0.15), dy: row))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * (forward ? -0.6 : 0.6), dy: 0)),

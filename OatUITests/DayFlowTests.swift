@@ -155,10 +155,12 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal logged", "nothing says the meal went in")
         XCTAssertEqual(said(app).count, 0, "the chat stays after the meal is logged")
         XCTAssertFalse(app.buttons["log"].exists)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", ", 250 g")).firstMatch.exists, "the meal's card lacks the amount set by hand")
+        // The card's header is one button, read as the time, the words, then the foods.
+        let card = app.buttons["mealHeader"].label
+        XCTAssertTrue(card.contains(", 250 g"), "the meal's card lacks the amount set by hand: \(card)")
         // The card names the meal by the sentence that began it; the changes are not things eaten.
-        XCTAssertTrue(app.staticTexts[meal].exists, "the meal's card does not show the sentence that began it")
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "skim, not whole")).firstMatch.exists, "the card lists a change as eaten")
+        XCTAssertTrue(card.contains(", \(meal), "), "the meal's card does not show the sentence that began it: \(card)")
+        XCTAssertFalse(card.contains("skim, not whole"), "the card lists a change as eaten")
         shot("3f-logged")  // before the "Meal logged" offer goes, after five seconds
         toTop(app)
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-protein"].firstMatch.label, mealProtein, "the day does not show the meal as logged")
@@ -895,6 +897,162 @@ final class DayFlowTests: XCTestCase {
         let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
         let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
         return String(row.split(separator: "\t")[1])
+    }
+
+    /// A meal logged, then opened on the day: what it alone gives toward the day on two pages, changed in words from the
+    /// bar, the change seen and saved in its card, "Changed 1 time" and the earlier version, Done; dark, a refused change
+    /// and the largest text. In a store of its own (a debug build's `-OatStore`), so the other walks still start from an
+    /// empty day.
+    @MainActor func testChangeALoggedMealInItsCard() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("thread-\(UUID().uuidString).store")
+        addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
+        let reader = try RecordedReader()
+        let app = XCUIApplication()
+        app.launchArguments = ["-OatStore", store.path]
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
+        app.launch()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        app.buttons["log"].tap()
+
+        // Logged: the card as it always was, with a chevron; the whole header is one button that says it is collapsed.
+        let header = app.buttons["mealHeader"]
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "meal not in the day")
+        XCTAssertTrue(app.staticTexts["undoText"].waitForNonExistence(timeout: 10), "\"Meal logged\" stays")
+        XCTAssertEqual(header.value as? String, "collapsed")
+        XCTAssertEqual(field(app).label, "What did you eat?")
+        app.scroll(header, into: aboveBar(app))
+        shot("10a-meal-collapsed")
+
+        // Open: the bar changes this meal, Done beside it, and the microphone is there as in the normal bar. Under the
+        // card, this meal alone against the day's targets: with one meal logged, the same numbers as the day's.
+        header.tap()
+        XCTAssertEqual(header.value as? String, "expanded")
+        XCTAssertEqual(field(app).label, "Change this meal")
+        XCTAssertTrue(app.buttons["doneChanging"].exists, "no Done while a meal is open")
+        XCTAssertTrue(app.buttons["listen"].isEnabled, "no microphone in the bar that changes the meal")
+        let protein = app.descendants(matching: .any).matching(identifier: "nutrient-protein")
+        XCTAssertEqual(protein.count, 2, "no nutrition card for the meal alone")
+        XCTAssertEqual(protein.element(boundBy: 1).label, protein.element(boundBy: 0).label, "the only meal of the day is not the day's numbers")
+        let alone = app.staticTexts["This meal alone"]
+        app.scroll(alone, into: aboveBar(app))
+        shot("10b-expanded-main")
+        let pages = try pageNames()
+        app.showPage(pages[1], card: 1, band: aboveBar(app))
+        shot("10c-expanded-\(pages[1].lowercased())")
+        app.showPage(pages[0], card: 1, band: aboveBar(app))
+
+        // A change in words: read with the meal as it stands, shown in the card, and nothing saved until Save change.
+        field(app).tap()
+        shot("10d-change-bar")
+        let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories")
+        let before = calories.element(boundBy: 0).label
+        reader.queue(.file("lookup-skim"), .file("change-skim", delay: 3))
+        field(app).typeText("skim, not whole")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.staticTexts["reading"].waitForExistence(timeout: 5), "nothing says the change is being read")
+        shot("10e-change-reading")
+        let save = app.buttons["saveChange"]
+        XCTAssertTrue(save.waitForExistence(timeout: 30), "no change to see before it is saved")
+        let change = String(decoding: reader.requests[2], as: UTF8.self)
+        XCTAssertTrue(change.contains("waiting_meal") && change.contains("169705") && change.contains("171265") && change.contains("a bowl of oats"),
+                      "the change was sent without the meal as it stands")
+        XCTAssertEqual(app.staticTexts["notSaved"].label, "Not saved yet.")
+        XCTAssertEqual(calories.element(boundBy: 0).label, before, "the day changed before the change was saved")
+        putKeyboardAway(app)
+        app.scroll(save, into: aboveBar(app))
+        shot("10f-change-to-save")
+        save.tap()
+
+        // Saved in place: the day's numbers follow, the card lists the skim milk, and it says it changed once.
+        let changed = app.buttons["changed"]
+        XCTAssertTrue(changed.waitForExistence(timeout: 5), "the card does not say it changed")
+        XCTAssertEqual(changed.label, "Changed 1 time")
+        XCTAssertNotEqual(calories.element(boundBy: 0).label, before, "the day's numbers did not follow the change")
+        XCTAssertTrue(header.label.contains(try foodName(171269)), "the card does not list the changed food: \(header.label)")
+        XCTAssertEqual(header.value as? String, "expanded", "saving closed the meal")
+        toTop(app)
+        shot("10g-changed-day")
+        app.scroll(changed, into: aboveBar(app))
+        shot("10h-changed-1-time")
+        changed.tap()
+        let versions = app.staticTexts.matching(identifier: "version")
+        XCTAssertEqual(versions.count, 2, "not the earlier version and the words that changed it")
+        XCTAssertTrue(versions.element(boundBy: 0).label.contains(try foodName(171265)), "the earlier version lacks its food: \(versions.element(boundBy: 0).label)")
+        XCTAssertTrue(versions.element(boundBy: 1).label.hasSuffix("“skim, not whole”"), "the words that changed it are missing")
+        app.scroll(versions.element(boundBy: 1), into: aboveBar(app))
+        shot("10i-history")
+
+        // Done closes the card and puts the bar back; so does any other view.
+        app.buttons["doneChanging"].tap()
+        XCTAssertEqual(header.value as? String, "collapsed")
+        XCTAssertEqual(field(app).label, "What did you eat?")
+        XCTAssertFalse(alone.exists, "the meal's numbers stay after Done")
+        shot("10j-done")
+        header.tap()
+        app.choose("Week")
+        app.choose("Day")
+        XCTAssertEqual(header.value as? String, "collapsed", "the meal stayed open past another view")
+        XCTAssertEqual(field(app).label, "What did you eat?")
+
+        // Dark, open, the history shown.
+        XCUIDevice.shared.turn(.dark)
+        app.scroll(header, into: aboveBar(app))
+        header.tap()
+        app.scroll(changed, into: aboveBar(app))
+        changed.tap()
+        app.scroll(versions.element(boundBy: 1), into: aboveBar(app))
+        shot("10k-expanded-dark")
+        XCUIDevice.shared.turn(.light)
+
+        // A refused change: the refusal's words, the words kept, and the meal as it was.
+        reader.queue(.status(429))
+        field(app).tap()
+        field(app).typeText("and a coffee")
+        app.buttons["sendMeal"].tap()
+        expectMessage(app, busy)
+        XCTAssertEqual(field(app).value as? String, "and a coffee", "the change's words were lost")
+        XCTAssertFalse(save.exists, "a refused change waits to be saved")
+        XCTAssertEqual(changed.label, "Changed 1 time", "a refused change changed the meal")
+        shot("10l-refused-change")
+        XCTAssertTrue(reader.allGiven)
+
+        // The largest text: the open card, its numbers and its history, nothing cut.
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        // The header is taller than the room above the bar here: its top row, with the bin, is brought up, clear of the
+        // bar's fading edge, which takes a tap, and tapped.
+        app.scroll(app.buttons["remove"], into: 0.08...0.5)
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05)).tap()
+        XCTAssertEqual(header.value as? String, "expanded")
+        shot("10m-expanded-largest-text")
+        // The card fills the column here: the drags run in the margin left of it, as a press that starts on the card's
+        // header is a press of that button.
+        app.scroll(alone, into: 0.08...0.5, x: 0.03)
+        shot("10n-alone-largest-text")
+        app.scroll(changed, into: aboveBar(app), x: 0.03)
+        changed.tap()
+        app.scroll(versions.element(boundBy: 1), into: aboveBar(app), x: 0.03)
+        for index in 0..<versions.count {
+            XCTAssertLessThanOrEqual(versions.element(boundBy: index).frame.maxX, app.frame.maxX, "a version is cut at the right edge")
+        }
+        shot("10o-history-largest-text")
+        app.terminate()
+    }
+
+    /// The part of the screen between the clock and the bar at the foot (its top is Done while a meal is open), for
+    /// scrolling an element into sight; the keyboard is put away first.
+    @MainActor private func aboveBar(_ app: XCUIApplication) -> ClosedRange<CGFloat> {
+        putKeyboardAway(app)
+        let done = app.buttons["doneChanging"], top = done.exists ? done.frame.minY : field(app).frame.minY
+        return 0.08...((top - 8) / app.frame.height)
     }
 
     /// The overview over a store of past meals the walk writes before the app opens it (a debug build's `-OatStore`):
