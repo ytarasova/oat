@@ -8,7 +8,12 @@ struct TargetsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            Text("Trackers").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+            HStack {
+                Text("Trackers").font(.title3).foregroundStyle(Theme.onSurface)
+                Spacer()
+                InfoButton(label: "About trackers", id: "trackersInfo", text: TargetsScreen.explanation)
+            }
+            .padding(.top, Theme.unit)
             if let failure = screen.failure {
                 Text(failure).font(.caption).foregroundStyle(Theme.onSurface).accessibilityIdentifier("targetsFailure")
             }
@@ -27,11 +32,14 @@ struct TargetsView: View {
         // A field is kept when the person leaves it: for another field, by dragging the keyboard away, or with Done.
         .onChange(of: editing) { left, _ in if let left { screen.commit(left) } }
         .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { editing = nil }
-                    .fontWeight(.medium).foregroundStyle(Theme.onSurface)
-                    .accessibilityIdentifier("targetDone")
+            // Only while a target is typed: the bar would otherwise also sit over the key field, where it does nothing.
+            if editing != nil {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { editing = nil }
+                        .fontWeight(.medium).foregroundStyle(Theme.onSurface)
+                        .accessibilityIdentifier("targetDone")
+                }
             }
         }
     }
@@ -42,7 +50,7 @@ private struct TargetRow: View {
     let screen: TargetsScreen
     var editing: FocusState<String?>.Binding
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Room for five digits at the default text size; grows with the person's text size.
+    /// The least width, room for five digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var fieldWidth = 64
     @State private var selection: TextSelection?
 
@@ -89,22 +97,29 @@ private struct TargetRow: View {
     /// The target as digits on a faint tinted box, the unit beside it, as the proposal's amounts are.
     private var field: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
-            TextField("Target", text: Binding(get: { screen.text(row.id) }, set: { screen.type($0, for: row.id) }), selection: $selection)
-                // A tap selects the whole number, so typing replaces it: a tap beside the digits would put the cursor
-                // before them, and "60" typed there over 50 reads 6050.
-                .onChange(of: editing.wrappedValue == row.id) { _, entered in
-                    let text = screen.text(row.id)
-                    if entered { selection = TextSelection(range: text.startIndex..<text.endIndex) }
-                }
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
+            // The box is as wide as the number in it, so a long one shows whole: a text field does not size itself to
+            // what it holds, so the same digits as hidden text give the width and the field lies over them.
+            Text(screen.text(row.id)).lineLimit(1).hidden().accessibilityHidden(true)
                 .font(.subheadline.weight(.medium))
-                .padding(.horizontal, Theme.unit)
-                .frame(width: fieldWidth, height: Theme.buttonHeight)
+                .padding(.horizontal, Theme.unit * 1.5)
+                .frame(minWidth: fieldWidth, minHeight: Theme.buttonHeight)
+                .overlay {
+                    TextField("Target", text: Binding(get: { screen.text(row.id) }, set: { screen.type($0, for: row.id) }), selection: $selection)
+                        // A tap selects the whole number, so typing replaces it: a tap beside the digits would put the
+                        // cursor before them, and "60" typed there over 50 reads 6050.
+                        .onChange(of: editing.wrappedValue == row.id) { _, entered in
+                            let text = screen.text(row.id)
+                            if entered { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+                        }
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, Theme.unit)
+                        .focused(editing, equals: row.id)
+                        .accessibilityLabel("\(row.name) target, in \(row.unit)")
+                        .accessibilityIdentifier("target-\(row.id)")
+                }
                 .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
-                .focused(editing, equals: row.id)
-                .accessibilityLabel("\(row.name) target, in \(row.unit)")
-                .accessibilityIdentifier("target-\(row.id)")
             Text(row.unit).font(.subheadline).foregroundStyle(Theme.onSurface)
         }
     }

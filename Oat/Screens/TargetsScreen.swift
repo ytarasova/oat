@@ -15,7 +15,7 @@ import Observation
         let hasTarget: Bool
         let isYours: Bool
         let hidden: Bool
-        /// Under the name: "Default", "Yours. Default 50 g", "For reference, no target", or that it is hidden.
+        /// Under the name: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not a target.", or that it is hidden.
         let note: String
         /// What VoiceOver reads for the row: "Protein, target 60 g a day, yours; default 50".
         let sentence: String
@@ -40,6 +40,8 @@ import Observation
     private var typed: [String: String] = [:]
     /// Why the last entry in a field was refused, by nutrient.
     private var refusals: [String: String] = [:]
+    /// Behind the info button beside the section's heading.
+    static let explanation = "Daily targets. Hide a tracker to take it off the day and the overview."
     /// What went wrong reading the targets the person set, if it did.
     private(set) var failure: String?
 
@@ -99,7 +101,7 @@ import Observation
             refusals[key] = "That is more than \(words(most, nutrient)), \(number(mostTimesTheDefault)) times the default. \(old)"
             return
         }
-        if save(TargetChoice(nutrient: key, target: amount == nutrient.defaultTarget ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
+        if save(TargetChoice(nutrient: key, target: amount == Tracker.shown(nutrient.defaultTarget) ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
     }
 
     func hide(_ key: String) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) }
@@ -121,7 +123,7 @@ import Observation
     /// Keeps `choice`, then reads every choice back, so the screen shows what the store holds. True when it was kept.
     @discardableResult private func save(_ choice: TargetChoice) -> Bool {
         do {
-            if choice.setsNothing { try store.clear(choice.nutrient) } else { try store.set(choice) }
+            try store.set(choice)
             choices = try store.all()
             refusals[choice.nutrient] = nil
             return true
@@ -138,8 +140,10 @@ import Observation
             note = "Hidden from the day and the overview"
             sentence = "\(nutrient.name), hidden from the day and the overview"
         } else if !hasTarget {
-            note = "For reference, no target"
-            sentence = "\(nutrient.name), for reference, no target"
+            // The day and the overview measure a reference against this amount, so the row says it.
+            let amount = "\(words(nutrient.defaultTarget, nutrient)) a day"
+            note = "For reference: \(amount). Not a target."
+            sentence = "\(nutrient.name), for reference, \(amount), not a target"
         } else {
             let target = "\(nutrient.name), target \(words(target(of: nutrient), nutrient)) a day"
             note = isYours ? "Yours. Default \(words(nutrient.defaultTarget, nutrient))" : "Default"

@@ -30,8 +30,8 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     // A reference has nothing to meet: no target field, and it says so.
     let r = try row(screen, "r")
     #expect(!r.hasTarget)
-    #expect(r.note == "For reference, no target")
-    #expect(r.sentence == "R, for reference, no target")
+    #expect(r.note == "For reference: 2,000 kcal a day. Not a target.")
+    #expect(r.sentence == "R, for reference, 2,000 kcal a day, not a target")
 }
 
 @MainActor @Test func aTargetTypedIsKeptAndMarkedAsThePersonsInWords() throws {
@@ -125,6 +125,39 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
     screen.commit("a")
     #expect(try store.all().isEmpty)
     #expect(try !row(screen, "a").isYours)
+}
+
+@MainActor @Test func typingWhatTheFieldShowsForTheDefaultKeepsNothing() throws {
+    // A default the cards do not write as it is: 12.4 shows as 12, and 12 typed back is the default, not the person's own.
+    let odd = Nutrient(key: "o", name: "O", unit: "g", group: "One", kind: .reach, defaultTarget: 12.4, colour: "", perRow: 1)
+    let store = TargetStore(try emptyPersonStore())
+    let screen = TargetsScreen(nutrients: [odd], store: store, mostTimesTheDefault: 10, locale: { english })
+    #expect(screen.text("o") == "12")
+    screen.type("60", for: "o")
+    screen.commit("o")
+    screen.type("12", for: "o")
+    screen.commit("o")
+    #expect(try store.all().isEmpty)
+    #expect(try !row(screen, "o").isYours)
+}
+
+@MainActor @Test func useDefaultForgetsWhatWasBeingTyped() throws {
+    let (screen, store) = try targets()
+    screen.type("60", for: "a")
+    screen.reset("a")
+    screen.commit("a")  // the field is left after "Use default"
+    #expect(try store.all().isEmpty)
+    #expect(screen.text("a") == "50")
+}
+
+@MainActor @Test func aHiddenTrackerStaysHiddenWhenItsTargetIsPutBack() throws {
+    let (screen, store) = try targets()
+    screen.type("60", for: "a")
+    screen.commit("a")
+    screen.hide("a")
+    screen.reset("a")
+    #expect(try store.all() == [TargetChoice(nutrient: "a", target: nil, hidden: true)])
+    #expect(try row(screen, "a").hidden)
 }
 
 @MainActor @Test func resetPutsAChangedTrackerBackToTheDataAndKeepsNoRow() throws {

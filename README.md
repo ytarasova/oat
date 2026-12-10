@@ -59,14 +59,17 @@ card. The trackers are in the same groups and order as on the day.
   keyboard or another field. The row then says "Yours" and what the default
   is. A target is kept as the cards write it: a whole number from ten up,
   one decimal below.
-- A target that is empty, zero or less, not a number, or more than ten times
-  the default is refused in words under the row, and the old target stays.
+- A target that is empty, zero or less, not a number, or many times the
+  default is refused in words under the row, and the old target stays. The
+  refusal says the largest target that row takes.
 - To put a target back, tap "Use default". When a later version changes a
   default, every tracker you have not changed follows it.
 - To hide a tracker, tap "Hide": it leaves the day and the overview, and the
   counts of targets met no longer include it. "Show" brings it back, with
   its target. Trackers shown for reference, such as calories, have no target
-  to change but can be hidden.
+  to change but can be hidden; the row says the daily amount they are
+  measured against.
+- The info button beside "Trackers" says this in one line.
 
 When you close Settings, the day and the week, month or year follow at once.
 Your targets are kept on this phone, beside your meals.

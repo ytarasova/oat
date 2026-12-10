@@ -47,7 +47,4 @@ extension ModelContainer {
         if !choice.setsNothing { change.insert(PersonTarget(choice)) }
         try change.save()
     }
-
-    /// Forgets what the person set for `nutrient`: its tracker is as the data gives it again.
-    func clear(_ nutrient: String) throws { try set(TargetChoice(nutrient: nutrient, target: nil, hidden: false)) }
 }

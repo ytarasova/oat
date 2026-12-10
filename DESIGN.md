@@ -294,13 +294,17 @@ nutrient, say "at least".
   December, 9 of 16 targets met", "nothing logged", "still to come"). No
   colour but ink.
 - **Settings order**: the key card first, so it is on the first screen;
-  then "Trackers", a `title3` heading like "Meal reading", and one glass
-  card per group, named and ordered as on the day.
+  then "Trackers", a `title3` heading like "Meal reading" with an info
+  button ("Daily targets. Hide a tracker to take it off the day and the
+  overview."), and one glass card per group, named and ordered as on the
+  day.
 - **Tracker row**: the name in `body` and under it a `label` note in muted
-  ink: "Default", "Yours. Default 50 g", "For reference, no target", or
+  ink: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not
+  a target." (the amount the day measures it against, from the data), or
   "Hidden from the day and the overview". Whose target it is is said in
   words, never by colour. Beside the name, the target as an amount field
-  (a 44-point-tall tinted box, the unit after it) and "Hide" or "Show" in
+  (a tinted box at least 44 points tall that grows to show the whole
+  number typed, the unit after it) and "Hide" or "Show" in
   ink, at least 44 points. A hidden tracker's name is muted ink and it has
   no field; a reference has no field. "Use default", a glass pill at least
   44 points tall, shows under a changed row. A refusal is a `label` line in
@@ -308,8 +312,9 @@ nutrient, say "at least".
   and the button sit one under the other. VoiceOver reads the name and note
   as one sentence ("Protein, target 60 g a day, yours; default 50").
 - **Keyboard Done**: a number pad has no return key, so "Done" sits above
-  the keyboard; leaving a field also keeps what was typed. A tap on an
-  amount field selects the whole number, so typing replaces it.
+  the keyboard while a target is being typed, and at no other time; leaving
+  a field also keeps what was typed. A tap on an amount field selects the
+  whole number, so typing replaces it.
 - **Empty period**: a glass card in place of the tracker cards that says
   nothing is logged and what to do, and no strip. Never rows of zeros.
 

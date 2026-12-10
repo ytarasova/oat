@@ -11,11 +11,14 @@ final class TrackersFlowTests: XCTestCase {
     @MainActor func testChangeATargetHideATrackerAndPutTheTargetBack() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let rows = try nutrients()
-        let changed = try XCTUnwrap(rows.first { $0.kind == "reach" }).row, hidden = try XCTUnwrap(rows.first { $0.kind == "limit" }).row
+        let reaches = rows.filter { $0.kind == "reach" }.map(\.row)
+        let changed = try XCTUnwrap(reaches.first), hidden = try XCTUnwrap(rows.first { $0.kind == "limit" }).row
         let own = changed.target + 10
         let store = FileManager.default.temporaryDirectory.appendingPathComponent("trackers-\(UUID().uuidString).store")
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()
+        // Safari left open by an earlier run puts a way back to it in the status bar of every frame.
+        XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         var app = XCUIApplication()
         app.launchArguments = ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
@@ -42,6 +45,11 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
         sleep(1)
         shot("t1-settings-trackers-below")
+        reveal(app, app.buttons["trackersInfo"], above: 0.6)
+        app.buttons["trackersInfo"].tap()
+        XCTAssertTrue(app.staticTexts["Daily targets. Hide a tracker to take it off the day and the overview."].waitForExistence(timeout: 5), "no explanation behind the info button")
+        shot("t1b-trackers-info")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the popover: closes it
         reveal(app, field)
         XCTAssertEqual(field.value as? String, number(changed.target))
         XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
@@ -49,19 +57,19 @@ final class TrackersFlowTests: XCTestCase {
 
         // A wrong entry is refused beside the field, and the target stays.
         retype(app, field, "0")
-        app.buttons["targetDone"].tap()
+        tapDone(app)
         let refusal = app.staticTexts["targetMessage-\(changed.key)"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")
         XCTAssertEqual(refusal.label, "A target must be more than 0. The target stays \(number(changed.target)) \(changed.unit).")
         shot("t3-refused")
         retype(app, field, "\(number(changed.target))0000")
-        app.buttons["targetDone"].tap()
+        tapDone(app)
         XCTAssertTrue(refusal.label.hasPrefix("That is more than"), "an absurd target was not refused: \(refusal.label)")
         shot("t3b-refused-too-large")
 
         // A target of the person's own, marked as theirs in words.
         retype(app, field, number(own))
-        app.buttons["targetDone"].tap()
+        tapDone(app)
         XCTAssertTrue(refusal.waitForNonExistence(timeout: 5), "the refusal stays after a good entry")
         XCTAssertEqual(label(app, "targetRow-\(changed.key)"),
                        "\(changed.name), target \(number(own)) \(changed.unit) a day, yours; default \(number(changed.target))")
@@ -75,6 +83,20 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["show-\(hidden.key)"].waitForExistence(timeout: 5))
         XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
         shot("t5-hidden")
+
+        // A field further down: the sheet keeps it above the number pad, and "Done" sits above the pad.
+        let lower = app.textFields["target-\(reaches[reaches.count / 2].key)"]
+        reveal(app, lower)
+        lower.tap()
+        let done = app.buttons["targetDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "no Done above the keyboard")
+        for _ in 0..<50 where done.frame.maxY > app.frame.height * 0.8 { usleep(100_000) }
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "no number pad")
+        XCTAssertLessThanOrEqual(lower.frame.maxY, done.frame.minY, "the field is under the keyboard")
+        sleep(1)
+        shot("t5b-number-pad")
+        tapDone(app)
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done stays after it was tapped")
 
         // Closed: the day follows at once.
         app.buttons["settingsDone"].tap()
@@ -105,7 +127,10 @@ final class TrackersFlowTests: XCTestCase {
         shot("t8-reset")
         app.buttons["settingsDone"].tap()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
         XCTAssertTrue(card.label.hasSuffix(" of \(number(changed.target)) \(changed.unit)"), "the day's card says \(card.label)")
+        sleep(1)
+        shot("t8b-day-default-again")
 
         // Dark, then the largest text, with the hidden tracker still hidden.
         XCUIDevice.shared.appearance = .dark
@@ -116,6 +141,8 @@ final class TrackersFlowTests: XCTestCase {
         shot("t9-trackers-dark")
         XCUIDevice.shared.appearance = .light
         app.terminate()
+        XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").activate()
         app = XCUIApplication()
         app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
@@ -123,18 +150,32 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
         XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
-        reveal(app, field)
-        sleep(1)
+        // From the section's heading, so the first row is whole.
+        reveal(app, app.staticTexts["Trackers"], above: 0.3)
         shot("t10-trackers-largest-text")
         XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
         retype(app, field, "0")
-        // The sheet is still moving the field above the keyboard: a tap on Done in that moment is lost.
+        tapDone(app)
+        XCTAssertTrue(app.staticTexts["targetMessage-\(changed.key)"].waitForExistence(timeout: 5), "one tap on Done gave no refusal at the largest text")
         sleep(1)
-        app.buttons["targetDone"].tap()
-        XCTAssertTrue(app.staticTexts["targetMessage-\(changed.key)"].waitForExistence(timeout: 5), "no refusal at the largest text")
         shot("t11-refused-largest-text")
+        // What was hidden before the relaunch is still hidden: the choice was kept on the phone.
+        XCTAssertTrue(app.buttons["show-\(hidden.key)"].exists, "the hidden tracker is shown again after a relaunch")
+        reveal(app, app.descendants(matching: .any)["targetRow-\(hidden.key)"], above: 0.7)
+        XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
+        shot("t12-hidden-after-relaunch")
         app.terminate()
         XCTAssertTrue(reader.allGiven)
+    }
+
+    /// One tap on "Done" above the number pad. The bar shows at the screen's foot a moment before the pad comes up and
+    /// then rises with it; a tap sent in that moment lands where the bar was and is lost (measured at the largest text:
+    /// lost three times of three before the rise, kept three of three after it). So the walk waits for the rise.
+    @MainActor private func tapDone(_ app: XCUIApplication) {
+        let done = app.buttons["targetDone"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "no Done above the keyboard")
+        for _ in 0..<50 where done.frame.maxY > app.frame.height * 0.8 { usleep(100_000) }
+        done.tap()
     }
 
     /// How many targets the week counts, from today's mark: "Today, ..., 9 of 16 targets met so far".
@@ -151,10 +192,11 @@ final class TrackersFlowTests: XCTestCase {
         app.descendants(matching: .any)[id].label
     }
 
-    /// Drags the settings sheet up, without a fling, until `element` is well above the keyboard's place.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+    /// Drags the settings sheet up, without a fling, until `element` is above that part of the screen's height: by
+    /// default well above the keyboard's place.
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
-        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * 0.45 {
+        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * part {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
         }

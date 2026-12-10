@@ -51,7 +51,7 @@ private let nutrients = [reach, other, limit]
     let targets = TargetStore(container)
     try targets.set(TargetChoice(nutrient: "a", target: 60, hidden: false))
     try targets.set(TargetChoice(nutrient: "b", target: nil, hidden: true))
-    try targets.clear("a")
+    try targets.set(TargetChoice(nutrient: "a", target: nil, hidden: false))
     #expect(try targets.all() == [TargetChoice(nutrient: "b", target: nil, hidden: true)])
     // Shown again with no target of its own: the tracker is as the data gives it, so nothing is kept.
     try targets.set(TargetChoice(nutrient: "b", target: nil, hidden: false))
