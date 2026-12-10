@@ -1,0 +1,19 @@
+OatTests/PeriodTests.swift
+  s_3b2dc92cbe23c8::t_e3da0f6ba3e73d 242-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7bf0779640c9091e1cd232d1a01bbeb41711e993",
+  "prompts": {},
+  "sessions": {
+    "s_3b2dc92cbe23c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3b2dc92cbe23c8",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
