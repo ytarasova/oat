@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 22:09 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 23:35 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 22:36 UTC
+Watched: 2026-12-10 23:35 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -186,3 +186,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 19:34 UTC: PR #16 (plan 5: voice, with the owner's two overview changes) merged into main as 61057d6: build, check-pr, design, secrets green on a9892c1 (two jobs were first cancelled by GitHub for lack of a macOS runner and rerun). Every plan's PR is merged: #11, #12, #13, #15, #16. G4 still waits on the owner's key. The owner chose the 'Today v' title menu from the design frames and asked for the new main screen now; it is being built on home/paged-card, outside this goal
 - 2026-12-10 21:08 UTC: New main screen (home/paged-card, 4858862): 275 Swift pass, walk 5 of 5, on the owner's simulator. Fresh opus code read: 1 must-fix (shown page not reset when its group is hidden), 4 should-fix; the walk's dark frames came out light though the card is right in dark by hand. Fix agent dispatched for all six
 - 2026-12-10 22:09 UTC: New main screen at 4049d3e: my rerun 112 Python, 276 Swift pass; on the owner's simulator. Re-read (fresh opus, 126 frames): 1 must-fix unproven (a group hidden before the shown page), a neighbour-page fragment beside the keyboard in 9 frames, 2 test should-fixes. Second fix agent dispatched
+- 2026-12-10 23:35 UTC: Paged card at 47e5b7f (second fix round done): my rerun 112 Python, 276 Swift pass; walk 5 of 5, 125 frames (evidence 5547888); on the owner's simulator. PR body written; planted-fault run dispatched before opening the PR. Meal thread (meal/thread) on its walk
