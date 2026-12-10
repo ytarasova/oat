@@ -1,0 +1,73 @@
+.github/workflows/ci.yml
+  s_53d9d0d36c5b04::t_40235a351c6b2c 25
+CLAUDE.md
+  s_53d9d0d36c5b04::t_63ccc3e6fae7bf 11
+Makefile
+  s_53d9d0d36c5b04::t_568f0c633a1886 2,7-11,29
+Oat/Model/Meals.swift
+  s_53d9d0d36c5b04::t_0836527e8207bd 66,68,85-86,89,105-106
+Oat/Model/Nutrient.swift
+  s_53d9d0d36c5b04::t_4a7f880fd6606b 11-13,24-25
+Oat/OatApp.swift
+  s_53d9d0d36c5b04::t_6effc531d66330 40-41
+Oat/Persistence/FoodStore.swift
+  s_53d9d0d36c5b04::t_69dd1624852704 8,10-14,24-26,42,44,51
+Oat/Persistence/MealStore.swift
+  s_53d9d0d36c5b04::t_e9492a875dbf57 3,12-13,15-16,28,30-33,43-46,52-59,61,65,70-74
+Oat/Screens/DayScreen.swift
+  s_53d9d0d36c5b04::t_6f14166950516f 175-179
+Oat/Screens/TrackerText.swift
+  s_53d9d0d36c5b04::t_2160129ddec245 1-17
+OatTests/DayScreenTests.swift
+  s_53d9d0d36c5b04::t_903f17e712d8a3 170-196
+OatTests/Fixtures/data/groups.tsv
+  s_53d9d0d36c5b04::t_43c7bbb3041dd9 1-4
+OatTests/Fixtures/data/nutrients.tsv
+  s_53d9d0d36c5b04::t_76ea323576f586 1-4
+OatTests/Fixtures/data/settings.tsv
+  s_53d9d0d36c5b04::t_5b3679e50a9418 6
+OatTests/FoodStoreTests.swift
+  s_53d9d0d36c5b04::t_dcc0374d231924 46-58,67,69-71,81-88
+OatTests/ModelTests.swift
+  s_53d9d0d36c5b04::t_dfd98e111c2979 6-7,22-23,133
+OatTests/PersonStoreTests.swift
+  s_53d9d0d36c5b04::t_12aa845fbc0168 25,48-71,89,114-117,120-137
+OatTests/TrackerTextTests.swift
+  s_53d9d0d36c5b04::t_8d14c0d4d0a659 1-10
+OatUITests/DayFlowTests.swift
+  s_53d9d0d36c5b04::t_5c15860003e836 58-59
+README.md
+  s_53d9d0d36c5b04::t_34d70099312397 50,52,54-55,58-72,84
+data/README.md
+  s_53d9d0d36c5b04::t_487d4ba1b66648 3,7,15,21-22,26-34,38,50-53,55,76
+data/groups.tsv
+  s_53d9d0d36c5b04::t_2af8cf3c38281b 1-5
+data/nutrients.tsv
+  s_53d9d0d36c5b04::t_c3432b8af0afb7 1-22
+data/settings.tsv
+  s_53d9d0d36c5b04::t_77aa49e78972ae 6
+tools/build_db.py
+  s_53d9d0d36c5b04::t_658de023337bd0 5-6,15,24-25,40-61,64-75,79-93,95-101,104-105,107,116-133,139-140,143-165,167
+tools/nodata.py
+  s_53d9d0d36c5b04::t_008d2f7fb1f47e 1-322
+tools/test_build_db.py
+  s_53d9d0d36c5b04::t_e6b57cbb09e47f 10-12,15-16,23,48,66-69,71-79,84,90,105-106,135,137,157-249
+tools/test_nodata.py
+  s_53d9d0d36c5b04::t_0b32e948c5e699 1-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "01edc7e29d2e7ef948e4e29a23204c4b58651962",
+  "prompts": {},
+  "sessions": {
+    "s_53d9d0d36c5b04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_53d9d0d36c5b04",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
