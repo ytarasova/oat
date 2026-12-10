@@ -44,9 +44,8 @@ struct NutritionView: View {
         .scrollPosition(id: $shown)
         .scrollIndicators(.hidden)
         // The pages run to the screen's edges, so the next one shows past the column's.
-        // The room after the last page lets it stop where every other page stops.
-        .contentMargins(.leading, Theme.screenPadding, for: .scrollContent)
-        .contentMargins(.trailing, Theme.screenPadding + Theme.cardPadding, for: .scrollContent)
+        // The last page stops at the right margin, with the one before it peeking at the left (frame B4).
+        .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
         .padding(.horizontal, -Theme.screenPadding)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(reduceMotion ? nil : .default, value: height)
