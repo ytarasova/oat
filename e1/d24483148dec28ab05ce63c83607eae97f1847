@@ -1,0 +1,19 @@
+OatTests/TargetsScreenTests.swift
+  s_641f1ef0b41ec7::t_594b1aa2b1e6a0 216-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1d24483148dec28ab05ce63c83607eae97f1847",
+  "prompts": {},
+  "sessions": {
+    "s_641f1ef0b41ec7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_641f1ef0b41ec7",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
