@@ -1,0 +1,47 @@
+DESIGN.md
+  s_209ddda7c13ab3::t_99438c57dd36f9 305-306,359-366,368
+Oat/Screens/DayScreen.swift
+  s_209ddda7c13ab3::t_3e0ed57144e454 285,290,332
+Oat/Screens/ReadingText.swift
+  s_209ddda7c13ab3::t_249a956a4199cf 4-5,8-19
+Oat/Screens/SettingsScreen.swift
+  s_209ddda7c13ab3::t_3977ac73679306 4,44-45,74,85,118
+Oat/Screens/TargetsScreen.swift
+  s_209ddda7c13ab3::t_45fde67f55fb18 154
+Oat/Views/SettingsView.swift
+  s_209ddda7c13ab3::t_cd174ea23d6d67 3-4,25,28
+OatTests/DayScreenTests.swift
+  s_209ddda7c13ab3::t_e65b15090e16ae 163-164,523,543,549,903
+OatTests/HostedReaderTests.swift
+  s_209ddda7c13ab3::t_9abbe820e9d391 683-685,689-690,696-704,849
+OatTests/SettingsScreenTests.swift
+  s_209ddda7c13ab3::t_feddc05e8b836c 72,82,88,170,172,176
+OatTests/TargetsScreenTests.swift
+  s_209ddda7c13ab3::t_a7ea3682b5b0e3 72
+OatUITests/DayFlowTests.swift
+  s_209ddda7c13ab3::t_d31a07d7fe46c5 11,13-16,18-19,194,417
+OatUITests/Scrolling.swift
+  s_209ddda7c13ab3::t_226d74600b9891 25-26,35-53
+OatUITests/SettingsFlowTests.swift
+  s_209ddda7c13ab3::t_0e2147368e87ae 21,43-45
+OatUITests/TrackersFlowTests.swift
+  s_209ddda7c13ab3::t_1aaca048ec6417 43,120,138,151
+README.md
+  s_209ddda7c13ab3::t_be2f105f42471f 139-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5242b4da133f2c3ad4abc6e041eba51b700d637b",
+  "prompts": {},
+  "sessions": {
+    "s_209ddda7c13ab3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_209ddda7c13ab3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
