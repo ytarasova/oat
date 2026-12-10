@@ -286,6 +286,8 @@ struct HostedReader: Sendable {
         }
         let foods: [Item]
         let reply: String
+        /// The model's word that the sentence began another meal rather than changing the waiting one.
+        let newMeal: Bool
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
@@ -302,7 +304,8 @@ struct HostedReader: Sendable {
         }) else { throw ReadFailure.malformed }
         // A figure in the line would be the model's, not the database's, so a line holding a digit is not shown.
         let reply = answer.reply.contains(where: \.isNumber) ? nil : answer.reply
-        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply)
+        // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
+        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try answer.foods.map { item in
             guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood }
             return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)

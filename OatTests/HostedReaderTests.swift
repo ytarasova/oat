@@ -47,9 +47,10 @@ private func answer(_ content: String) throws -> Data {
 }
 
 /// An answer holding these foods, each `[id, grams, stated, words]`.
-private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.") throws -> Data {
+private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.",
+                    newMeal: Bool = false) throws -> Data {
     let items = foods.map { ["id": $0.id, "grams": $0.grams, "amount_stated": $0.stated, "words": $0.words] as [String: Any] }
-    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply]), as: UTF8.self))
+    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply, "new_meal": newMeal]), as: UTF8.self))
 }
 
 /// The hand-made lookup with the model asking find_foods for `words`.
@@ -199,6 +200,21 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(meal.map { $0["words"] as? String } == ["porridge oats", "milk"])
     // Whether each amount was said, so the model keeps a said one said across the change.
     #expect(meal.map { $0["amount_stated"] as? Bool } == [false, true])
+}
+
+/// Whether the words changed the waiting meal or began another is the model's to say, never the app's to work out from
+/// the words; with no meal waiting there is nothing to begin again from.
+@Test func theModelSaysWhetherTheWordsBeganANewMeal() async throws {
+    let oats = try food(3)
+    let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true)], mostGrams: 5000)
+    for (newMeal, waitingMeal, expected) in [(true, waiting, true), (false, waiting, false), (true, nil, false)] as [(Bool, ProposedMeal?, Bool)] {
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")], newMeal: newMeal))])
+        let read = try meal(try await reader(replay).read("a bowl of oats", waiting: waitingMeal, taught: []))
+        #expect(read.startsNewMeal == expected, "new_meal \(newMeal), \(waitingMeal == nil ? "nothing" : "a meal") waiting")
+    }
+    // An answer without the field does not fit its shape.
+    let missing = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#
+    #expect(try await reader(Replay([ok(try answer(missing))])).read("oats", waiting: nil, taught: []) == .failed(.malformed))
 }
 
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {
@@ -546,7 +562,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 
 @Test func freeTextAroundTheAnswerIsRefusedNotSearchedForJSON() async throws {
     // A server that ignores the answer's shape may wrap good JSON in words or a code fence: the read fails cleanly.
-    let json = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#
+    let json = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats.", "new_meal": false}"#
     for content in ["Here is the meal: \(json)", "```json\n\(json)\n```", "\(json)\nI hope that helps."] {
         #expect(try await reading("the model's text \(content.debugDescription)", reader(Replay([ok(try answer(content))]))) == .failed(.malformed))
     }

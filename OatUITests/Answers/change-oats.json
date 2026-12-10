@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":169705,\"grams\":60,\"amount_stated\":true,\"words\":\"a bowl of oats\"},{\"id\":171269,\"grams\":120,\"amount_stated\":false,\"words\":\"skim\"}],\"reply\":\"The oats as you said, with the skim milk kept.\"}"
+        "content": "{\"foods\":[{\"id\":169705,\"grams\":60,\"amount_stated\":true,\"words\":\"a bowl of oats\"},{\"id\":171269,\"grams\":120,\"amount_stated\":false,\"words\":\"skim\"}],\"reply\":\"The oats as you said, with the skim milk kept.\",\"new_meal\":false}"
       }
     }
   ],

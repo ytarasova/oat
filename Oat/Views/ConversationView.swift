@@ -9,11 +9,26 @@ struct ConversationView: View {
     var body: some View {
         ForEach(screen.conversation.dropLast()) { exchange in
             Said(text: exchange.said).id(exchange.id)
+            DroppedNote(exchange: exchange)
             EarlierReply(meal: exchange.reply, unit: screen.foodUnit)
         }
         if let newest = screen.conversation.last {
             Said(text: newest.said).id(newest.id)
+            DroppedNote(exchange: newest)
             NewestReply(screen: screen, meal: newest.reply)
+        }
+    }
+}
+
+/// Over a reply whose words began another meal: the meal before is gone, not logged.
+private struct DroppedNote: View {
+    let exchange: Exchange
+
+    var body: some View {
+        if let note = exchange.droppedNote {
+            Text(note).font(.caption).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("dropped")
         }
     }
 }

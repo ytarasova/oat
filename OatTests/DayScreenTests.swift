@@ -18,6 +18,10 @@ private let two = ProposedMeal(text: "both and a", items: [ProposedItem(phrase: 
 private let changed = ProposedMeal(text: "no a", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: true)],
                                    mostGrams: 5000, reply: "Both on its own.")
 
+/// What the reader answers when the model says the words began another meal rather than changing the one waiting.
+private let another = ProposedMeal(text: "a", items: [ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false)],
+                                   mostGrams: 5000, reply: "Only a.", startsNewMeal: true)
+
 /// A calendar whose time zone a test can change, as travelling does.
 private final class Zone: @unchecked Sendable {
     var calendar = Calendar.current
@@ -129,6 +133,24 @@ private actor Gate {
     #expect(day.dayMeals.map { $0.items.map(\.name) } == [[both.name]])
     // Everything said, so a meal changed in the chat is not logged as the words of the change alone.
     #expect(day.dayMeals.map(\.text) == ["both\nno a"])
+}
+
+/// The model, not the app, says the words began another meal: the chat starts again from them, the meal waiting is
+/// dropped as Cancel would drop it, and the new first turn says so.
+@MainActor @Test func aNewMealWhileOneWaitsStartsTheChatAgain() async throws {
+    let reader = Reader(.meal(two), .meal(another))
+    let day = try screen { reader.read($0, $1) }
+    await day.send()
+    #expect(day.conversation.first?.dropsEarlierMeal == false)
+    day.draft = "a"
+    await day.send()
+    #expect(reader.asked[1].waiting != nil, "the new sentence was not read against the meal waiting")
+    #expect(day.conversation.map(\.said) == ["a"], "the meal before stayed in the chat")
+    #expect(day.conversation.first?.dropsEarlierMeal == true)
+    #expect(day.pending?.items == another.items)
+    #expect(day.dayMeals.isEmpty, "the dropped meal was logged")
+    day.log()
+    #expect(day.dayMeals.map(\.text) == ["a"], "the logged meal carries the dropped meal's words")
 }
 
 @MainActor @Test func aRefusedChangeLeavesTheWaitingMealAndTheText() async throws {

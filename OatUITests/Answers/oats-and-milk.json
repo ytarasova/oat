@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":169705,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"},{\"id\":171265,\"grams\":120,\"amount_stated\":false,\"words\":\"milk\"}],\"reply\":\"Oats with whole milk.\"}"
+        "content": "{\"foods\":[{\"id\":169705,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"},{\"id\":171265,\"grams\":120,\"amount_stated\":false,\"words\":\"milk\"}],\"reply\":\"Oats with whole milk.\",\"new_meal\":false}"
       }
     }
   ],

@@ -6,6 +6,8 @@ struct Exchange: Identifiable, Equatable {
     let id = UUID()
     let said: String
     var reply: ProposedMeal
+    /// A meal was waiting and the model said these words began another, so the one waiting was dropped.
+    var dropsEarlierMeal = false
 }
 
 /// The day screen's state and actions: which day is open, its meals, the chat about the meal waiting to be logged,
@@ -117,9 +119,12 @@ struct Exchange: Identifiable, Equatable {
         do {
             switch try await read(text, pending) {
             case .meal(var meal):
+                // The model said these words began another meal: the one waiting goes, as Cancel would drop it.
+                let dropped = meal.startsNewMeal && !chat.isEmpty
+                if dropped { chat = [] }
                 // Everything said in the chat, so a changed meal is not logged under the words of its change alone.
                 meal.text = (chat.map(\.said) + [text]).joined(separator: "\n")
-                chat.append(Exchange(said: text, reply: meal))
+                chat.append(Exchange(said: text, reply: meal, dropsEarlierMeal: dropped))
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
             case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."

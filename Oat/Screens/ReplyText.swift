@@ -8,6 +8,11 @@ extension ProposedItem {
     }
 }
 
+extension Exchange {
+    /// Said over a reply whose words began another meal, so the person knows the one before is gone, or nil.
+    var droppedNote: String? { dropsEarlierMeal ? "A new meal. The one before was dropped, not logged." : nil }
+}
+
 extension ProposedMeal {
     /// What the reply says under a food, or nil: an amount missing or no one could eat asks for one; a guess says so.
     func hint(for item: ProposedItem) -> String? {
