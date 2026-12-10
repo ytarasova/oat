@@ -1,0 +1,21 @@
+Oat/Views/SettingsView.swift
+  s_6697e0441ebfe4::t_124dcdaad48290 30-36,91
+OatUITests/SettingsFlowTests.swift
+  s_6697e0441ebfe4::t_b72cc8d1436d18 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e64bc6edbf123e8e2756ed563510e8a2b9a5b803",
+  "prompts": {},
+  "sessions": {
+    "s_6697e0441ebfe4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6697e0441ebfe4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
