@@ -16,20 +16,18 @@ struct DayView: View {
         ScrollViewReader { scroll in
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
-                // At accessibility sizes the four controls leave no width for the title, which broke "Today" in two:
-                // they go under it.
-                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())) {
-                    Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface)
-                    if !typeSize.isAccessibilitySize { Spacer() }
-                    HStack {
-                        dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }
-                        dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
-                        dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
-                            .popover(isPresented: $pickingDay) { calendar }
-                        dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
-                            .disabled(screen.isToday)
-                            .opacity(screen.isToday ? Theme.disabledOpacity : 1)
-                    }
+                HStack {
+                    // Shrinks before it breaks a word: with the gear there is no room for "Today" at the largest text.
+                    Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface).minimumScaleFactor(0.5)
+                    Spacer()
+                    dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
+                    dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
+                        .popover(isPresented: $pickingDay) { calendar }
+                    dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
+                        .disabled(screen.isToday)
+                        .opacity(screen.isToday ? Theme.disabledOpacity : 1)
+                    dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }
+                        .padding(.leading, Theme.unit)
                 }
                 // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
                 NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var screen: SettingsScreen
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemove = false
+    @State private var explaining = false
 
     var body: some View {
         ScrollView {
@@ -20,20 +21,23 @@ struct SettingsView: View {
                 }
                 Text("Meal reading").font(.title3).foregroundStyle(Theme.onSurface)
                 VStack(alignment: .leading, spacing: Theme.cardGap) {
-                    Text("Oat reads what you type with a model on OpenRouter, which needs your own OpenRouter key. Each meal you type is sent to OpenRouter with it. The key stays on this phone.")
-                        .font(.subheadline).foregroundStyle(Theme.onSurface)
+                    HStack(alignment: .top) {
+                        Text("OpenRouter, a paid service, reads the meals you type. Your key is kept only on this phone and sent only to OpenRouter.")
+                            .font(.subheadline).foregroundStyle(Theme.onSurface)
+                        Spacer(minLength: 0)
+                        info
+                    }
+                    Link("Get a key at openrouter.ai/keys", destination: URL(string: "https://openrouter.ai/keys")!)
+                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface).underline()
+                        .frame(minHeight: Theme.buttonHeight, alignment: .leading)
+                        .accessibilityIdentifier("getKey")
                     if let kept = screen.kept {
                         Text(kept).font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                             .accessibilityIdentifier("keyKept")
-                        Button("Remove key") { confirmingRemove = true }
-                            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
-                            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                            .glassEffect(in: .capsule)
-                            .accessibilityIdentifier("removeKey")
+                        removing
                     }
                     SecureField("Paste your key", text: $screen.pasted, prompt: Text(screen.kept == nil ? "Paste your key" : "Paste a new key").foregroundStyle(Theme.onSurfaceMuted))
                         .font(.subheadline).foregroundStyle(Theme.onSurface)
-                        .textContentType(.password)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .padding(.horizontal, Theme.cardPadding)
@@ -60,11 +64,56 @@ struct SettingsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .presentationBackground(Theme.sky)
-        .confirmationDialog("Remove the key?", isPresented: $confirmingRemove, titleVisibility: .visible) {
-            Button("Remove key", role: .destructive, action: screen.remove)
+        // The screen lives as long as the app: each time the sheet opens it looks at the Keychain again, and what was
+        // pasted and not saved is gone when it closes.
+        .onAppear(perform: screen.appeared)
+        .onDisappear(perform: screen.closed)
+    }
+
+    /// Where a key comes from and what it costs, off the screen until asked for (DESIGN.md: explanations sit behind the info button).
+    private var info: some View {
+        Button("About the key", systemImage: "info.circle") { explaining = true }
+            .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+            .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .topTrailing)
+            .contentShape(.rect)
+            .padding(.vertical, -Theme.unit * 1.5)
+            .accessibilityIdentifier("keyInfo")
+            .popover(isPresented: $explaining) {
+                Text("OpenRouter runs the model that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing and never sees your key. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal waiting for your approval and what you have taught Oat, and nothing else about you.")
+                    .font(.subheadline).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(idealWidth: Theme.unit * 34)
+                    .padding(Theme.cardPadding)
+                    .presentationCompactAdaptation(.popover)
+            }
+    }
+
+    /// "Remove key", then one question with a way back. No red: DESIGN.md allows no saturated colour outside the bars.
+    @ViewBuilder private var removing: some View {
+        if confirmingRemove {
+            Text("Remove the key? Oat will not read meals until you paste a key again.")
+                .font(.subheadline).foregroundStyle(Theme.onSurface)
+            HStack(spacing: Theme.cardGap) {
+                Button("Keep key") { confirmingRemove = false }
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                    .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                    .glassEffect(in: .capsule)
+                    .accessibilityIdentifier("keepKey")
+                Button("Remove key", role: .destructive) {
+                    confirmingRemove = false
+                    screen.remove()
+                }
+                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onPrimary)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .background(Theme.primary, in: .capsule)
                 .accessibilityIdentifier("confirmRemoveKey")
-        } message: {
-            Text("Oat will not read meals until you paste a key again.")
+            }
+        } else {
+            Button("Remove key") { confirmingRemove = true }
+                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .glassEffect(in: .capsule)
+                .accessibilityIdentifier("removeKey")
         }
     }
 }

@@ -55,6 +55,15 @@ import Observation
         refresh()
     }
 
+    /// The sheet opened: look at the Keychain again, so a read that failed is retried and the line is current.
+    func appeared() {
+        message = nil
+        refresh()
+    }
+
+    /// The sheet closed: what was pasted and not saved is forgotten, not kept for the next time.
+    func closed() { pasted = "" }
+
     /// Looks at the Keychain again for what to show.
     private func refresh() {
         do {

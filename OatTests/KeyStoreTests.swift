@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import Security
 import Testing
 @testable import Oat
 
@@ -55,6 +56,50 @@ import Testing
 
 @Test func theFailureNamesAStatusAndNeverTheKey() {
     #expect("\(KeyStore.Failure(status: -25300))" == "Keychain status -25300")
+}
+
+/// The Keychain's own record of the item `store` keeps, looked up with its own query (any synchronizable setting).
+private func attributes(of store: KeyStore) throws -> [String: Any] {
+    let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: store.service,
+                                kSecAttrAccount as String: "key", kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+                                kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+    var found: CFTypeRef?
+    #expect(SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess)
+    return try #require(found as? [String: Any])
+}
+
+private func isKeptOnThisDeviceAfterFirstUnlock(_ item: [String: Any]) -> Bool {
+    (item[kSecAttrAccessible as String] as? String) == (kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+}
+
+private func isSynchronizable(_ item: [String: Any]) -> Bool {
+    // Absent or false is not synchronized; only a true value is.
+    (item[kSecAttrSynchronizable as String] as? Bool) ?? ((item[kSecAttrSynchronizable as String] as? Int).map { $0 != 0 } ?? false)
+}
+
+@MainActor @Test func aSavedKeyIsAfterFirstUnlockThisDeviceOnlyAndNotSynchronizable() async throws {
+    try await withTestKeyStore { store in
+        try store.save("test-key-1234")
+        let item = try attributes(of: store)
+        #expect(isKeptOnThisDeviceAfterFirstUnlock(item))
+        #expect(!isSynchronizable(item))
+    }
+}
+
+/// An item that was already there under another accessibility is brought to the right one by a later save.
+@MainActor @Test func savingOverAnItemKeptOtherwiseSetsItsAccessibility() async throws {
+    try await withTestKeyStore { store in
+        let older: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: store.service,
+                                    kSecAttrAccount as String: "key", kSecValueData as String: Data("test-key-0000".utf8),
+                                    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked]
+        #expect(SecItemAdd(older as CFDictionary, nil) == errSecSuccess)
+        #expect(!isKeptOnThisDeviceAfterFirstUnlock(try attributes(of: store)))
+        try store.save("test-key-1234")
+        try #expect(store.read() == "test-key-1234")
+        let item = try attributes(of: store)
+        #expect(isKeptOnThisDeviceAfterFirstUnlock(item))
+        #expect(!isSynchronizable(item))
+    }
 }
 
 /// The kept key is in no log line the process wrote and in no `UserDefaults` value.

@@ -5,7 +5,7 @@
 # reads the OpenRouter key from, is not git-ignored. Needs mise; the key a person types into Oat's settings is in no file.
 secrets:
 	@command -v mise >/dev/null || { echo "make secrets needs gitleaks, run through mise: install mise from https://mise.jdx.dev, then run make secrets again"; exit 1; }
-	git check-ignore .env
+	@git check-ignore -q .env || { echo ".env is not git-ignored"; exit 1; }
 	mise x gitleaks@8.30.1 -- gitleaks detect --source . --redact --no-color
 
 design:

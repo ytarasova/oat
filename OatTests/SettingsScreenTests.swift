@@ -86,6 +86,30 @@ private struct Locked: Error {}
     #expect(screen.kept == nil)
 }
 
+/// The screen is kept for the whole run, so it looks again each time the sheet opens.
+@MainActor @Test func openingAgainRetriesAFailedReadAndShowsTheKeyNowKept() {
+    final class Keychain: @unchecked Sendable { var key: String?; var failing = true }
+    let keychain = Keychain()
+    let screen = SettingsScreen(save: { _ in }, read: { if keychain.failing { throw Locked() }; return keychain.key }, remove: {})
+    #expect(screen.kept == nil && screen.message != nil)
+    keychain.failing = false
+    keychain.key = "test-key-4321"
+    screen.appeared()
+    #expect(screen.kept == "Key ending in 4321")
+    #expect(screen.message == nil)
+    keychain.key = nil
+    screen.appeared()
+    #expect(screen.kept == nil)
+}
+
+@MainActor @Test func closingClearsWhatWasPastedButNotSaved() {
+    let screen = SettingsScreen(save: { _ in }, read: { nil }, remove: {})
+    screen.pasted = "test-key-1234"
+    screen.closed()
+    #expect(screen.pasted.isEmpty)
+    #expect(!screen.canSave)
+}
+
 @MainActor @Test func theNoKeyMessageNamesTheControlTheScreenIsCalled() {
     #expect(ReadFailure.noKey.message.contains("Add it in \(SettingsScreen.title)."))
     #expect(ReadFailure.keyRefused.message.contains("in \(SettingsScreen.title)."))

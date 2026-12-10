@@ -32,15 +32,20 @@ Reading a meal with the hosted reader needs an OpenRouter key of your own
 [openrouter.ai](https://openrouter.ai): make an account, add credit, and
 create a key. The credit and the key are yours; Oat has none.
 
-- To add it, tap the gear ("Settings") beside the calendar, paste the key
-  under "Meal reading" and tap "Save". The field is emptied.
+- To add it, tap the gear ("Settings") at the right of the title row, paste
+  the key under "Meal reading" and tap "Save". The field is emptied. The
+  card links to openrouter.ai/keys, and its ⓘ says what the key costs.
 - To see it, open Settings: it says "Key ending in" and the key's last four
   characters, never more. A key shorter than eight characters shows none.
-- To remove it, open Settings, tap "Remove key" and confirm.
+- To remove it, open Settings, tap "Remove key", then "Remove key" again to
+  confirm ("Keep key" goes back).
 
-The key is kept in the iPhone's Keychain, on that phone only, and is not
-synced or backed up to iCloud. It leaves the phone only to OpenRouter, with
-each meal you type. Oat never logs it or writes it to a file.
+The key is kept in the iPhone's Keychain, available after the first unlock,
+on that phone only: it is not synced to your other devices, and a backup
+restores it only to this same phone. It leaves the phone only to OpenRouter,
+with each meal you type. Oat does not write it to a file or a log. The key
+outlives deleting the app, as Keychain items do, so remove it in Settings
+first if you want it gone.
 
 "At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
 nutrient in the USDA data, so the true figure may be higher. Typing a meal

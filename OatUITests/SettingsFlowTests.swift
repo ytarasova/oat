@@ -25,7 +25,7 @@ final class SettingsFlowTests: XCTestCase {
     @MainActor private func removeAnyKey(_ app: XCUIApplication) {
         guard app.buttons["removeKey"].exists else { return }
         app.buttons["removeKey"].tap()
-        app.buttons.matching(identifier: "confirmRemoveKey").firstMatch.tap()
+        app.buttons["confirmRemoveKey"].tap()
         XCTAssertTrue(app.buttons["saveKey"].waitForExistence(timeout: 5))
     }
 
@@ -39,10 +39,19 @@ final class SettingsFlowTests: XCTestCase {
         removeAnyKey(app)
         XCTAssertFalse(app.staticTexts["keyKept"].exists)
         XCTAssertFalse(app.buttons["saveKey"].isEnabled, "an empty paste can be saved")
+        XCTAssertTrue(app.links["getKey"].exists || app.buttons["getKey"].exists || app.staticTexts["getKey"].exists, "no link to get a key")
         shot("s1-no-key")
+
+        app.buttons["keyInfo"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "OpenRouter runs the model")).firstMatch.waitForExistence(timeout: 5), "no explanation behind the info button")
+        shot("s1b-info")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the popover: closes it
 
         app.secureTextFields["keyField"].tap()
         app.secureTextFields["keyField"].typeText(madeUpKey)
+        let masked = app.secureTextFields["keyField"].value as? String ?? ""
+        XCTAssertFalse(masked.isEmpty || masked == "Paste your key", "the field shows nothing in it")
+        XCTAssertFalse(masked.contains("test-key"), "the field shows the key")
         XCTAssertTrue(app.buttons["saveKey"].isEnabled)
         shot("s2-pasted")
         app.buttons["saveKey"].tap()
@@ -81,10 +90,16 @@ final class SettingsFlowTests: XCTestCase {
         openSettings(app)
 
         app.buttons["removeKey"].tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "confirmRemoveKey").firstMatch.waitForExistence(timeout: 5), "removing did not ask first")
+        XCTAssertTrue(app.buttons["confirmRemoveKey"].waitForExistence(timeout: 5), "removing did not ask first")
+        XCTAssertTrue(app.buttons["keepKey"].exists, "no way back from the question")
         XCTAssertTrue(app.staticTexts["keyKept"].exists, "the key went before the person confirmed")
         shot("s7-asks-before-removing")
-        app.buttons.matching(identifier: "confirmRemoveKey").firstMatch.tap()
+        app.buttons["keepKey"].tap()
+        XCTAssertTrue(app.buttons["removeKey"].waitForExistence(timeout: 5), "Keep key did not go back")
+        XCTAssertEqual(app.staticTexts["keyKept"].label, "Key ending in 1234", "Keep key lost the key")
+        shot("s7b-kept-after-keep")
+        app.buttons["removeKey"].tap()
+        app.buttons["confirmRemoveKey"].tap()
         XCTAssertTrue(app.buttons["saveKey"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["keyKept"].exists, "the key is still shown after removing")
         XCTAssertFalse(app.buttons["removeKey"].exists)
