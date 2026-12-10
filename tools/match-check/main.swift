@@ -42,7 +42,7 @@ func read(_ sentence: String, waiting: [Portion]?, taught: [Taught]) async -> An
     }
 }
 
-/// `171265 30; 173944 120`, or with `+` between foods inside a taught dish.
+/// `171265 30; 173944 120`, or with `+` between foods inside a taught dish. Names in brackets are already gone.
 func portions(_ cell: Substring, separator: Character) -> [Portion] {
     cell.split(separator: separator).map { part in
         let fields = part.split(separator: " ")
@@ -52,8 +52,11 @@ func portions(_ cell: Substring, separator: Character) -> [Portion] {
 
 let lines = try String(contentsOfFile: CommandLine.arguments[2], encoding: .utf8).split(separator: "\n")
 let header = lines[0].split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+// A food's name in brackets beside its id is for the person reading the file; the reader gets only ids and grams.
+let name = try Regex(#"\[[^\]]*\]"#)
 for line in lines.dropFirst() {
-    let cells = Dictionary(uniqueKeysWithValues: zip(header, line.split(separator: "\t", omittingEmptySubsequences: false)))
+    let cells = Dictionary(uniqueKeysWithValues: zip(header, line.split(separator: "\t", omittingEmptySubsequences: false)
+        .map { Substring($0.replacing(name, with: "")) }))
     let waiting = cells["waiting"].flatMap { $0.isEmpty ? nil : portions($0, separator: ";") }
     let taught = (cells["taught"] ?? "").split(separator: ";").map { entry in
         let sides = entry.split(separator: "=", maxSplits: 1)
