@@ -1,0 +1,19 @@
+data/match.tsv
+  s_b0d0aeb6b61728::t_66f4b94e8de949 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b9c3b39af59707ef0bfd5cf86c12f6fd2f48b3c",
+  "prompts": {},
+  "sessions": {
+    "s_b0d0aeb6b61728": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b0d0aeb6b61728",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
