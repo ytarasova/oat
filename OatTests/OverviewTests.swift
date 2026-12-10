@@ -346,3 +346,15 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     }
     #expect(overview.title == "Wednesday 18 March")
 }
+
+/// A past day opened from this month's strip, then Month again: coming back to the app on the same date is no new
+/// day, so Day still opens the day looked at, not today.
+@MainActor @Test func comingBackOnTheSameDateKeepsTheDayLookedAt() throws {
+    let overview = try screen()
+    overview.show(date(2026, 12, 3))
+    overview.pick(.month)
+    overview.checkToday()
+    overview.pick(.day)
+    #expect(overview.day == date(2026, 12, 3, hour: 0))
+    #expect(overview.title == "Thursday 3 December")
+}

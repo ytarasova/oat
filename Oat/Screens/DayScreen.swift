@@ -195,12 +195,13 @@ import Observation
         load()
     }
 
-    /// Looks today up again. When the day looked at was today, or the period shown held today, the day looked at follows
-    /// today to the new day, so Day then opens today; a past day or period stays the dates it was.
+    /// Looks today up again. When the date has changed and the day looked at was today, or the period shown held today,
+    /// the day looked at follows today to the new day, so Day then opens today; a past day or period stays the dates it
+    /// was. Coming back on the same date moves nothing: a past day opened inside this month is still the day looked at.
     func checkToday() {
-        let followed = isToday || holdsToday
+        let followed = isToday || holdsToday, before = todayDate
         todayDate = dateOf(now())
-        if followed && shownDate != todayDate { go(to: todayDate) }
+        if followed && todayDate != before { go(to: todayDate) }
         load()
     }
 
