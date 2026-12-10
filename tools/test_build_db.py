@@ -101,7 +101,7 @@ class BuildDb(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("settings.tsv", result.stderr)
                 self.assertIn(key, result.stderr)
-                # Says truly who reads it: the app, or the hosted reader, which the app does not use yet.
+                # Says truly who reads it: the app, or the hosted reader.
                 self.assertIn("the hosted reader reads it" if key in READER else "the app reads it", result.stderr)
 
     def test_a_limit_that_is_not_a_positive_number_fails(self):
