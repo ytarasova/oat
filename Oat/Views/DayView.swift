@@ -3,6 +3,8 @@ import SwiftUI
 /// One day: the trackers, then the meals, with the input bar in thumb reach.
 struct DayView: View {
     @Bindable var screen: DayScreen
+    let settings: SettingsScreen
+    @State private var openingSettings = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
@@ -23,7 +25,10 @@ struct DayView: View {
                     dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
                         .disabled(screen.isToday)
                         .opacity(screen.isToday ? Theme.disabledOpacity : 1)
+                    if !typeSize.isAccessibilitySize { settingsButton }
                 }
+                // At accessibility sizes a fourth control leaves no width for "Today", so the gear goes under the row.
+                if typeSize.isAccessibilitySize { settingsButton.frame(maxWidth: .infinity, alignment: .trailing) }
                 // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
                 NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
                 Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
@@ -47,6 +52,7 @@ struct DayView: View {
         }
         }
         .background(Theme.sky)
+        .sheet(isPresented: $openingSettings) { SettingsView(screen: settings) }
         .sheet(item: $screen.proposal) { proposal in
             ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
         }
@@ -118,6 +124,11 @@ struct DayView: View {
             try? await Task.sleep(for: .seconds(Theme.undoSeconds))
             if !Task.isCancelled { screen.dismissUndo() }
         }
+    }
+
+    /// The gear, apart from the day controls, opening settings.
+    private var settingsButton: some View {
+        dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }.padding(.leading, Theme.unit)
     }
 
     private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {

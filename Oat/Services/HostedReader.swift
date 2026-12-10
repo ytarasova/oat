@@ -17,8 +17,8 @@ struct HostedReader: Sendable {
     let requestParts: Data
     /// Where the requests go: OpenRouter's chat completions in the app; `make match` may point it at a model on the Mac.
     let endpoint: URL
-    /// The person's OpenRouter key, or nil when none is set.
-    let key: @Sendable () -> String?
+    /// The person's OpenRouter key, or nil when none is set. Throws when the Keychain cannot be read.
+    let key: @Sendable () throws -> String?
     let send: Transport
 
     static let openRouter = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
@@ -58,12 +58,12 @@ struct HostedReader: Sendable {
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
-    /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
+    /// `taught` is what the person taught Oat, most useful first. Throws when the food store or the Keychain fails, never for the model.
     func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
         // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
         var key: String?
         if Self.isOpenRouter(endpoint) {
-            guard let given = self.key()?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty else { return .failed(.noKey) }
+            guard let given = try self.key()?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty else { return .failed(.noKey) }
             key = given
         }
         do {

@@ -362,8 +362,15 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(next == nil)
 }
 
-@Test func theAppsReaderHasNoKeyYetAndSaysSo() async throws {
-    #expect(try await reading("the app's own hosted reader", OatApp.hostedReader(foods: try fixtureFoods())) == .failed(.noKey))
+@Test func theAppsReaderTakesItsKeyFromTheKeyStoreAndSaysSoWhenThereIsNone() async throws {
+    try await withTestKeyStore { store in
+        let reader = OatApp.hostedReader(foods: try fixtureFoods(), keys: store)
+        #expect(try await reading("the app's own hosted reader", reader) == .failed(.noKey))
+        try store.save("test-key-1234")
+        #expect(try reader.key() == "test-key-1234")
+        try store.remove()
+        #expect(try reader.key() == nil)
+    }
 }
 
 // MARK: every failure, with nothing shown
