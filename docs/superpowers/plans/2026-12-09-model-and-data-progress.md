@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 01:30 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 01:58 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 01:30 UTC
+Watched: 2026-12-10 01:58 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -134,3 +134,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 01:03 UTC: PR #11 (plan 1) green on b65246d (build, design, secrets, check-pr) and landed into main as 0f61aee by land-stack, under the owner's words that pull requests merge as they pass; branch data/app-db deleted; its body kept as evidence 1.5.md
 - 2026-12-10 01:22 UTC: steps 2.2 and 2.3 at e7d592a: my rerun 112 Python and 89 Swift tests; code review 6 findings (1 must-fix: the shared URL session follows redirects, so the key could leave OpenRouter's host), owner read 5 objects; ten fixes sent back. The owner said a local model may be used for testing: Qwen (unsloth/Qwen4-35B-A3B-MLX-4bit) served on 127.0.0.1:8089 from a scratchpad script outside the repo; make match now takes OAT_READER_URL and OAT_READER_MODEL; a 50-row run against it is going. It does not stand in for G4, which names the hosted model
 - 2026-12-10 01:30 UTC: local model run of the match list through the hosted reader at e7d592a: 4 of 50 raw (the local server ignores the JSON schema, so answers came wrapped in prose and were refused, as designed); 21 of 50 through a scratchpad proxy that keeps only the JSON object (on-device baseline: 6 of 50). Real finding: the food lookup ranks 'Crackers, milk' before milk and returns nothing unless every word is in a name, so the model spends its turns; five fixes (11 to 15) sent to the implementer. Not G4
+- 2026-12-10 01:58 UTC: steps 2.2 and 2.3 at afd7a34: fifteen fixes in (ten from review and owner read, five from the local run); redirect delegate returns nil, read by me. Local Qwen run of the match list on afd7a34: 34 of 50 (21 before the lookup and instruction fixes; on-device 6); remaining misses are mostly answers not in the schema, which the local server does not enforce. Not G4. Step 4.2 at 401a8dd: my rerun 77 Python and 102 Swift; code review 2 new findings, UX passes, owner read closed after my check of the code; four last fixes sent. Rechecks of 2.2/2.3 running
