@@ -38,6 +38,8 @@ struct ReaderSettings: Equatable, Sendable {
     var mostFoods: Int
     /// The most characters one typed meal may have; a longer one is not sent.
     var mostCharacters: Int
+    /// The most characters the model's one line to the person may have; a longer one is not shown at all.
+    var mostReplyCharacters: Int
 }
 
 /// Why the hosted reader gives no meal. None carries the key, the sentence or the model's words, so any of them may

@@ -3,8 +3,10 @@ import Foundation
 /// Reads what a person said into foods and amounts by asking a hosted model through OpenRouter. The model does all the
 /// understanding: this code carries the words to it, answers its food lookups from the food store, and checks what it
 /// says before anything is shown. Only the sentence, the meal waiting for approval and what the person taught Oat leave
-/// the phone, to providers that keep none of it. Every name and number shown comes from the food store, never from
-/// the model's text.
+/// the phone, to providers that keep none of it. Every food's name and every amount and nutrition number shown comes
+/// from the food store, never from the model's text. The one exception is the model's own line to the person, shown as
+/// it wrote it when it holds no digit and is short enough: the instructions forbid any amount or figure in it, and no
+/// check can tell a number written in words.
 struct HostedReader: Sendable {
     /// Sends one request and gives the body with its HTTP status, or throws when no answer came.
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
@@ -292,7 +294,8 @@ struct HostedReader: Sendable {
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
     /// setting allows, each food's words are the person's own, every food is in the database and every amount is one a
-    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit.
+    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit and is no
+    /// longer than the setting; a line that fails either is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
@@ -302,8 +305,10 @@ struct HostedReader: Sendable {
         guard answer.foods.allSatisfy({ item in
             said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
         }) else { throw ReadFailure.malformed }
-        // A figure in the line would be the model's, not the database's, so a line holding a digit is not shown.
-        let reply = answer.reply.contains(where: \.isNumber) ? nil : answer.reply
+        // The line is shown whole or not at all, on one line: its line breaks become spaces. A figure in it would be the
+        // model's, not the database's, so a line holding a digit is not shown, nor one longer than the setting.
+        let line = answer.reply.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let reply = line.contains(where: \.isNumber) || line.count > settings.mostReplyCharacters ? nil : line
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try answer.foods.map { item in

@@ -581,6 +581,22 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     #expect(try meal(try await reader(replay).read("a bowl of oats", waiting: nil, taught: [])).reply == "Two spoons of oats, as you said.")
 }
 
+/// The model's line is shown whole or not at all: one longer than the setting is hidden, never cut mid-word, and a line
+/// break in it becomes a space, so it stays one line of text.
+@Test func aReplyLongerThanTheSettingIsHiddenWholeAndItsLineBreaksBecomeSpaces() async throws {
+    let most = try fixtureFoods().reader.mostReplyCharacters
+    let words = String(repeating: "Oats ", count: most / 5 + 1)
+    let atMost: String = String(words.prefix(most)).trimmingCharacters(in: .whitespaces)
+    let tooLong: String = atMost + " and milk"
+    let cases: [(reply: String, shown: String?)] = [(atMost, atMost), (tooLong, nil), ("Oats\nwith milk.\r\n", "Oats with milk.")]
+    for (reply, shown) in cases {
+        let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: reply))])
+        let read = try meal(try await reading("reply of \(reply.count) characters", reader(replay)))
+        #expect(read.reply == shown, "\(reply.debugDescription)")
+        #expect(read.items.map(\.food.id) == [3], "the meal went with its line")
+    }
+}
+
 @Test func anAnswerWithMoreFoodsThanTheSettingIsRefused() async throws {
     let most = try fixtureFoods().reader.mostFoods
     let oats = (id: 3, grams: 40.0, stated: false, words: "oats")
@@ -893,5 +909,6 @@ private actor Gate {
                                                          timeout: Double(rows["seconds_to_wait_for_the_model"]!)!,
                                                          answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!,
                                                          mostFoods: Int(rows["most_foods_in_one_answer"]!)!,
-                                                         mostCharacters: Int(rows["most_characters_in_one_meal"]!)!))
+                                                         mostCharacters: Int(rows["most_characters_in_one_meal"]!)!,
+                                                         mostReplyCharacters: Int(rows["most_characters_in_one_reply"]!)!))
 }

@@ -12,3 +12,4 @@ most_tokens_the_model_may_answer_with	1000
 most_foods_in_one_answer	5
 most_characters_in_one_meal	100
 most_words_in_one_search	3
+most_characters_in_one_reply	60
