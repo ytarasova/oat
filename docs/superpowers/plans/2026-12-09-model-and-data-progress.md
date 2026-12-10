@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 00:38 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 00:43 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 00:38 UTC
+Watched: 2026-12-10 00:43 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -26,9 +26,8 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 1 step 4, the whole-branch review's fixes: branch `data/app-db-s4` (plan branch `data/app-db`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s4`, brief in the dispatch (ten fixes listed in the Log), sonnet, 1h
 - Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h
-- Plan 2 step 1, the match list and its check: branch `reader/hosted-s1` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s1.md`, opus, 1h 30m
+- Plan 2 steps 2 and 3, the hosted reader and the checks on its answers, against replayed answers: branch `reader/hosted-s2` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s2.md`, opus, 2h 30m
 
 ## What is left
 
@@ -37,11 +36,10 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 1 step 3: `make nodata`, with its review | step 2 | 1h |
-| Plan 1: whole-branch review and PR | step 3 | 1h |
-| Plan 4: overview and trackers in settings, 4 steps, its review and PR | plan 1 | 5h |
-| Plan 2 steps 1 to 4: hosted reader, built against replayed answers | plan 1 | 5h |
-| Plan 2 step 5 and G4: the real model on forty rows | the key | 1h |
+| Plan 1: PR #11 lands once CI is green | CI | 30m |
+| Plan 4: overview (step 2 in flight), trackers in settings, the walk, its review and PR | plan 1 | 4h |
+| Plan 2 steps 2 to 4: hosted reader, built against replayed answers | plan 1 | 4h |
+| Plan 2 step 5 and G4: the real model on every row of the match list (fifty today) | the key | 1h |
 | Plan 3: chat approval and learning, 4 steps, its review and PR | plan 2 | 5h |
 | Plan 5: voice, 3 steps, its review and PR | plan 3 | 4h |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
@@ -56,8 +54,9 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 1 step 1: the reference database and `make data` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.1.md)
 - [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
 - [x] Plan 1 step 3: `make nodata` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.3.md)
+- [x] Plan 1 step 4: the whole-branch review's fixes (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.4.md)
 - [ ] Plan 1: whole-branch review and PR
-- [ ] Plan 2 step 1: `data/match.tsv` and `make match`
+- [x] Plan 2 step 1: `data/match.tsv` and `make match` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.1.md)
 - [ ] Plan 2 step 2: the hosted reader service
 - [ ] Plan 2 step 3: every answer checked before it is shown
 - [ ] Plan 2 step 4: the key in settings, `make secrets`
@@ -131,3 +130,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 00:16 UTC: step 4.1 is merged and reviewed (evidence 4.1.md, check-pr ok) but its box stays open: its use case UC8 is a screen, proven only by step 4.2's screenshots and UX review, so the box is ticked with step 4.2's evidence
 - 2026-12-10 00:22 UTC: step 1.4 at 3aa27b2 (my rerun: 73 Python, 58 Swift tests, make nodata 0 findings); re-review by the whole-branch opus reviewer: 1 open finding (three bad data rows still crash the build with no line); owner read of the branch by a fresh sonnet context: 9 objects, 1 ask. Rulings: a meal gets its own id and its foods keep the food id; groups get their own data file; the nutrient's target is named the default; screen wording leaves the Model; README names the settings that describe foods.tsv, the unread portions and the check's gaps; the stored key per100g stays and ProposalView stays until plan 3 deletes it. Sent back as a second batch. Step 2.1 at f2b1eea (my rerun: 49 Python tests, baseline 4 of 40); re-review by its opus reviewer: 5 open findings; owner read by a fresh sonnet context: 4 objects, 2 asks. Ruling: the match list may grow past forty and the gate is every row. Sent back
 - 2026-12-10 00:38 UTC: step 1.4 final at abfaee6 (my rerun: 77 Python and 61 Swift tests, make nodata 0 findings, design lint 0 errors, gitleaks no leaks; the walk passed on the fourth try, alone on the simulator, fifteen screenshots read and pushed to the evidence branch at a0ad8e7); whole-branch review by the opus reviewer over four rounds: no open finding; owner read by a fresh sonnet context: no object; merged into data/app-db at 5cef04c; plan 1's pull request is open as #11 and check-pr passes on its body; CI running. Step 2.1 at 95b97ab (55 Python tests, baseline 6 of 50): its reviewer leaves 1 note on row 35, sent back; owner read at e41f134: no object
+- 2026-12-10 00:43 UTC: PR #11 build check failed on CI: a NUL-byte test passed on Python 3.9 here and failed on CI's newer Python; fixed by me at 2d95524 (bad bytes checked before parsing; Python tests pass on 3.9 and 3.12; not read by a reviewer, said in the PR body); CI rerunning. Step 2.1 final at 9b9c3b3 (my rerun: 55 Python tests, baseline 6 of 50); review by its opus reviewer over five rounds: no open finding; owner read: no object at e41f134; merged into reader/hosted with plan 1's head at 01edc7e (one README conflict resolved by hand; app builds, Python tests pass, make match 6 of 50 after the merge). Ruling: the match list may grow and G4 is every row. Steps 2.2 and 2.3 dispatched together on reader/hosted-s2, opus
