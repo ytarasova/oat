@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 03:41 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 04:27 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 03:39 UTC
+Watched: 2026-12-10 04:27 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -26,7 +26,6 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 5 step 1, the speech service: branch `voice/input-s1` (plan branch `voice/input`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p5s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p5s1.md`, opus, 1h 30m
 - Plan 2 step 5, the on-device reader deleted and the app on the hosted reader (the walk on recorded answers; the real-model run waits for the key): branch `reader/hosted-s5` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s5`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s5.md`, opus, 1h 30m
 
 ## What is left
@@ -143,3 +142,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 03:11 UTC: Plan 4 steps 1 and 2 landed on overview/periods at ec054d2 (step head deb4119; main joined); reviews clean, 33 screenshots on the evidence branch at dbeb136
 - 2026-12-10 03:13 UTC: Decision: plan 4 step 3 (trackers in settings) waits for plan 2 step 5 to land, then reader/hosted is merged into the overview branch once (a trial merge conflicts in OatApp, FoodStore and DayView; step 2.5 changes two of them again). Plan 4 is then stacked on plan 2. Plan 5 step 1 (speech service) dispatched meanwhile on voice/input-s1.
 - 2026-12-10 03:41 UTC: Reviews in. Step 2.5 at 3783346: code no must-fix, security clean, UX passes, 12 should-fix sent back. Step 5.1 at 20cbb69: 2 must-fix (the audio tap and the permission handler would trap off the main thread; no test can run them), sent back with 8 more. My reruns matched both implementers (2.5: 112 Python, 119 Swift; 5.1: 77 Python, 70 Swift).
+- 2026-12-10 04:27 UTC: Plan 5 step 1 (the speech service) is reviewed and merged into voice/input at 685e049: 76 Swift tests, 28 of 28 planted faults caught, no open review finding; evidence 5.1.md passes check-pr. Its box stays unticked until step 3's walk gives UC13 its screenshots and UX review, as check-goal requires. Plan 2 step 5 is in its third small fix round at 6fe8f61 (no must-fix; UX passes).
