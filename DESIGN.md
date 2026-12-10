@@ -242,7 +242,8 @@ nutrient, so the true amount may be higher."
   with "Page 2 of 4"; swiping up or down on the name turns the page.
   Main comes first only because it is first in the data: every page has
   the same weight. The same card shows the day, the daily average of a
-  week, month or year, and "This meal alone" under a waiting meal.
+  week, month or year, and "This meal alone" under a waiting meal and under
+  an open logged meal.
 - **Amount field**: digits on a faint tinted box, so they read as something
   to tap and change.
 - **Coloured bar**: 6-point pill in a bar colour on a faint track, with
@@ -357,6 +358,40 @@ nutrient, so the true amount may be higher."
   (an amount missing) it is a faint tinted pill, `on-surface-muted` at the bar
   track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
   grey.
+- **Meal card**: a logged meal, one glass card: its time in `label` muted
+  with a `chevron.down` after it, the person's words in `body`, each food
+  and its grams on a line in `label` muted, and the bin at the top right.
+  The whole card but the bin is one button, at least 44 points tall, that
+  opens and closes it; VoiceOver reads the time, the words and the foods,
+  then "expanded" or "collapsed". One meal is open at a time.
+- **Open meal**: the card gets a one-point ink outline
+  (`Theme.outlineWidth`), its chevron points up, and the other meals fade to
+  the faded opacity. Under the card, "This meal alone" and the nutrition
+  card for that meal against the daily targets, the same pages as the
+  day's, hidden trackers left out; then, once it has changed, "Changed 1
+  time" ("Changed 2 times") in `label` muted with a chevron, at least 44
+  points tall, which opens the earlier versions under it: a line each, the
+  date and time in `label` ink, then in muted ink the foods and grams that
+  version held, joined by "; ", or in quotes the words that changed it,
+  oldest first. Open on any day; any move (another day, a week, month or
+  year, Settings, the calendar), Done or a second tap closes it, and the bar
+  goes back to "What did you eat?". At the largest text the open card is as
+  tall as it needs and the day scrolls.
+- **Change bar**: while a meal is open the field's prompt is "Change this
+  meal", with the microphone as always, and a "Done" glass pill at least 44
+  points tall above the field at the right. What is sent changes that meal
+  only. While it is read, the reading line and spinner show as for a new
+  meal and no meal opens or closes by its header. The answer waits inside
+  the card, under the meal: Oat's line, each food as the reply shows it with
+  its amount field and remove control, "Not saved yet." in `label` ink, and
+  "Cancel" and "Save change" as the reply buttons are drawn ("Save change"
+  is the screen's one filled pill then). The numbers under the card are the
+  change's while it waits. Save change replaces the meal's foods in place
+  and the day's numbers follow; Cancel or Done leaves the meal as it was. A
+  refusal is the message line, the words stay in the field, the meal as it
+  was. One meaning for the bar: no meal opens while a meal waits in the
+  chat (its chevron is faded and the header does nothing); while a meal is
+  open, a send changes it, so no meal waits in the chat.
 - **Primary button**: the single filled pill on a screen.
 - **Title menu**: the title is the way to the other views. It reads
   "Today", the day's name, "This week" and so on, in `title` ink, with a
