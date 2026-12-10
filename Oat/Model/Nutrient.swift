@@ -53,7 +53,27 @@ struct Tracker: Equatable, Sendable {
     /// How far past its limit the amount is, or nil when it is not past one. Only a limit can be passed;
     /// past a target to reach or a reference is not a problem.
     func over(_ nutrition: Nutrition) -> Double? {
-        let eaten = nutrition.amount(nutrient.key)
-        return nutrient.kind == .limit && eaten > target ? eaten - target : nil
+        let eaten = Self.written(nutrition.amount(nutrient.key)), goal = Self.written(target)
+        return nutrient.kind == .limit && eaten > goal ? eaten - goal : nil
+    }
+
+    /// Whether the amount meets the target: at or above it for a target to reach, at or below it for a limit; nil for
+    /// a reference, which has nothing to meet. Judged on the amounts as `text(for:)` shows them, so a card never
+    /// says "50 of 50" while the target counts as not met.
+    /// An "at least" amount can reach a target when its known part already does, but it is not known to be under
+    /// a limit (the unknown part may push it over), so it never meets one.
+    func isMet(by nutrition: Nutrition) -> Bool? {
+        let amount = Self.written(nutrition.amount(nutrient.key)), goal = Self.written(target)
+        switch nutrient.kind {
+        case .reach: return amount >= goal
+        case .limit: return !nutrition.isAtLeast(nutrient.key) && amount <= goal
+        case .reference: return nil
+        }
+    }
+
+    /// A value as the card shows it: one decimal under ten, none above. `isMet` and `over` judge this, and the
+    /// card's text (`text(for:)`, in the screens) writes this, so the two cannot round apart.
+    static func written(_ value: Double) -> Double {
+        value < 10 ? (value * 10).rounded() / 10 : value.rounded()  // nodata: how the card writes a number, one decimal under ten, not a limit
     }
 }

@@ -20,14 +20,6 @@ import os
     }
 }
 
-extension ModelContainer {
-    /// The person's own store: their meals, and their dishes and food choices. A store an earlier version wrote holds
-    /// meals only; SwiftData adds the others as it opens it, and the meals stay as they were.
-    static func personStore(_ configuration: ModelConfiguration) throws -> ModelContainer {
-        try ModelContainer(for: Meal.self, Dish.self, FoodChoice.self, configurations: configuration)
-    }
-}
-
 /// The person's logged meals. Adding and removing meals is the whole of the log.
 @MainActor struct MealStore {
     /// Held, not only its context: a context whose container is released traps on its next read.

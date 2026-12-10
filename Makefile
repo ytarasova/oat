@@ -65,9 +65,10 @@ foods:
 	unzip -o -q build/$(FDC).zip -d build
 	python3 tools/build_foods.py build/$(FDC) data
 
-# Walk the day screen and settings in a simulator (OatUITests) and save a screenshot per step to shots/.
+# Walk the day screen, the overview and settings in a simulator (OatUITests) and save a screenshot per step to shots/.
 # The app is removed first so the walk starts from an empty day. The walk reads meals from recorded answers that the
 # test runner serves on 127.0.0.1 (OatUITests/RecordedReader.swift), so it needs no key and no network, here and on CI.
+# The overview's walk opens a store of past meals it writes first, since it cannot type a meal for a past day.
 shots: data
 	xcodegen
 	mkdir -p shots

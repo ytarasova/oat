@@ -60,7 +60,7 @@ private actor Gate {
                                _ read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading = { _, _, _ in .meal(proposed) }) throws -> DayScreen {
     let store = try store ?? emptyPersonStore()
     let learning = Learning(memory: MemoryStore(memory ?? store), foods: try foods ?? fixtureFoods())
-    let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
+    let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, read: read)
     screen.draft = "both"
     return screen
@@ -70,9 +70,9 @@ private actor Gate {
 @MainActor private func readOnlyStore(holding meals: [LoggedMeal] = [], _ use: (ModelContainer) async throws -> Void) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let writer = mealStore(try ModelContainer.personStore(ModelConfiguration(url: url)))
+    let writer = mealStore(try .person(ModelConfiguration(url: url)))
     for meal in meals { try writer.log(meal) }
-    try await use(try ModelContainer.personStore(ModelConfiguration(url: url, allowsSave: false)))
+    try await use(try .person(ModelConfiguration(url: url, allowsSave: false)))
 }
 
 /// Reads the typed meal and logs what was read, as a person tapping "Log meal" does.
@@ -353,7 +353,7 @@ private actor Gate {
     let clock = Clock()
     let day = try screen(clock: clock)
     await day.send()
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.conversation.isEmpty, "a past day shows today's conversation")
     #expect(day.pending == nil)
     #expect(!day.canLog)
@@ -366,6 +366,44 @@ private actor Gate {
     #expect(day.isToday)
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.pending == proposed, "midnight dropped the waiting meal")
+    day.log()
+    #expect(day.dayMeals.map(\.text) == ["both"])
+    #expect(day.dayMeals.allSatisfy { Calendar.current.isDate($0.eatenAt, inSameDayAs: clock.now) })
+}
+
+/// Looking today up again moves the screen only when the date changed and it showed today or a period holding today;
+/// the meal waiting outlives each move, hidden away from today's Day and never logged from there, and is there again
+/// on today's Day, then logged into the day it is logged on.
+@MainActor @Test func checkingTodayMovesOnlyOnANewDateAndTheWaitingMealOutlivesEveryMove() async throws {
+    let clock = Clock()
+    let day = try screen(clock: clock)
+    await day.send()
+    day.checkToday()  // back to the front the same day, on today: the chat is as it was
+    #expect(day.isToday && day.pending == proposed)
+
+    day.showBefore()
+    let yesterday = day.day
+    day.checkToday()  // the same day, on a past day: nothing moves
+    #expect(day.day == yesterday && day.conversation.isEmpty && day.mealWaiting)
+    #expect(!day.canType && day.backToToday == "Back to today, a meal is waiting")
+    clock.move(days: 1)
+    day.checkToday()  // a new date, on a past day: it stays that day, and the meal still waits
+    #expect(day.day == yesterday && day.title != "Yesterday")
+    #expect(day.mealWaiting && !day.canLog)
+
+    day.showToday()
+    #expect(day.today == Calendar.current.startOfDay(for: clock.now))
+    #expect(day.pending == proposed, "the meal waiting did not outlive the day")
+    day.pick(.week)
+    #expect(day.conversation.isEmpty && !day.canLog && !day.canType, "the meal waiting can be logged or typed over behind the week")
+    clock.move(days: 1)
+    day.checkToday()  // a new date, on the week holding today: it follows today, and the meal still waits
+    #expect(day.holdsToday && day.kind == .week && day.mealWaiting)
+    day.log()
+    #expect(day.logged == nil, "a meal out of sight was logged")
+
+    day.showToday()
+    #expect(day.pending == proposed)
     day.log()
     #expect(day.dayMeals.map(\.text) == ["both"])
     #expect(day.dayMeals.allSatisfy { Calendar.current.isDate($0.eatenAt, inSameDayAs: clock.now) })
@@ -417,7 +455,7 @@ private actor Gate {
     let day = try screen()
     try await readAndLog(day)
     day.remove(try #require(day.dayMeals.first))
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.removed == nil)
 }
 
@@ -443,7 +481,7 @@ private actor Gate {
     let meal = LoggedMeal(eatenAt: yesterday, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     try await readOnlyStore(holding: [meal]) { store in
         let day = try screen(clock: clock, store: store)
-        day.showDayBefore()
+        day.showBefore()
         #expect(day.dayMeals == [meal])
         #expect(day.notice == nil)
         day.remove(meal)
@@ -465,7 +503,7 @@ private actor Gate {
     let meal = LoggedMeal(eatenAt: clock.now, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let container = try ModelContainer.personStore(ModelConfiguration(url: url))
+    let container = try ModelContainer.person(ModelConfiguration(url: url))
     try mealStore(container).log(meal)
     let day = try screen(clock: clock, store: container)
     #expect(day.dayMeals == [meal])
@@ -473,7 +511,7 @@ private actor Gate {
     for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
         try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
     }
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.notice == "Oat could not read your meals for this day.")
     #expect(day.dayMeals.isEmpty, "the meals of the day before stay under the new day's title")
     #expect(day.nutrition == Nutrition())
@@ -581,7 +619,7 @@ private actor Reads {
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.dayMeals.isEmpty, "yesterday's meal shows under today")
 
-    day.showDayBefore()
+    day.showBefore()
     let shown = day.day
     #expect(day.title == "Yesterday")
     clock.move(days: 1)
@@ -598,7 +636,7 @@ private actor Reads {
         let clock = Clock()
         clock.now = zone.calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
         let day = try screen(clock: clock, zone: zone)
-        day.showDayBefore()
+        day.showBefore()
         let shown = zone.calendar.dateComponents([.year, .month, .day], from: day.day)
         zone.move(to: to)
         day.checkToday()
@@ -634,9 +672,9 @@ private actor Reads {
     clock.now = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 2, hour: 12))!
     let day = try screen(clock: clock)
     #expect(day.title == "Today")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title == "Yesterday")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.title.contains("31") && !day.title.contains("2026"))  // 31 December 2025 shows its year
     #expect(day.title.contains("2025"))
 }
@@ -645,13 +683,13 @@ private actor Reads {
     let clock = Clock()
     let day = try screen(clock: clock)
     try await readAndLog(day)
-    day.showDayBefore()
+    day.showBefore()
     #expect(!day.isToday)
     #expect(day.dayMeals.isEmpty)
     #expect(day.logged == nil, "the undo offer followed to another day")
     #expect(day.day == Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: clock.now)))
-    day.showDayAfter()
-    day.showDayAfter()
+    day.showAfter()
+    day.showAfter()
     #expect(day.isToday, "tomorrow opened")
     #expect(day.dayMeals.map(\.text) == ["both"])
     day.show(Calendar.current.date(byAdding: .day, value: -3, to: clock.now)!)
@@ -669,12 +707,12 @@ private actor Reads {
     #expect(day.backToToday == "Back to today")
     await day.send()
     #expect(day.placeholder == "Change it, or add a food")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.backToToday == "Back to today, a meal is waiting")
     day.showToday()
     day.cancel()
     #expect(day.placeholder == "What did you eat?")
-    day.showDayBefore()
+    day.showBefore()
     #expect(day.backToToday == "Back to today")
 }
 
@@ -965,7 +1003,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
 @MainActor @Test func aSentenceStillGoesToTheReaderWhenWhatWasLearnedCannotBeRead() async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let memory = try ModelContainer.personStore(ModelConfiguration(url: url))
+    let memory = try ModelContainer.person(ModelConfiguration(url: url))
     _ = try MemoryStore(memory).learn(dish: "both", items: [DishItem(words: "both", foodID: 3, grams: 40)], choices: ["both": 3], at: noon)
     for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
         try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))

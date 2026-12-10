@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Settings, opened from the day screen's title row: how the OpenRouter key is kept, and what Oat learned.
+/// Settings, opened from the day screen's title row: how the OpenRouter key is kept, then the trackers, then what Oat
+/// learned.
 struct SettingsView: View {
     @Bindable var screen: SettingsScreen
+    let targets: TargetsScreen
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemove = false
     @State private var confirmingForget = false
@@ -70,6 +72,8 @@ struct SettingsView: View {
                 }
                 .padding(Theme.cardPadding)
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+                // Under the key card, so the key stays on the first screen.
+                TargetsView(screen: targets)
                 Text("What Oat learned").font(.title3).foregroundStyle(Theme.onSurface)
                 VStack(alignment: .leading, spacing: Theme.cardGap) {
                     Text(screen.whatOatLearns).font(.subheadline).foregroundStyle(Theme.onSurface)

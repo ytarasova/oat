@@ -179,6 +179,16 @@ private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofTy
     #expect(try testFoods.find("Milk, skim", limit: 1).first?.values["iron"] == nil, "the fixture's skim milk has no iron value")
 }
 
+@Test func aFoodIsFoundByItsIdWithTheSameValuesAsBySearch() throws {
+    let testFoods = try fixtureFoods()
+    for row in try dataRows(fixture("data/foods.tsv")) {
+        let byId = try #require(try testFoods.food(id: Int(row["id"]!)!), "no food \(row["id"]!)")
+        #expect(byId.name == row["name"])
+        #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
+    }
+    #expect(try testFoods.food(id: 999_999) == nil)
+}
+
 @Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {
     try brokenSearch { foods in
         #expect(throws: FoodStore.Failure.self) { try foods.find("milk", limit: 3) }

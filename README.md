@@ -4,8 +4,11 @@ A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
 Status: you can type a meal, check what Oat read, log it, and see the day's
-nutrition: macros, vitamins, minerals and the three things to stay under.
-Oat learns your dishes and food choices from the meals you log.
+nutrition: macros, vitamins, minerals and the three things to stay under;
+and the daily average of a week, a month or a year, with how many targets
+each day met. In Settings you can change each tracker's daily target, hide
+a tracker, or put its target back to the default. Oat learns your dishes
+and food choices from the meals you log.
 Voice, photos, suggestions and Apple Health are not built yet.
 
 ## Use it
@@ -47,6 +50,53 @@ Voice, photos, suggestions and Apple Health are not built yet.
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
+8. To see how a whole week, month or year went, tap Week, Month or Year
+   under the title. It is the same screen, not a new page. The title says
+   which one it is ("This week", "Last week", "November 22 – 28" written
+   the way your phone writes dates, "This month", "June 2025", "This
+   year"), and the arrows and the calendar move
+   by that period. The first line says how many of its days you logged
+   ("3 of 7 days logged"; "so far" while the period is not over). The next
+   line says how many targets the average day meets. The cards, under
+   "Daily average of those 3 days", show that average day against each
+   daily target: days with nothing logged are left out.
+9. Under the cards, a ring for each day (for a year, each week, named by
+   its first day) fills as far as that day's share of targets met, with
+   the count under it; today's says "so far". A dashed ring means nothing
+   was logged; a day still to come has no ring. The ⓘ on the card says the
+   same. Tap a day to open it, or a week of the year to open that week.
+   Tap Day to go back to a single day; it is the day you were looking at.
+   "Back to today" always opens today.
+10. Typing a meal while a week, month or year is shown opens today, where
+   Oat's reply shows as usual. A meal waiting stays with today's Day: on a
+   week, month or year the bar says "Back to today, a meal is waiting"
+   instead, so it is seen before anything more is typed or logged.
+
+### Your trackers
+
+Every tracker starts at the daily target the food table gives it. To make
+one yours, open Settings (the gear) and scroll to "Trackers", under the key
+card. The trackers are in the same groups and order as on the day.
+
+- To change a daily target, tap its number, type the new one (with a comma
+  or a point, as your phone writes decimals), and tap "Done" above the
+  keyboard or another field. The row then says "Yours" and what the default
+  is. A target is kept as the cards write it: a whole number from ten up,
+  one decimal below.
+- A target that is empty, zero or less, not a number, or many times the
+  default is refused in words under the row, and the old target stays. The
+  refusal says the largest target that row takes.
+- To put a target back, tap "Use default". When a later version changes a
+  default, every tracker you have not changed follows it.
+- To hide a tracker, tap "Hide": it leaves the day and the overview, and the
+  counts of targets met no longer include it. "Show" brings it back, with
+  its target. Trackers shown for reference, such as calories, have no target
+  to change but can be hidden; the row says the daily amount they are
+  measured against.
+- The info button beside "Trackers" says this in one line.
+
+When you close Settings, the day and the week, month or year follow at once.
+Your targets are kept on this phone, beside your meals.
 
 ### What Oat learns
 
@@ -179,7 +229,7 @@ The checks CI runs:
 make secrets      # the gitleaks secret scan over the history, and a check that .env is git-ignored; needs mise
 make design       # lint DESIGN.md
 make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
-make shots        # walk the day screen and settings in a simulator, save a screenshot per step to shots/
+make shots        # walk the day screen, the overview, settings and the trackers in a simulator, save a screenshot per step to shots/
 ```
 
 The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
@@ -218,8 +268,10 @@ Foods, nutrients, daily targets, units and limits are rows in `data/` (see
 only the ones above it in this list:
 
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
-- `Persistence`: the food store over `oat.sqlite`; over the person's own store, the meal store and the memory store, which keeps the dishes and food choices learned from logged meals; and the key store, which keeps the OpenRouter key in the Keychain. Every daily
-  target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
+- `Persistence`: the food store over `oat.sqlite`; over the person's own store, the meal store, the target store
+  (only what the person set for a tracker is kept there; `Tracker.shown` in `Model` lays it over the defaults in
+  `data/nutrients.tsv`) and the memory store, which keeps the dishes and food choices learned from logged meals; and
+  the key store, which keeps the OpenRouter key in the Keychain.
 - `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), and the meal reader. The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.

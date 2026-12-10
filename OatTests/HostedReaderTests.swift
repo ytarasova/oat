@@ -707,9 +707,10 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
     defer { try? FileManager.default.removeItem(at: folder) }
     let foods = try fixtureFoods()
     let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: send)
-    guard case .success((let day, _)) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+    guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
         Issue.record("the day did not open"); return
     }
+    let day = opened.day
     day.draft = "a bowl of oats"
     try await use(day)
 }
@@ -761,9 +762,10 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
         defer { try? FileManager.default.removeItem(at: folder) }
         let foods = try fixtureFoods()
         let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: replay.send)
-        guard case .success((let day, let settings)) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+        guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
             Issue.record("the day did not open"); return
         }
+        let day = opened.day, settings = opened.settings
         // Learned once, then logged again from memory, with no request: that lesson's undo would put the first one back.
         for _ in 0..<2 {
             day.draft = "a bowl of oats"
@@ -824,8 +826,9 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
         let unreadable = Replay([])
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        guard case .success((let day, _)) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
-                                                      reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
+        guard case .success(let opened) = OatApp.openDay(foods: try fixtureFoods(), store: folder.appendingPathComponent("default.store"),
+                                                         reader: try readerWithAnUnreadableKey(unreadable)) else { Issue.record("the day did not open"); return }
+        let day = opened.day
         day.draft = "a bowl of oats"
         await day.send()
         print("the Keychain refused: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
