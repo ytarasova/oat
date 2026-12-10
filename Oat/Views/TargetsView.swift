@@ -120,6 +120,9 @@ private struct TargetRow: View {
                         .accessibilityIdentifier("target-\(row.id)")
                 }
                 .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
+                // The field itself is one line of digits tall. A tap anywhere on the box types in it.
+                .contentShape(.rect)
+                .onTapGesture { editing.wrappedValue = row.id }
             Text(row.unit).font(.subheadline).foregroundStyle(Theme.onSurface)
         }
     }

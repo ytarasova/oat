@@ -56,8 +56,10 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
         shot("t2-trackers")
 
-        // A wrong entry is refused beside the field, and the target stays.
-        retype(app, field, "0")
+        // A wrong entry is refused beside the field, and the target stays. The tap is near the tinted box's top edge,
+        // 8 points above the line of digits: the whole box takes the tap, not only that line.
+        XCTAssertLessThan(field.frame.height, 44, "the digits' line is as tall as the box, so the tap above it proves nothing")
+        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: -0.4))
         tapDone(app)
         let refusal = app.staticTexts["targetMessage-\(changed.key)"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")
@@ -211,9 +213,21 @@ final class TrackersFlowTests: XCTestCase {
         sleep(1)
     }
 
-    /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it.
-    @MainActor private func retype(_ app: XCUIApplication, _ field: XCUIElement, _ text: String) {
-        field.tap()
+    /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it. The tap is at
+    /// `point` of the field's line of digits, its middle unless said. Typing waits for the field to be the one typed
+    /// in; when that never came the tap is sent once more, and the walk says so if it still does not come.
+    @MainActor private func retype(_ app: XCUIApplication, _ field: XCUIElement, _ text: String, tapping point: CGVector = CGVector(dx: 0.5, dy: 0.5)) {
+        func typedIn() -> Bool {
+            for _ in 0..<50 where field.value(forKey: "hasKeyboardFocus") as? Bool != true { usleep(100_000) }
+            return field.value(forKey: "hasKeyboardFocus") as? Bool == true
+        }
+        let spot = field.coordinate(withNormalizedOffset: point)
+        spot.tap()
+        if !typedIn() {
+            print("RETYPE: the first tap on \(field.identifier) at \(point) did not make it the field typed in; tapping once more")
+            spot.tap()
+        }
+        XCTAssertTrue(typedIn(), "two taps on \(field.identifier) at \(point) did not make it the field typed in")
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
     }
