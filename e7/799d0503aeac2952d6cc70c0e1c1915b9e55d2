@@ -1,0 +1,21 @@
+data/README.md
+  s_f5a78333dbff4d::t_23ae311c9a2e9d 57,61,65-67
+data/match.tsv
+  s_f5a78333dbff4d::t_43e47c773fba9a 4-5,8-9,12,16,19,22-23,25,27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7799d0503aeac2952d6cc70c0e1c1915b9e55d2",
+  "prompts": {},
+  "sessions": {
+    "s_f5a78333dbff4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f5a78333dbff4d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
