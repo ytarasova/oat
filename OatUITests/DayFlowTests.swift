@@ -407,9 +407,8 @@ final class DayFlowTests: XCTestCase {
             toTop(app)
             app.buttons["settings"].tap()
             XCTAssertTrue(app.staticTexts["What Oat learned"].waitForExistence(timeout: 10), "no section for what Oat learned")
-            // Down to the card's control, under the trackers: at the largest text it is many screens down.
-            for _ in 0..<40 where !(forget.isHittable && forget.frame.maxY < app.frame.maxY) { app.swipeUp() }
-            sleep(1)
+            // Down to the card, under the trackers: at the largest text it is many screens down.
+            app.scroll(forget, into: 0.12...0.95)
         }
         openSettings()
         XCTAssertEqual(learned.label, learnedLine)
@@ -599,14 +598,10 @@ final class DayFlowTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
     }
 
-    /// Scrolls until `element` is in sight above the bar, toward it.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+    /// Scrolls until `element` is in sight between the clock and the bar.
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         putKeyboardAway(app)
-        for _ in 0..<15 {
-            let bar = app.buttons["cancel"].frame.minY, frame = element.frame
-            if element.exists && frame.minY > 60 && frame.maxY < bar { return }
-            drag(app, towardTheEnd: frame.maxY >= bar)
-        }
+        app.scroll(element, into: 0.08...(app.buttons["cancel"].frame.minY / app.frame.height), file: file, line: line)
     }
 
     /// Scrolls to the end of the day: the last tracker row of the waiting meal.
@@ -814,14 +809,9 @@ final class DayFlowTests: XCTestCase {
         }
     }
 
-    /// Drags the screen, without a fling, until `element` sits near the top, under the status bar.
+    /// Scrolls until `element` sits near the top, under the status bar.
     @MainActor private func scroll(_ app: XCUIApplication, toTop element: XCUIElement) {
-        let top: CGFloat = 120
-        for _ in 0..<30 where abs(element.frame.minY - top) > 40 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: max(-400, min(400, top - element.frame.minY)))))
-        }
-        sleep(1)
+        app.scroll(element, into: 0.09...0.3)
     }
 
     /// Writes past meals through the app's own meal store, of foods read from the database the app bundles by their id,

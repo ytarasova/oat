@@ -149,8 +149,8 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
         XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
-        // From the section's heading, so the first row is whole.
-        reveal(app, app.staticTexts["Trackers"], above: 0.3)
+        // The first row whole: up from below until its button, the row's foot, is in sight; its name is then above it.
+        reveal(app, app.buttons["hide-\(changed.key)"], above: 0.9)
         shot("t10-trackers-largest-text")
         XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
         retype(app, field, "0")
@@ -160,11 +160,8 @@ final class TrackersFlowTests: XCTestCase {
         shot("t11-refused-largest-text")
         // What was hidden before the relaunch is still hidden: the choice was kept on the phone.
         XCTAssertTrue(app.buttons["show-\(hidden.key)"].exists, "the hidden tracker is shown again after a relaunch")
-        reveal(app, app.buttons["show-\(hidden.key)"], above: 0.75)
-        // A little back down, so the row's name is whole under the sheet's top edge.
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 100)))
-        sleep(1)
+        // The whole row, so its name is whole under the sheet's top edge.
+        reveal(app, app.descendants(matching: .any)["targetRow-\(hidden.key)"], above: 0.75)
         XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
         shot("t12-hidden-after-relaunch")
         app.terminate()
@@ -202,17 +199,11 @@ final class TrackersFlowTests: XCTestCase {
         app.descendants(matching: .any)[id].label
     }
 
-    /// Drags the settings sheet up, without a fling, until `element` is above that part of the screen's height: by
+    /// Scrolls the settings sheet until `element` is under its top edge and above that part of the screen's height: by
     /// default well above the keyboard's place.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
-        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * part {
-            // In the cards' right margin, where no text is: at the largest text the key card's link fills the width,
-            // and a press on it opened Safari.
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.7))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
-        }
-        sleep(1)
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        app.scroll(element, into: 0.12...part, file: file, line: line)
     }
 
     /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it. The tap is at
