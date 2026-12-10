@@ -60,7 +60,7 @@ struct ProposedMeal: Identifiable, Equatable, Sendable {
     mutating func remove(_ itemID: ProposedItem.ID) { items.removeAll { $0.id == itemID } }
 
     /// The meal as it is logged at `moment`, with each food's numbers copied; nil while it cannot be logged.
-    func logged(at moment: Date) -> LoggedMeal? {
+    func logged(at moment: Date) -> LoggedMeal? {  // nodata: Swift's Date type, not the food Dates
         guard canLog else { return nil }
         let items = items.compactMap { item in
             item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer) }
@@ -100,13 +100,13 @@ struct LoggedItem: Codable, Equatable, Sendable {
 
 /// A meal the person confirmed.
 struct LoggedMeal: Identifiable, Equatable, Sendable {
-    let eatenAt: Date
+    let eatenAt: Date  // nodata: Swift's Date type, not the food Dates
     /// What the person typed.
     let text: String
     let items: [LoggedItem]
 
     // ponytail: two meals logged in the same instant would share an id; a stored id is the upgrade if that ever happens.
-    var id: Date { eatenAt }
+    var id: Date { eatenAt }  // nodata: Swift's Date type, not the food Dates
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
     /// Each food on its own line, as the meal's card shows them.
     func lines(unit: String) -> String { items.map { $0.line(unit: unit) }.joined(separator: "\n") }

@@ -4,12 +4,12 @@ import SwiftData
 /// A meal the person confirmed, as the person's store keeps it. The class name and fields are the stored shape:
 /// meals logged by earlier versions are read through them, so they are not renamed.
 @Model final class Meal {
-    var eatenAt: Date
+    var eatenAt: Date  // nodata: Swift's Date type, not the food Dates
     var text: String
     /// Stored with the meal, not as a relationship: the items are read and written only with their meal.
     var items: [LoggedItem]
 
-    init(text: String, items: [LoggedItem], eatenAt: Date) {
+    init(text: String, items: [LoggedItem], eatenAt: Date) {  // nodata: Swift's Date type, not the food Dates
         self.text = text
         self.eatenAt = eatenAt
         self.items = items
@@ -30,7 +30,7 @@ import SwiftData
     }
 
     /// The meals eaten from `start` up to, not at, `end`, newest first. Where a day starts is the screen's to say.
-    func meals(from start: Date, to end: Date) throws -> [LoggedMeal] {
+    func meals(from start: Date, to end: Date) throws -> [LoggedMeal] {  // nodata: Swift's Date type, not the food Dates
         let descriptor = FetchDescriptor<Meal>(predicate: #Predicate { $0.eatenAt >= start && $0.eatenAt < end }, sortBy: [SortDescriptor(\.eatenAt, order: .reverse)])
         return try context.fetch(descriptor).map { meal in
             let items = meal.items.map { item in

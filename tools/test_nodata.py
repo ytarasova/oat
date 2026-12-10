@@ -27,6 +27,12 @@ CLEAN = {
 }
 
 
+# A phrase that only that kind of finding says.
+KIND = {"name": "is a nutrient's", "unit": "is a unit", "group": "is a nutrient group", "colour": "is a bar colour",
+        "measure": "is a household measure", "food": "is a food's name", "number": "Limits and targets live in",
+        "layer": "may not"}
+
+
 def check(files):
     """Write a scratch repo (fixture data plus the given Swift files) and run the check; return the result."""
     root = tempfile.mkdtemp()
@@ -45,7 +51,7 @@ def plant(path, line, header="import SwiftUI\n"):
 class NoData(unittest.TestCase):
     def assertFinds(self, result, rule):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn(rule, result.stdout)
+        self.assertIn(KIND[rule], result.stdout)
 
     def assertPasses(self, result):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -100,7 +106,7 @@ class NoData(unittest.TestCase):
     def test_rule8_nodata_comment_silences_and_is_printed(self):
         result = plant("Oat/Views/A.swift", "let alpha = 2300  // nodata: an opacity step, not a target")
         self.assertPasses(result)
-        self.assertIn("allowed: Oat/Views/A.swift:2: an opacity step, not a target", result.stdout)
+        self.assertIn("allowed: Oat/Views/A.swift:2: an opacity step, not a target (silences: 2300)", result.stdout)
 
     def test_rule8_other_comment_does_not_silence(self):
         self.assertFinds(plant("Oat/Views/A.swift", "let alpha = 2300  // fine"), "number")
@@ -174,6 +180,64 @@ class NoData(unittest.TestCase):
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "add some oats to it"'))
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatmeal"'))
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatsz"'))  # one letter more is not a plural
+
+    def test_findings_are_plain_english_with_the_word_and_the_file(self):
+        cases = [
+            ('let b = "Calories"', '"Calories" is a nutrient\'s name', "data/nutrients.tsv"),
+            ('let b = amounts.sodium', '"sodium" is a nutrient\'s key', "data/nutrients.tsv"),
+            ('let c = "mg"', '"mg" is a unit', "data/nutrients.tsv"),
+            ('let d = "Stay under"', '"Stay under" is a nutrient group', "data/nutrients.tsv"),
+            ('let e = "Peanut butter, smooth"', '"Peanut butter, smooth" is a food\'s name', "data/foods.tsv"),
+            ('let i = "cup"', '"cup" is a household measure', "data/portions.tsv"),
+            ('let j = "green"', '"green" is a bar colour', "data/nutrients.tsv"),
+        ]
+        for line, words, move_to in cases:
+            out = plant("Oat/Views/A.swift", line).stdout
+            self.assertIn("Oat/Views/A.swift:2: " + words, out)
+            self.assertIn(move_to, out)
+            self.assertIn("\n    " + line + "\n", out)  # the source line, indented beneath
+        out = plant("Oat/Views/A.swift", "let t = x * 5000").stdout
+        self.assertIn("5000 equals the setting `most_grams_of_one_food_in_a_meal`", out)
+        self.assertIn("data/settings.tsv", out)
+        out = plant("Oat/Views/A.swift", "let t = x * 2300").stdout
+        self.assertIn("2300 equals the default target of Sodium", out)
+        self.assertIn("data/nutrients.tsv", out)
+
+    def test_layer_findings_say_which_layer_and_where_the_code_belongs(self):
+        out = plant("Oat/Views/A.swift", "import SwiftData").stdout
+        self.assertIn("Oat/Views may not import or name \"SwiftData\"", out)
+        self.assertIn("Oat/Persistence", out)
+        out = plant("Oat/Services/A.swift", "let x = 1").stdout
+        self.assertIn("Oat/Services may not import \"SwiftUI\"", out)
+        self.assertIn("Oat/Views", out)
+        out = plant("Oat/Model/A.swift", "let x = 1", header="import UIKit\n").stdout
+        self.assertIn("Oat/Model may not import \"UIKit\"", out)
+        self.assertIn("only Foundation", out)
+
+    def test_a_failing_run_ends_with_a_count_and_the_readme(self):
+        lines = plant("Oat/Views/A.swift", 'let b = "Calories"\nlet c = "mg"').stdout.splitlines()
+        self.assertEqual(lines[-1], "2 findings. data/README.md explains where each kind of data lives.")
+        self.assertEqual(plant("Oat/Views/A.swift", 'let b = "Calories"').stdout.splitlines()[-1],
+                         "1 finding. data/README.md explains where each kind of data lives.")
+        self.assertNotIn("README", check(CLEAN).stdout)
+
+    def test_units_and_foods_as_bare_identifiers(self):
+        for line in ("case mg", "let x = Amount.kcal", "let banana = 1", "var oats: Int", "let Oat = 2"):
+            self.assertFinds(plant("Oat/Views/A.swift", line), "unit" if "mg" in line or "kcal" in line else "food")
+
+    def test_identifiers_that_are_not_units_or_foods(self):
+        for line in ("let g = 1", "case cup", "let bananaCount = 3", "let smooth = 1", "let mgs = 2", "func peanut() {}"):
+            self.assertPasses(plant("Oat/Views/A.swift", line))
+
+    def test_marker_never_silences_a_layer_break(self):
+        result = plant("Oat/Views/A.swift", "import SwiftData  // nodata: it is fine")
+        self.assertFinds(result, "layer")
+        self.assertIn("allowed: Oat/Views/A.swift:2: it is fine (silences: nothing)", result.stdout)
+
+    def test_marker_line_prints_what_it_silences(self):
+        result = plant("Oat/Views/A.swift", 'let a = "protein"; let t = 2000  // nodata: a test value')
+        self.assertPasses(result)
+        self.assertIn('allowed: Oat/Views/A.swift:2: a test value (silences: "protein", 2000)', result.stdout)
 
     def test_exception_grams_identifier(self):
         self.assertPasses(plant("Oat/Model/B.swift", "let grams: Double = 1", header="import Foundation\n"))

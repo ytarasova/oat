@@ -46,13 +46,13 @@ private struct AtLeastInfo: View {
             .contentShape(.rect)
             .padding(.vertical, -Theme.unit * 1.5)
             .accessibilityIdentifier("atLeastInfo")
-            .popover(isPresented: $shown) {
+            .popover(isPresented: $shown) {  // nodata: SwiftUI's popover, not the food Popovers
                 Text("\"At least\" means one of these foods has no value for that nutrient in the USDA data, so the true amount may be higher.")
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: Theme.unit * 34)
                     .padding(Theme.cardPadding)
-                    .presentationCompactAdaptation(.popover)
+                    .presentationCompactAdaptation(.popover)  // nodata: SwiftUI's popover, not the food Popovers
             }
     }
 }
