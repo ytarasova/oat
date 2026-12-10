@@ -23,7 +23,7 @@ One row per nutrient Oat can track. Written by hand. A group's nutrients are lis
   - `reach`: a daily amount to reach.
   - `limit`: a daily amount to stay under.
   - `reference`: shown against a daily value, with nothing to meet.
-- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero. The app calls it the default target. A person's own target comes in a later version, is kept apart from this and overrides it for that person; this row stays the default.
+- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero. The app calls it the default target. A person's own target, set in the app's settings, is kept on their phone apart from this and overrides it for them; this row stays the default, and a change to it reaches every person who has not set their own.
 - `colour`: the name of a bar colour in `DESIGN.md` (`green`, `amber`, `blue`, `lilac`) for its bar. Empty, or a name that is not one of these, means the plain bar. A row may end before this cell.
 
 ## groups.tsv

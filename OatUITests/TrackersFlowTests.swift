@@ -1,0 +1,192 @@
+import XCTest
+
+/// Walks the trackers section of settings as a person would: change a target, meet a refusal, hide a tracker, see the day
+/// and the week follow, then put the target back to its default; at the largest text and in dark too. It opens a store of
+/// its own (a debug build's `-OatStore`), so the targets it sets reach no other walk, and logs one meal there from the
+/// recorded reader, so the week has a day whose targets are counted. The tracker it changes is the first in
+/// `data/nutrients.tsv` with a target to reach and the one it hides the first with a limit, read from the data.
+final class TrackersFlowTests: XCTestCase {
+    private struct Row { let key, name, unit: String; let target: Double }
+
+    @MainActor func testChangeATargetHideATrackerAndPutTheTargetBack() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let rows = try nutrients()
+        let changed = try XCTUnwrap(rows.first { $0.kind == "reach" }).row, hidden = try XCTUnwrap(rows.first { $0.kind == "limit" }).row
+        let own = changed.target + 10
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("trackers-\(UUID().uuidString).store")
+        addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
+        let reader = try RecordedReader()
+        var app = XCUIApplication()
+        app.launchArguments = ["-OatStore", store.path]
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+
+        // One meal today, so this week has a day whose targets are counted.
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        let meal = app.descendants(matching: .any).matching(identifier: "meal").firstMatch
+        meal.tap()
+        meal.typeText("a bowl of oats with milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
+        app.buttons["log"].tap()
+        XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10))
+        app.buttons["periodWeek"].tap()
+        let before = try targetsCounted(app)
+        app.buttons["periodDay"].tap()
+
+        // Settings: the key card first, the trackers under it.
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        let field = app.textFields["target-\(changed.key)"]
+        XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
+        sleep(1)
+        shot("t1-settings-trackers-below")
+        reveal(app, field)
+        XCTAssertEqual(field.value as? String, number(changed.target))
+        XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
+        shot("t2-trackers")
+
+        // A wrong entry is refused beside the field, and the target stays.
+        retype(app, field, "0")
+        app.buttons["targetDone"].tap()
+        let refusal = app.staticTexts["targetMessage-\(changed.key)"]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")
+        XCTAssertEqual(refusal.label, "A target must be more than 0. The target stays \(number(changed.target)) \(changed.unit).")
+        shot("t3-refused")
+        retype(app, field, "\(number(changed.target))0000")
+        app.buttons["targetDone"].tap()
+        XCTAssertTrue(refusal.label.hasPrefix("That is more than"), "an absurd target was not refused: \(refusal.label)")
+        shot("t3b-refused-too-large")
+
+        // A target of the person's own, marked as theirs in words.
+        retype(app, field, number(own))
+        app.buttons["targetDone"].tap()
+        XCTAssertTrue(refusal.waitForNonExistence(timeout: 5), "the refusal stays after a good entry")
+        XCTAssertEqual(label(app, "targetRow-\(changed.key)"),
+                       "\(changed.name), target \(number(own)) \(changed.unit) a day, yours; default \(number(changed.target))")
+        XCTAssertTrue(app.buttons["reset-\(changed.key)"].exists, "no way back to the default")
+        shot("t4-changed")
+
+        // Hide one.
+        let hide = app.buttons["hide-\(hidden.key)"]
+        reveal(app, hide)
+        hide.tap()
+        XCTAssertTrue(app.buttons["show-\(hidden.key)"].waitForExistence(timeout: 5))
+        XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
+        shot("t5-hidden")
+
+        // Closed: the day follows at once.
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
+        let card = app.descendants(matching: .any)["nutrient-\(changed.key)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.hasSuffix(" of \(number(own)) \(changed.unit)"), "the day's card says \(card.label)")
+        XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on the day")
+        sleep(1)
+        shot("t6-day-follows")
+        app.buttons["periodWeek"].tap()
+        XCTAssertEqual(try targetsCounted(app), before - 1, "the week does not count one target fewer")
+        XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is in the week")
+        sleep(1)
+        shot("t7-week-follows")
+        app.buttons["periodDay"].tap()
+
+        // Back to the default.
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        let reset = app.buttons["reset-\(changed.key)"]
+        reveal(app, reset)
+        reset.tap()
+        XCTAssertFalse(reset.waitForExistence(timeout: 2), "Use default stays after it was used")
+        XCTAssertEqual(field.value as? String, number(changed.target))
+        XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
+        shot("t8-reset")
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.hasSuffix(" of \(number(changed.target)) \(changed.unit)"), "the day's card says \(card.label)")
+
+        // Dark, then the largest text, with the hidden tracker still hidden.
+        XCUIDevice.shared.appearance = .dark
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        reveal(app, app.buttons["show-\(hidden.key)"])
+        sleep(2)
+        shot("t9-trackers-dark")
+        XCUIDevice.shared.appearance = .light
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
+        app.launch()
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        reveal(app, field)
+        sleep(1)
+        shot("t10-trackers-largest-text")
+        XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
+        retype(app, field, "0")
+        app.buttons["targetDone"].tap()
+        XCTAssertTrue(app.staticTexts["targetMessage-\(changed.key)"].waitForExistence(timeout: 5))
+        shot("t11-refused-largest-text")
+        app.terminate()
+        XCTAssertTrue(reader.allGiven)
+    }
+
+    /// How many targets the week counts, from today's mark: "Today, ..., 9 of 16 targets met so far".
+    @MainActor private func targetsCounted(_ app: XCUIApplication) throws -> Int {
+        let today = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label BEGINSWITH 'Today'")).firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 5), "no mark for today")
+        let words = today.label.split(separator: " ")
+        let of = try XCTUnwrap(words.firstIndex(of: "of"), "no count in \(today.label)")
+        return try XCTUnwrap(Int(words[of + 1]), "no count in \(today.label)")
+    }
+
+    /// The label VoiceOver reads for an element.
+    @MainActor private func label(_ app: XCUIApplication, _ id: String) -> String {
+        app.descendants(matching: .any)[id].label
+    }
+
+    /// Drags the settings sheet up, without a fling, until `element` is well above the keyboard's place.
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
+        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * 0.45 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+        }
+        sleep(1)
+    }
+
+    /// Replaces what `field` holds with `text`.
+    @MainActor private func retype(_ app: XCUIApplication, _ field: XCUIElement, _ text: String) {
+        field.tap()
+        let held = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count + 2) + text)
+    }
+
+    /// A target as the phone's English locale writes it in a field: no grouping mark, a decimal only under ten.
+    private func number(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
+    }
+
+    /// The rows of `data/nutrients.tsv`, each with its kind.
+    private func nutrients() throws -> [(kind: String, row: Row)] {
+        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/nutrients.tsv")
+        let lines = try String(contentsOf: data, encoding: .utf8).split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) }
+        let header = lines[0]
+        func cell(_ line: [String], _ name: String) -> String { line[header.firstIndex(of: name)!] }
+        return lines.dropFirst().map { line in
+            (cell(line, "kind"), Row(key: cell(line, "key"), name: cell(line, "name"), unit: cell(line, "unit"), target: Double(cell(line, "target"))!))
+        }
+    }
+
+    @MainActor private func shot(_ name: String) {
+        let image = XCUIScreen.main.screenshot()
+        add(XCTAttachment(screenshot: image))
+        if let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] {
+            try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+    }
+}

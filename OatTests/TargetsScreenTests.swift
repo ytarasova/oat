@@ -63,6 +63,9 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
         screen.commit("a")
         #expect(screen.message("a") == message, "\"\(typed)\"")
         #expect(screen.text("a") == typed, "what was typed is kept in the field to correct")
+        // The field hands its text back when it stops being edited; that is not typing again.
+        screen.type(typed, for: "a")
+        #expect(screen.message("a") == message, "\"\(typed)\": the refusal went when the field stopped being edited")
         #expect(try store.all().isEmpty, "\"\(typed)\" was stored")
         #expect(screen.trackers.first?.target == 50)
     }

@@ -73,8 +73,10 @@ import Observation
         typed[key] ?? nutrient(key).map { field.string(from: Tracker.shown(target(of: $0)) as NSNumber) ?? "" } ?? ""
     }
 
-    /// The person typed in the field of `key`. Typing again clears the refusal.
+    /// The person typed in the field of `key`. Typing again clears the refusal; the field handing back the same text, as
+    /// it does when it stops being edited, does not.
     func type(_ text: String, for key: String) {
+        guard text != self.text(key) else { return }
         typed[key] = text
         refusals[key] = nil
     }
