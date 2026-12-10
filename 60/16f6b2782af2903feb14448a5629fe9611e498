@@ -1,0 +1,29 @@
+Makefile
+  s_017aee2401ed26::t_2f40593b5623a3 39
+Oat/OatApp.swift
+  s_017aee2401ed26::t_ecf2053e2c9605 55
+Oat/Services/HostedReader.swift
+  s_017aee2401ed26::t_7bf53fb94082ad 18-19,24-28,37-42,105-106,108
+OatTests/HostedReaderTests.swift
+  s_017aee2401ed26::t_1dba48defe4493 64-65,69-70,295-314,374-381
+data/README.md
+  s_017aee2401ed26::t_c827819f8df85c 64-70
+tools/match-check/main.swift
+  s_017aee2401ed26::t_f33f0c16d5fdee 5-7,10-12,15-17,26-28,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6016f6b2782af2903feb14448a5629fe9611e498",
+  "prompts": {},
+  "sessions": {
+    "s_017aee2401ed26": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_017aee2401ed26",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
