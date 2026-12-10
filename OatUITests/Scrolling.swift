@@ -66,7 +66,10 @@ extension XCUIApplication {
         let words = item.hasPrefix("period") ? String(item.dropFirst("period".count)) : "Settings"
         let entry = buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", item, words)).firstMatch
         guard entry.waitForExistence(timeout: 5) else { return XCTFail("the title's menu has no \(words)", file: file, line: line) }
+        _ = settled(entry)
         entry.tap()
+        // A walk saw a tap on Settings lost while the menu was opening: the menu stayed open. Then tap again.
+        if !entry.waitForNonExistence(timeout: 2), entry.isHittable { entry.tap() }
     }
 
     /// Turns a nutrition card to its page named `name`, as a finger swipes across the page shown, and waits for the
