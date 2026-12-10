@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 02:27 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 03:03 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 02:27 UTC
+Watched: 2026-12-10 03:03 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -27,8 +27,6 @@ Written before it starts, removed when it lands: each dispatched implementer and
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
 - Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h
-- Plan 2 step 4, the key in settings and `make secrets`: branch `reader/hosted-s4` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s4`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s4.md`, sonnet, 1h 30m
-
 ## What is left
 
 Every step still to come, in order, including the ones after the last task (reviews, lanes, PRs, the report). Each with the
@@ -37,7 +35,7 @@ time left, read again at every state change.
 | Step | Waits on | Time left |
 | --- | --- | --- |
 | Plan 4: overview (step 2 in flight), trackers in settings, the walk, its review and PR | plan 1 | 4h |
-| Plan 2 step 4 (in flight), then step 5's deletion of the on-device reader | step 4 | 2h |
+| Plan 2 step 5's deletion of the on-device reader and the switch to the hosted reader | nothing | 1h 30m |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today) | the key | 1h |
 | Plan 3: chat approval and learning, 4 steps, its review and PR | plan 2 | 5h |
 | Plan 5: voice, 3 steps, its review and PR | plan 3 | 4h |
@@ -58,7 +56,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 2 step 1: `data/match.tsv` and `make match` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.1.md)
 - [ ] Plan 2 step 2: the hosted reader service
 - [ ] Plan 2 step 3: every answer checked before it is shown
-- [ ] Plan 2 step 4: the key in settings, `make secrets`
+- [x] Plan 2 step 4: the key in settings, `make secrets` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.4.md)
 - [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
 - [ ] Plan 2: whole-branch review and PR
 - [ ] Plan 3 step 1: the chat screen model and reply view; the sheet deleted
@@ -138,3 +136,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 02:08 UTC: steps 2.2 and 2.3 final at 1617bd9 (my rerun: 112 Python, 99 Swift); reviewer over three rounds: no open finding; owner read: 2 objects standing on purpose (hosted model not run, model name unconfirmed); check-pr ok on both; merged into reader/hosted at b917765 and ticked. Step 2.4 (key in settings, make secrets) dispatched, sonnet
 - 2026-12-10 02:08 UTC: boxes 2.2 and 2.3 left unticked though merged with check-pr ok: they prove UC1 and UC5, which are ui use cases, and check-goal takes their proof only with the screen's screenshots and a UX review; those come with the app's switch to this reader and the chat walk (as with 4.1 and UC8)
 - 2026-12-10 02:27 UTC: step 2.4 at c6a1f80: my rerun 112 Python and 116 Swift, make secrets no leaks, four screenshots read; code review 7 should-fix (password content type invites iCloud sync of the key; the walk's keychain-service switch read in every build; an entitlements file that may not be needed); UX review fails with 2 must-fix (no word on where a key comes from; remove confirmation with no way back); thirteen fixes sent back. Signing: the reviewer finds no account, team, certificate or profile touched
+- 2026-12-10 03:03 UTC: step 2.4 final at e64bc6e, merged into reader/hosted at 2b8fe8f and ticked: my rerun 112 Python and 120 Swift, no leaks; reviewer over three rounds no open finding; UX review passes; owner read 6 points on the evidence wording, answered in the file; 14 screenshots read by me and pushed to the evidence branch at 5eb1626. The entitlements file is gone: ad hoc signing alone passes the Keychain tests
