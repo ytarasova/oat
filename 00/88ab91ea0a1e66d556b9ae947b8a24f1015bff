@@ -1,0 +1,25 @@
+OatUITests/DayFlowTests.swift
+  s_5fea342a7e567c::t_e331f5cb9446bc 30,33-43,164-186,223-224,239,251,307,313,347,358,367,398,457,473,485,488,491,502,519,530,543,627,662,686,753,826-832,834-837,883-888,910,914-919,931,933-934,939,944-945,948,950-951,956-957,972,974,979,982,998,1001-1002,1017-1019,1021-1022,1024-1028,1032-1033
+OatUITests/Scrolling.swift
+  s_5fea342a7e567c::t_4a2687bf6cad64 54-95
+OatUITests/SettingsFlowTests.swift
+  s_5fea342a7e567c::t_7bad95302a923c 17,19-20,35-37,78,111
+OatUITests/TrackersFlowTests.swift
+  s_5fea342a7e567c::t_371f60422b7f91 9,26,37,39,42,104-105,112-117,122,125,135-136,143,155-156,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0088ab91ea0a1e66d556b9ae947b8a24f1015bff",
+  "prompts": {},
+  "sessions": {
+    "s_5fea342a7e567c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5fea342a7e567c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
