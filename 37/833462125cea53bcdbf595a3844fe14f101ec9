@@ -1,0 +1,27 @@
+CLAUDE.md
+  s_e22ce8cbb9ead4::t_34a03f92d9f26b 11
+Makefile
+  s_e22ce8cbb9ead4::t_83d10558909025 45-46,52
+README.md
+  s_e22ce8cbb9ead4::t_69a543684f6191 12-21,30-31,50-64,66,88,91-98,110-111
+data/README.md
+  s_e22ce8cbb9ead4::t_a0ae10286c067f 54,67
+tools/match-check/main.swift
+  s_e22ce8cbb9ead4::t_6c0e39729cd330 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37833462125cea53bcdbf595a3844fe14f101ec9",
+  "prompts": {},
+  "sessions": {
+    "s_e22ce8cbb9ead4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e22ce8cbb9ead4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
