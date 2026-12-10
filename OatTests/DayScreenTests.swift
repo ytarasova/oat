@@ -167,6 +167,33 @@ private final class Zone: @unchecked Sendable {
     }
 }
 
+@MainActor @Test func removingAMealThatIsNotThereSaysSoInsteadOfMealRemoved() async throws {
+    let day = try screen()
+    let stranger = LoggedMeal(eatenAt: noon, text: "never logged", items: [])
+    day.remove(stranger)
+    #expect(day.notice == "Oat could not save that. Try again.")
+    #expect(day.removed == nil, "an undo was offered for a meal that was never removed")
+}
+
+@MainActor @Test func aDayThatCannotBeReadShowsNoMealsFromTheDayBefore() async throws {
+    let clock = Clock()
+    let meal = LoggedMeal(eatenAt: clock.now, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+    let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url))
+    try mealStore(container).log(meal)
+    let day = try screen(clock: clock, store: container)
+    #expect(day.dayMeals == [meal])
+    // The file is damaged under the open store, so the next day's read fails.
+    for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
+        try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
+    }
+    day.showBefore()
+    #expect(day.notice == "Oat could not read your meals for this day.")
+    #expect(day.dayMeals.isEmpty, "the meals of the day before stay under the new day's title")
+    #expect(day.nutrition == Nutrition())
+}
+
 @MainActor @Test func anErrorIsNeverHiddenBehindTheReasonAMealCannotBeRead() async throws {
     let day = try screen(unavailable: "Turn on Apple Intelligence.") { _ in throw Offline() }
     #expect(day.messages == ["Turn on Apple Intelligence."])

@@ -7,10 +7,11 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
-NUTRIENTS = ("key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tper_row\n"
-             "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\n"
-             "sodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
-             "calories\t1008\tCalories\tkcal\tMacros\treference\t2000\t\t1\n")
+# The last row stops before its empty colour cell, as an editor that trims trailing tabs saves it.
+NUTRIENTS = ("key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\n"
+             "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\n"
+             "sodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+             "calories\t1008\tCalories\tkcal\tMacros\treference\t2000\n")
 FOODS = "id\tname\tprotein\tsodium\tcalories\n1\tPeanut butter, smooth\t25\t400\t590\n2\tOats\t13\t2\t380\n3\tBananas, raw\t1\t1\t89\n4\tDates, medjool\t1\t1\t277\n5\tPopovers, dry mix\t1\t1\t300\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\nlearned_items_sent_to_the_model\t50\nreader_model\tsome/model\n")

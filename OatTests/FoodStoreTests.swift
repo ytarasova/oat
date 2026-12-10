@@ -43,6 +43,19 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     return try use(FoodStore(path: copy.path))
 }
 
+/// A copy of the test database with one setting changed, removed when `use` returns.
+func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws -> T) throws -> T {
+    _ = try fixtureFoods()
+    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
+    try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    var db: OpaquePointer?
+    sqlite3_open(copy.path, &db)
+    #expect(sqlite3_exec(db, "update setting set value = '\(value)' where key = '\(key)'", nil, nil, nil) == SQLITE_OK)
+    sqlite3_close(db)
+    return try use(FoodStore(path: copy.path))
+}
+
 @Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
     let testFoods = try fixtureFoods()
     let rows = try dataRows(fixture("data/nutrients.tsv"))
@@ -51,9 +64,11 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     #expect(testFoods.nutrients.map(\.unit) == rows.map { $0["unit"]! })
     #expect(testFoods.nutrients.map(\.group) == rows.map { $0["group"]! })
     #expect(testFoods.nutrients.map(\.kind.rawValue) == rows.map { $0["kind"]! })
-    #expect(testFoods.nutrients.map(\.target) == rows.map { Double($0["target"]!)! })
+    #expect(testFoods.nutrients.map(\.defaultTarget) == rows.map { Double($0["target"]!)! })
     #expect(testFoods.nutrients.map(\.colour) == rows.map { $0["colour"]! })
-    #expect(testFoods.nutrients.map(\.perRow) == rows.map { Int($0["per_row"]!)! })
+    // A group's width is one row of groups.tsv, however many nutrients are in the group.
+    let perRow = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, Int($0["per_row"]!)!) })
+    #expect(testFoods.nutrients.map(\.perRow) == rows.map { perRow[$0["group"]!]! })
 }
 
 @Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
@@ -63,6 +78,14 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
     #expect(testFoods.foodUnit == rows["food_amount_unit"])
     #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
+    #expect(testFoods.valuesPerOfEarlierMeals == Double(rows["grams_the_values_of_earlier_meals_are_for"]!))
+}
+
+@Test func theEarlierMealsWeightDoesNotFollowTheMainSetting() throws {
+    try withSetting("grams_the_nutrient_values_are_for", "50") { changed in
+        #expect(changed.valuesPer == 50)
+        #expect(changed.valuesPerOfEarlierMeals == 100)
+    }
 }
 
 @Test func findReturnsFoodsHoldingEveryWord() throws {
@@ -93,6 +116,16 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
         #expect(food.values == Dictionary(uniqueKeysWithValues: testFoods.nutrients.compactMap { n in Double(row[n.key]!).map { (n.key, $0) } }))
     }
     #expect(try testFoods.find("Milk, skim", limit: 1).first?.values["iron"] == nil, "the fixture's skim milk has no iron value")
+}
+
+@Test func aFoodIsFoundByItsIdWithTheSameValuesAsBySearch() throws {
+    let testFoods = try fixtureFoods()
+    for row in try dataRows(fixture("data/foods.tsv")) {
+        let byId = try #require(try testFoods.food(Int(row["id"]!)!), "no food \(row["id"]!)")
+        #expect(byId.name == row["name"])
+        #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
+    }
+    #expect(try testFoods.food(999_999) == nil)
 }
 
 @Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {

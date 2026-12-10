@@ -149,7 +149,7 @@ private let reachA = Tracker(nutrient: reach, target: 50)
 private let limitB = Tracker(nutrient: limit, target: 2300)
 private let trackers = [reachA, limitB]
 /// A nutrient to look at against a daily value, with nothing to meet.
-private let referenceC = Tracker(nutrient: Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reference, target: 10, colour: "", perRow: 1), target: 10)
+private let referenceC = Tracker(nutrient: Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reference, defaultTarget: 10, colour: "", perRow: 1), target: 10)
 
 extension PeriodSummary {
     /// The whole of 2026, seen from a later day: a finished period, so these tests need not name one.

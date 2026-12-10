@@ -8,8 +8,9 @@ struct Nutrient: Equatable, Sendable {
     let unit: String
     let group: String
     let kind: Kind
-    /// The daily amount for every person who has not set their own.
-    let target: Double
+    /// The daily amount for every person who has not set their own. A person's own target, when there is one, is a
+    /// `Tracker`'s and overrides this.
+    let defaultTarget: Double
     /// The name of a `Theme` bar colour; any other name gets the plain bar.
     let colour: String
     /// How many of its group's nutrients sit side by side on the group's card.
@@ -20,8 +21,8 @@ struct Nutrient: Equatable, Sendable {
 struct TrackerGroup: Equatable, Sendable {
     let trackers: [Tracker]
     var name: String { trackers[0].nutrient.group }
-    /// Tells one card from another even when the data lists a group in two runs of rows.
-    var id: String { trackers[0].nutrient.key }
+    /// A group is listed once in `groups.tsv` and the nutrients come grouped, so its name tells one card from another.
+    var id: String { name }
     /// How many trackers sit side by side on the card.
     var perRow: Int { trackers[0].nutrient.perRow }
 
@@ -70,21 +71,9 @@ struct Tracker: Equatable, Sendable {
         }
     }
 
-    /// What the day says: "12 of 50" and the unit; "at least" before it when a food had no value; past a limit,
-    /// the amount, the unit and how much over. Over a limit is said in words, never in red: DESIGN.md, Voice.
-    func text(for nutrition: Nutrition) -> String {
-        let eaten = Self.number(nutrition.amount(nutrient.key)), atLeast = nutrition.isAtLeast(nutrient.key) ? "at least " : ""
-        if let over = over(nutrition) { return "\(atLeast)\(eaten) \(nutrient.unit), \(Self.number(over)) over" }
-        return "\(atLeast)\(eaten) of \(Self.number(target)) \(nutrient.unit)"
-    }
-
-    /// A value as the card shows it: one decimal under ten, none above.
-    private static func shown(_ value: Double) -> Double {
+    /// A value as the card shows it: one decimal under ten, none above. `isMet` and `over` judge this, and the
+    /// card's text (`text(for:)`, in the screens) writes this, so the two cannot round apart.
+    static func shown(_ value: Double) -> Double {
         value < 10 ? (value * 10).rounded() / 10 : value.rounded()
-    }
-
-    /// "1.7", "12", "2,300".
-    private static func number(_ value: Double) -> String {
-        shown(value).formatted(.number.precision(.fractionLength(0...1)))
     }
 }

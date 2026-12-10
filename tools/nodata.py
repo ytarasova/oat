@@ -106,7 +106,8 @@ def excused(key, rel):
 def table(path):
     with open(path, encoding="utf-8") as f:
         lines = [l.rstrip("\n").split("\t") for l in f if l.strip()]
-    return [dict(zip(lines[0], row)) for row in lines[1:]]
+    # A row that stops early (an empty last cell with no tab after it) has empty cells, as build_db.py reads it.
+    return [dict(zip(lines[0], row + [""] * (len(lines[0]) - len(row)))) for row in lines[1:]]
 
 
 def word(text, flags=0):

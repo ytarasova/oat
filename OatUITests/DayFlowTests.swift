@@ -57,7 +57,8 @@ final class DayFlowTests: XCTestCase {
         // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
         let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
         let before = calories.label
-        XCTAssertNotEqual(before, "Calories, 0 of 2,000 kcal")
+        // Whatever the day's target is, the empty day starts at 0.
+        XCTAssertFalse(before.contains(", 0 of "), "the meal's calories read as an empty day: \(before)")
         let amounts = app.textFields.matching(identifier: "amount")
         let grams = amounts.element(boundBy: amounts.count - 1)
         grams.tap()

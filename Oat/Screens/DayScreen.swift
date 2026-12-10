@@ -277,7 +277,11 @@ import Observation
         strip = []
         guard kind != .day else {
             do { dayMeals = try meals.meals(from: day, to: calendar.date(byAdding: .day, value: 1, to: day)!) }
-            catch { notice = "Oat could not read your meals for this day." }
+            catch {
+                // Nothing from the day before may stay under this day's title.
+                dayMeals = []
+                notice = "Oat could not read your meals for this day."
+            }
             return
         }
         dayMeals = []
