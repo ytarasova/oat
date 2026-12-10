@@ -1,6 +1,6 @@
 # The data folder
 
-Four tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+Five tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
 
 ## foods.tsv
 
@@ -12,24 +12,30 @@ One row per food. It comes from USDA FoodData Central, SR Legacy, through `make 
 
 ## nutrients.tsv
 
-One row per nutrient Oat can track. Written by hand. The row order is the order on screen. Add a row here and its column in `foods.tsv` to add a nutrient.
+One row per nutrient Oat can track. Written by hand. A group's nutrients are listed in the order on screen; the order of the groups is in `groups.tsv`. Add a row here and its column in `foods.tsv` to add a nutrient, with no code changed.
 
 - `key`: the short name, the same as the column in `foods.tsv`.
 - `usda_nutrient_id`: USDA's number for the nutrient, used by `make foods` to find its values.
 - `name`: what the person reads.
 - `unit`: `g`, `mg`, `µg` or `kcal`; foods, targets and totals are all in it.
-- `group`: the heading it is listed under.
-- `kind`: how the daily target works.
+- `group`: the heading it is listed under: the `name` of a row in `groups.tsv`. A name that is not there stops the build and names the line.
+- `kind`: how the daily target works. The three kinds are behaviours written in code (what "reach", "limit" and "reference" do on screen), so a new nutrient needs no code but a new kind does.
   - `reach`: a daily amount to reach.
   - `limit`: a daily amount to stay under.
   - `reference`: shown against a daily value, with nothing to meet.
-- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero.
-- `colour`: the name of a bar colour in `DESIGN.md` (`green`, `amber`, `blue`, `lilac`) for its bar. Empty, or a name that is not one of these, means the plain bar.
-- `per_row`: how many of the group's nutrients sit side by side on its card, `1` or `2`. Every row of a group gives the same number. At the largest text sizes the app shows one per row whatever this says.
+- `target`: the default daily amount, in `unit`, for every person who has not set their own. Above zero. The app calls it the default target. A person's own target comes in a later version, is kept apart from this and overrides it for that person; this row stays the default.
+- `colour`: the name of a bar colour in `DESIGN.md` (`green`, `amber`, `blue`, `lilac`) for its bar. Empty, or a name that is not one of these, means the plain bar. A row may end before this cell.
+
+## groups.tsv
+
+One row per group, which is one card on the day. Written by hand. The row order is the order of the cards on screen.
+
+- `name`: the group's name, as `nutrients.tsv` gives it in `group`. Listed once.
+- `per_row`: how many of the group's nutrients sit side by side on its card, `1` or `2`. One whole number of 1 or more, once for the group. At the largest text sizes the app shows one per row whatever this says.
 
 ## portions.tsv
 
-One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out.
+One row per household measure of a food, such as "1 cup" or "1 slice". It comes from USDA's `food_portion.csv` through `make foods`; do not edit it by hand. USDA rows with no weight or no name are left out. The app does not read this file yet: the hosted reader that comes next uses it.
 
 - `food`: the `id` of the food in `foods.tsv`.
 - `name`: the measure, as a person says it.
@@ -41,8 +47,8 @@ Limits built into the app, the label for food amounts, and the name of the model
 
 - `most_grams_of_one_food_in_a_meal`: the largest amount Oat accepts for one food in one meal. It is an amount a person ate, not a portion size. 5000 g is far past what one person eats at a sitting. The five USDA portions of 5,000 g or more (a whole waxgourd and four whole turkeys) are USDA's own and are not something to eat at one sitting, so the limit does not need to allow them. An amount above the limit is refused: nothing is logged, and the person is asked to say the meal again.
 - `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.
-- `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal.
-- `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs.
+- `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal. It describes `foods.tsv` itself, the unit its amounts are in: changing it means changing that file too.
+- `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs. It describes `foods.tsv` itself, the weight its values are for: changing it means changing that file too.
 - `grams_the_values_of_earlier_meals_are_for`: the weight of food the values are for in meals stored by an earlier version of the app, which kept no weight with them (100, the USDA weight the app used then). It describes meals already stored: never change it, and do not change it along with the setting above. Changing `grams_the_nutrient_values_are_for` leaves those meals' totals as they were.
 - `learned_items_sent_to_the_model` and `reader_model`: nothing reads either until the hosted reader that comes in the next plan lands. The build still requires both.
 - `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.

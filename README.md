@@ -60,6 +60,12 @@ make foods        # rebuild data/foods.tsv and data/portions.tsv from the USDA d
 make match        # on a Mac with Apple Intelligence: what twenty meals are matched to
 ```
 
+What `make nodata` catches: a food, nutrient key or name, unit, group, bar colour or household measure written as a Swift string (a number only that equals a limit or default target in `data/`), and a layer that imports what it should not. It reads the names from `data/` each run. A `// nodata: <reason>` comment on a line silences the data finding there and is printed on every run.
+
+What it cannot see: a food or measure word inside a longer sentence, a name built from parts at run time, a bare measure size such as `let cup = 240.0`, a measure word that is not in the data or is used as an identifier (`case cup`), the one-letter unit `g` as an identifier, and layout arguments that continue on the next line.
+
+Its named exceptions, each printed by the check: the field name `grams` (the stored meal shape), the reader's prompt in `Oat/Services/MealReader.swift` (which goes with that file), Swift and SwiftUI names that equal a food (`Date`, `date`, `popover`) as identifiers only, and the bar colour names in `Oat/Theme.swift`.
+
 ## How the code is laid out
 
 Foods, nutrients, daily targets, units and limits are rows in `data/` (see
