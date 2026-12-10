@@ -36,8 +36,7 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
 }
 
 /// A meal read from what the person typed, not logged until they say so.
-struct ProposedMeal: Identifiable, Equatable, Sendable {
-    let id = UUID()
+struct ProposedMeal: Equatable, Sendable {
     /// What the person said for it; in a chat, the words that began the meal, not its changes.
     var text: String
     var items: [ProposedItem]

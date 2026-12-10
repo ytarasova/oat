@@ -19,7 +19,7 @@ extension ReadFailure {
         case .timedOut: "Reading that took too long. Try again in a moment. Your text is still here."
         case .cutShort: "That was too long to read in one go. Try a shorter meal, or send it in parts. Your text is still here."
         case .malformed: "Oat could not make sense of the answer it got. Try again. Your text is still here."
-        case .unknownFood: "Oat could not match one of the foods. Try again. Your text is still here."
+        case .unknownFood(let words): "Oat could not match \"\(words)\". Try naming it another way. Your text is still here."
         case .impossibleAmount: "Oat was given an amount no one could eat. Try again, saying how much you had. Your text is still here."
         case .tooManyRequests: "Oat could not settle on the foods in that. Try naming each food plainly. Your text is still here."
         }

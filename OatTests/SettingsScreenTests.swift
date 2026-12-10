@@ -149,7 +149,9 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
     #expect(screen.learned == "Oat has learned 1 dish and 1 food choice.")
     let unreadable = SettingsScreen(save: { _ in }, read: { nil }, remove: {}, learned: { throw Locked() }, forgetLearned: {})
     #expect(unreadable.learnedMessage == "Oat could not look at what it learned.")
-    #expect(!unreadable.canForget)
+    // Not knowing what is kept is when a person may most want it gone: the control stays on.
+    #expect(unreadable.canForget, "forgetting was off when Oat could not count what it learned")
+    #expect(unreadable.forgetLabel == "Forget what Oat learned")
 }
 
 @MainActor @Test func aForgetThatWorksAfterAFailedOneClearsTheMessage() {

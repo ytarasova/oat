@@ -6,9 +6,9 @@ import os
 struct Exchange: Identifiable, Equatable {
     let id = UUID()
     let said: String
+    /// When its `startsNewMeal` is true, a meal was waiting and the model said these words began another, so the one
+    /// waiting was dropped: the reader says so only when a meal was waiting.
     var reply: ProposedMeal
-    /// A meal was waiting and the model said these words began another, so the one waiting was dropped.
-    var dropsEarlierMeal = false
 }
 
 /// The day screen's state and actions: which day is open, its meals, the chat about the meal waiting to be logged,
@@ -48,6 +48,8 @@ struct Exchange: Identifiable, Equatable {
     private(set) var logged: LoggedMeal?
     /// What logging that meal replaced in what Oat learned, so its undo takes the lesson back too; nil when it taught nothing.
     private var lesson: MemoryStore.Before?
+    /// Set when Cancel dropped a waiting meal, new each time, while "Not logged." shows.
+    private(set) var cancelled: UUID?
 
     init(meals: MealStore, learning: Learning, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
          calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading) {
@@ -81,9 +83,8 @@ struct Exchange: Identifiable, Equatable {
     var pending: ProposedMeal? { conversation.last?.reply }
     /// While a change is read, the meal it changes is neither logged nor dropped: its answer replaces it.
     var canLog: Bool { !reading && pending?.canLog == true }
-    var canCancel: Bool { !reading && pending != nil }
-    /// An amount or a food of the waiting meal can be changed by hand, except while a change is read: its answer
-    /// replaces the meal sent with it, so an edit made then would be lost.
+    /// The waiting meal can be cancelled, and an amount or a food of it changed by hand, except while a change is read:
+    /// its answer replaces the meal sent with it, so an edit made then would be lost.
     var canEdit: Bool { !reading && pending != nil }
 
     /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
@@ -133,26 +134,27 @@ struct Exchange: Identifiable, Equatable {
         let text = draft.trimmingCharacters(in: .whitespaces)
         reading = true
         notice = nil
+        cancelled = nil
         defer { reading = false }
         do {
-            let reading: Reading
+            let answer: Reading
             if let recalled = recall(text) {
                 var meal = recalled.meal
                 // The line stays short so the first amount stays in sight at the largest text; the note follows the foods.
                 meal.reply = fromMemory
                 meal.note = recalled.lostFood ? lostFood : nil
-                reading = .meal(meal)
+                answer = .meal(meal)
             } else {
-                reading = try await read(text, pending, taught())
+                answer = try await read(text, pending, taught())
             }
-            switch reading {
+            switch answer {
             case .meal(var meal):
-                // The model said these words began another meal: the one waiting goes, as Cancel would drop it.
-                let dropped = meal.startsNewMeal && !chat.isEmpty
-                if dropped { droppedChat = chat; chat = [] }
+                // The model said these words began another meal: the one waiting goes, as Cancel would drop it. The
+                // reader says so only when a meal was waiting.
+                if meal.startsNewMeal { droppedChat = chat; chat = [] }
                 // The words that began the meal: its changes ("skim, not whole") read as things eaten on the day's card.
                 meal.text = chat.first?.said ?? text
-                chat.append(Exchange(said: text, reply: meal, dropsEarlierMeal: dropped))
+                chat.append(Exchange(said: text, reply: meal))
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
             case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
@@ -195,6 +197,7 @@ struct Exchange: Identifiable, Equatable {
             todayDate = dateOf(entry.eatenAt)
             go(to: todayDate)
             chat = []
+            droppedChat = nil
             logged = entry
             // Learned once the meal is in, so nothing is learned from a meal that was not logged. A lesson that fails
             // leaves the meal logged: the next time, those words go to the model as if new.
@@ -205,11 +208,13 @@ struct Exchange: Identifiable, Equatable {
         }
     }
 
-    /// Drops the waiting meal and its chat; nothing is logged.
+    /// Drops the waiting meal and its chat; nothing is logged, and "Not logged." says so for a while.
     func cancel() {
-        guard canCancel else { return }
+        guard canEdit else { return }
         chat = []
+        droppedChat = nil
         notice = nil
+        cancelled = UUID()
     }
 
     /// The amount of one food of the waiting meal, as the person typed it. A typed number needs no reading.
@@ -248,13 +253,19 @@ struct Exchange: Identifiable, Equatable {
         }
     }
 
-    /// Everything learned was forgotten: Undo of the meal just logged takes the meal back and puts nothing learned back.
-    func dropLesson() { lesson = nil }
+    /// Forgets every dish and food choice. Undo of the meal just logged then takes the meal back and puts nothing
+    /// learned back, and a meal from memory still waiting no longer says it is from what Oat learned.
+    func forgetLearned() throws {
+        try learning.memory.forget()
+        lesson = nil
+        for index in chat.indices where chat[index].reply.reply == fromMemory { chat[index].reply.reply = nil }
+    }
 
-    /// The undo offer has shown for its time.
+    /// The undo offer, or "Not logged." after Cancel, has shown for its time.
     func dismissUndo() {
         removed = nil
         logged = nil
+        cancelled = nil
     }
 
     /// Saves, then updates the screen; the day is read again last, so an error reading it is the one that shows.
@@ -277,6 +288,7 @@ struct Exchange: Identifiable, Equatable {
         notice = nil
         removed = nil
         logged = nil
+        cancelled = nil
     }
 
     private func load() {
@@ -294,7 +306,7 @@ struct Exchange: Identifiable, Equatable {
 
     /// Whether the chat just dropped can come back: only while the new meal's first reply is the whole chat. The next
     /// send that is read, Log meal and Cancel each end it.
-    var canBringBack: Bool { !reading && isToday && droppedChat != nil && chat.count == 1 && chat.first?.dropsEarlierMeal == true }
+    var canBringBack: Bool { !reading && isToday && droppedChat != nil && chat.count == 1 && chat.first?.reply.startsNewMeal == true }
 
     /// Restores the dropped meal as the waiting one, with its chat and the amounts typed into it, and discards the new one.
     func bringBack() {

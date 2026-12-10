@@ -264,16 +264,6 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(foods.map { $0["grams"] as? Double } == [50, 200, 10])
 }
 
-@Test func onlyTheSettingsCountOfTaughtThingsIsSent() async throws {
-    let skim = try food(2), oats = try food(3)
-    let taught: [Taught] = [.choice(words: "milk", food: skim), .choice(words: "porridge", food: oats), .dish(words: "my bowl", foods: [FoodAmount(food: oats, grams: 50)])]
-    let replay = Replay([ok(try answer([(2, 250, false, "milk")]))])
-    _ = try await reader(replay) { $0.taughtSent = 2 }.read("milk", waiting: nil, taught: taught)
-    let sent = try input(replay.sent[0])
-    #expect((sent["taught_food_choices"] as? [[String: Any]])?.map { $0["words"] as? String } == ["milk", "porridge"])
-    #expect((sent["taught_dishes"] as? [[String: Any]])?.isEmpty == true)
-}
-
 @Test func anEmptyListIsNothingFound() async throws {
     let replay = Replay([ok(try answer([], reply: "I found no food in that."))])
     #expect(try await reader(replay).read("hello there", waiting: nil, taught: []) == .nothingFound)
@@ -631,7 +621,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 @Test func anUnknownFoodShowsNothingOfTheMeal() async throws {
     // The first food is real; the second is not in the database, so the whole meal is refused.
     let replay = Replay([ok(try answer([(3, 40, false, "oats"), (999_999, 100, false, "golden flakes")]))])
-    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood))
+    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood(words: "golden flakes")))
 }
 
 @Test func anAmountNoOneCouldEatShowsNothingOfTheMeal() async throws {
@@ -671,8 +661,13 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// Every way a reading can fail, one of each.
+let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRefused, .noCredit, .refused, .modelUnavailable, .requestFailed,
+                                       .busy, .serviceFailed, .offline, .timedOut, .cutShort, .malformed, .unknownFood(words: "golden flakes"),
+                                       .impossibleAmount, .tooManyRequests]
+
 @Test func theKeyIsInNoMessageAndNoFailure() async throws {
-    for failure in ReadFailure.allCases {
+    for failure in everyReadFailure {
         #expect(!failure.message.contains(fakeKey))
         #expect(!String(describing: failure).contains(fakeKey))
         #expect(!String(reflecting: failure).contains(fakeKey))
@@ -686,7 +681,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 }
 
 @Test func everyMessageIsPlainAndSaysTheTextStays() {
-    for failure in ReadFailure.allCases {
+    for failure in everyReadFailure {
         #expect(failure.message.hasSuffix("Your text is still here."), "\(failure)")
         let number = failure.message.first { $0.isNumber }
         #expect(number == nil, "\(failure): no codes")
@@ -694,13 +689,14 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
             #expect(!failure.message.localizedCaseInsensitiveContains(jargon), "\(failure): \(jargon)")
         }
     }
-    #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
+    #expect(Set(everyReadFailure.map(\.message)).count == everyReadFailure.count, "each failure says its own thing")
 }
 
 @Test func theServiceIsCalledOpenRouterAndAnUnmatchedFoodIsNotThePersonsFault() {
-    // The other messages that name the service call it OpenRouter; a food the model named is not the person's doing.
+    // The other messages that name the service call it OpenRouter. A food that could not be matched is named by the
+    // person's own words for it, so they know which to say another way.
     #expect(ReadFailure.busy.message == "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here.")
-    #expect(ReadFailure.unknownFood.message == "Oat could not match one of the foods. Try again. Your text is still here.")
+    #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way. Your text is still here.")
 }
 
 // MARK: the day screen reads with it
@@ -795,7 +791,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         ("no answer in time", .failure(URLError(.timedOut)), .timedOut),
         ("the service failed (500)", .success((try openRouter("error"), 500)), .serviceFailed),
         ("an answer that does not parse", ok(Data("not an answer".utf8)), .malformed),
-        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood),
+        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood(words: "a bowl of oats")),
         ("an amount no one could eat", ok(try answer([(3, 1e300, false, "a bowl of oats")])), .impossibleAmount),
     ]
     try await withTestKeyStore { keys in

@@ -13,7 +13,8 @@ final class DayFlowTests: XCTestCase {
     private let noCredit = "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
     private let busy = "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here."
     private let offline = "Oat needs a connection to read a meal. Your text is still here."
-    private let unknownFood = "Oat could not match one of the foods. Try again. Your text is still here."
+    // The recorded answer names its unknown food by the person's words "a bowl of oats".
+    private let unknownFood = "Oat could not match \"a bowl of oats\". Try naming it another way. Your text is still here."
     private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
@@ -225,6 +226,10 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(said(app).count, 1)
         try expectFoods(app, "oats-and-milk")
         sleep(1)
+        // The waiting reply comes into view, as after sending: the buttons in the bar are about a meal in sight.
+        let firstFood = app.staticTexts.matching(identifier: "food").firstMatch
+        XCTAssertTrue(firstFood.frame.minY >= 0 && firstFood.frame.maxY <= app.buttons["cancel"].frame.minY,
+                      "the waiting meal is out of sight back on today: \(firstFood.frame)")
         shot("4i1-back-to-today")
 
         // Words the model takes for a new meal, not a change: the meal waiting is dropped, as Cancel would, and the
@@ -255,6 +260,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal waiting")
         XCTAssertEqual(said(app).count, 0, "Cancel left the chat")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "Cancel logged the meal")
+        // Cancel says so, in the undo bar's capsule, with nothing offered back.
+        XCTAssertEqual(app.staticTexts["undoText"].label, "Not logged.", "Cancel made the meal vanish with no word")
+        XCTAssertFalse(app.buttons["undo"].exists, "Cancel offers something back")
         shot("4j-cancelled")
 
         // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.

@@ -91,6 +91,8 @@ struct SettingsView: View {
             .padding(Theme.screenPadding)
         }
         .scrollDismissesKeyboard(.interactively)
+        // A line scrolled up to the sheet's top edge fades there instead of being cut mid-letter.
+        .safeAreaInset(edge: .top, spacing: 0) { TopStrip() }
         .presentationBackground(Theme.sky)
         // The screen lives as long as the app: each time the sheet opens it looks at the Keychain again, and what was
         // pasted and not saved is gone when it closes.
@@ -107,7 +109,7 @@ struct SettingsView: View {
             .padding(.vertical, -Theme.unit * 1.5)
             .accessibilityIdentifier("keyInfo")
             .popover(isPresented: $explaining) {
-                Text("OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what Oat learned from the meals you logged, and nothing else about you.")
+                Text(screen.keyInfo)
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: Theme.unit * 34)

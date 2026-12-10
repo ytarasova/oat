@@ -145,12 +145,12 @@ private actor Gate {
     let reader = Reader(.meal(two), .meal(another))
     let day = try screen { reader.read($0, $1, $2) }
     await day.send()
-    #expect(day.conversation.first?.dropsEarlierMeal == false)
+    #expect(day.conversation.first?.reply.startsNewMeal == false)
     day.draft = "a"
     await day.send()
     #expect(reader.asked[1].waiting != nil, "the new sentence was not read against the meal waiting")
     #expect(day.conversation.map(\.said) == ["a"], "the meal before stayed in the chat")
-    #expect(day.conversation.first?.dropsEarlierMeal == true)
+    #expect(day.conversation.first?.reply.startsNewMeal == true)
     #expect(day.pending?.items == another.items)
     #expect(day.dayMeals.isEmpty, "the dropped meal was logged")
     day.log()
@@ -211,7 +211,7 @@ private actor Gate {
     let sending = Task { await day.send() }
     while !day.reading { await Task.yield() }
     #expect(!day.canLog)
-    #expect(!day.canCancel)
+    #expect(!day.canEdit)
     day.log()
     day.cancel()
     #expect(day.dayMeals.isEmpty, "a meal was logged while its change was read")
@@ -219,7 +219,7 @@ private actor Gate {
     await gate.open()
     await sending.value
     #expect(day.conversation.count == 2)
-    #expect(day.canLog && day.canCancel)
+    #expect(day.canLog && day.canEdit)
 }
 
 /// The answer to a change replaces the waiting meal, so an edit made while it is read would be lost or, worse, logged
@@ -344,7 +344,7 @@ private actor Gate {
     day.removeFood(try #require(day.pending?.items.first).id)
     #expect(day.pending?.items.isEmpty == true)
     #expect(!day.canLog)
-    #expect(day.canCancel)
+    #expect(day.canEdit)
 }
 
 /// The conversation belongs to today's input bar: a past day shows none and cannot log it, today shows it again, and
@@ -491,7 +491,7 @@ private actor Gate {
 }
 
 @MainActor @Test func aReadingTheHostedReaderRefusedSaysWhyKeepsTheTextAndLogsNothing() async throws {
-    for failure in ReadFailure.allCases {
+    for failure in everyReadFailure {
         let day = try screen { _, _, _ in .failed(failure) }
         await day.send()
         print("\(failure): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"; waiting meal: \(day.pending == nil ? "none" : "shown"); meals logged: \(day.dayMeals.count)")
@@ -893,11 +893,35 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     try await sendAndLog(day, "oats")
     day.dismissUndo()
     try await sendAndLog(day, "oats")
-    try memory.forget()
-    day.dropLesson()
+    try day.forgetLearned()
     day.undo()
     #expect(day.dayMeals.count == 1, "undo did not take the meal back")
     #expect(try memory.count() == (0, 0), "undo brought back what was forgotten")
+}
+
+/// Forgetting while a meal from memory waits: its line no longer says it comes from what Oat learned; the meal stays.
+@MainActor @Test func forgettingDropsTheLineOfAMealFromMemory() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
+    day.draft = "oats"
+    await day.send()
+    #expect(day.pending?.reply == day.fromMemory)
+    try day.forgetLearned()
+    #expect(day.pending?.reply == nil, "the waiting meal still says it is from what Oat learned")
+    #expect(day.pending?.items.map(\.food.id) == [3], "forgetting dropped the waiting meal")
+    #expect(try memory.count() == (0, 0))
+}
+
+/// Cancel says so for a while, as Log meal and a removal do, with no button: nothing is offered back.
+@MainActor @Test func cancelSaysNotLoggedForAWhile() async throws {
+    let day = try screen()
+    await day.send()
+    #expect(day.cancelledNote == nil)
+    day.cancel()
+    #expect(day.cancelledNote == "Not logged.", "Cancel made the meal vanish with no word")
+    day.dismissUndo()
+    #expect(day.cancelledNote == nil)
 }
 
 /// What Oat learned is a help, not a need: when its store cannot be read, the sentence still goes to the model, with

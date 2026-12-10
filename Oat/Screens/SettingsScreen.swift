@@ -28,6 +28,8 @@ import Observation
     private(set) var learned: String?
     /// What went wrong with what Oat learned, in plain words.
     private(set) var learnedMessage: String?
+    /// What Oat learned could not be counted, so whether there is anything to forget is not known.
+    private var countFailed = false
 
     init(save: @escaping (String) throws -> Void, read: @escaping () throws -> String?, remove: @escaping () throws -> Void,
          learned: @escaping () throws -> (dishes: Int, choices: Int), forgetLearned: @escaping () throws -> Void) {
@@ -39,14 +41,18 @@ import Observation
         refresh()
     }
 
-    /// What Oat learns and where it goes, said once on the screen; the key's ⓘ says the same.
+    /// What Oat learns and where it goes, said once on the screen.
     var whatOatLearns: String {
         "When you log a meal, Oat keeps your words for it and the foods and amounts you chose, and sends them to OpenRouter with each meal you type."
     }
+    /// Behind the key's ⓘ: where a key comes from, what it costs, and what goes to OpenRouter, in step with `whatOatLearns`.
+    var keyInfo: String {
+        "OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what Oat learned from the meals you logged, and nothing else about you."
+    }
     /// The question asked before forgetting: what goes and what stays.
     var forgetQuestion: String { "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay." }
-    /// There is something to forget.
-    var canForget: Bool { learned != nil }
+    /// There is something to forget, or it could not be counted: not knowing is when a person may most want it gone.
+    var canForget: Bool { learned != nil || countFailed }
     /// The control's words, which say so when there is nothing to forget.
     var forgetLabel: String { canForget ? "Forget what Oat learned" : "Nothing learned yet" }
 
@@ -104,8 +110,10 @@ import Observation
             let (dishes, choices) = try countLearned()
             learned = dishes + choices == 0 ? nil
                 : "Oat has learned \(dishes == 1 ? "1 dish" : "\(dishes) dishes") and \(choices == 1 ? "1 food choice" : "\(choices) food choices")."
+            countFailed = false
         } catch {
             learned = nil
+            countFailed = true
             learnedMessage = "Oat could not look at what it learned."
         }
         do {
