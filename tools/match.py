@@ -130,9 +130,9 @@ def read_rows(path):
 
 def ids(row):
     """The food ids of a row's waiting meal and of what it says the person taught, with where each came from."""
-    for part in filter(str.strip, NAME.sub("", row["waiting"]).split(";")):
+    for part in filter(str.strip, row["waiting"].split(";")):
         yield "waiting", int(part.split()[0])
-    for entry in filter(str.strip, NAME.sub("", row["taught"]).split(";")):
+    for entry in filter(str.strip, row["taught"].split(";")):
         for part in entry.partition("=")[2].split("+"):
             yield "taught", int(part.split()[0])
 
