@@ -26,12 +26,12 @@ test: data
 	xcodegen
 	xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatTests test CODE_SIGNING_ALLOWED=NO
 
-# Read twenty meals with the real on-device model and print what each food was matched to.
-# Needs a Mac with Apple Intelligence on, so it is run by hand, not on CI.
+# Read every sentence of data/match.tsv with the app's reader and judge each answer against what its row accepts.
+# Fails unless every row passes. Needs the reader's model on this Mac, so it is run by hand, not on CI.
 match: data
 	mkdir -p build
 	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/MealReader.swift tools/match-check/main.swift -o build/match-check
-	./build/match-check Oat/oat.sqlite
+	./build/match-check Oat/oat.sqlite data/match.tsv | python3 tools/match.py data/match.tsv Oat/oat.sqlite
 
 # Redraws the app icon. By hand, when the icon's design changes; the PNG is committed.
 icon:

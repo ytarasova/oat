@@ -1,6 +1,6 @@
 # The data folder
 
-Four tab-separated files with a header row. `make data` builds them into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+Four tab-separated files with a header row, and `match.tsv` beside them. `make data` builds the four into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
 
 ## foods.tsv
 
@@ -46,3 +46,24 @@ Limits built into the app, the label for food amounts, and the name of the model
 - `learned_items_sent_to_the_model` and `reader_model` are not read by the app yet: the hosted reader that comes in the next plan reads them. The build still requires both.
 - `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
 - `reader_model`: the name of the model that reads a meal into foods and amounts.
+
+## match.tsv
+
+The yardstick the meal reader is held to, not built into the app. One row per sentence: first what a person would type, then changes to a meal that is waiting. `make match` reads every row with the app's reader (`tools/match-check`), judges each answer (`tools/match.py`), prints each row with `ok` or `miss` and the reason, then `N of M` for the M rows the file holds, and fails unless every row passes. Add a row for anything a person says that the list does not yet cover. Written by hand. A gram range is changed only with its reason, never to make a reader pass.
+
+- `sentence`: what the person says.
+- `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id with its name (`milk = 171269 [Milk, nonfat, ...]`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id [name] grams` joined by `+` (`my usual porridge = 169705 [Oats] 50 + ...`).
+- `waiting`: for a change, the meal waiting before it, as `id [name] grams` separated by `;`; empty for a new sentence.
+- `expect`: every food the answer must hold, separated by `;`, or `nothing` when the answer must hold no food. An empty cell stops the check, so a mistyped row never passes a reader that returns nothing. A food that has two fair readings is written as two specs joined by `|` (a bread or its toasted twin), and the answer may match either. When the whole row has two fair readings whose foods differ together (porridge cooked in water with a splash of milk, or dry oats with more milk), the readings are separated by `||`, and the answer passes if it fits any one of them. Each spec is words, then grams:
+  - a word: the food's database name must hold it as a whole word, ignoring case, with no stemming and no synonyms. `milk` does not take "Buttermilk" or "Milkshake", and `banana` does not take "Bananas": write the word as the database spells it.
+  - `-word`: the name must not hold it. These lists were chosen by reading every name the words take in today's database, so they hold only foods a person would accept.
+  - `#id`: exactly that food. A change keeps every food it does not touch as `#id` with its waiting grams.
+  - `-#id`: never that food, for the rare name whose words cannot tell it apart (a turkey skin whose name holds "meat").
+  - `[name]`: every id, in `expect`, `waiting` and `taught`, is followed by the food's database name in brackets, so a person can read the row (`#173227 [Beverages, tea, black, brewed, prepared with tap water] 250`). The name is only for reading; `--foods` fails if it is missing or is not the database's name, so it cannot drift.
+  - grams: `low-high`, or one number for an exact weight (a stated weight such as "200 g", "half of that", a taught dish). Both ends pass within 0.01 g, so a reader's 124.999 is still 125.
+  - `?`: the food is optional. Any food in the answer that no expected food takes is a miss.
+- `why`: why the row expects what it does, and why a range is wider than three times its low end.
+
+Every row has as many cells as the header (empty ones included), or the check stops and names the line. The check also stops when the reader gives a different number of answer lines than there are rows.
+
+The reader is the one function `read` in `tools/match-check/main.swift`: the sentence, the waiting meal or none, and what was taught, giving foods and grams or the reason for none. Another reader goes there and nothing else changes. To see, for each spec a row expects, how many database foods it takes, and that every id in `expect`, `waiting` and `taught` exists: `python3 tools/match.py data/match.tsv Oat/oat.sqlite --foods`. It fails when a spec takes no database food, since that row would ask for the impossible.
