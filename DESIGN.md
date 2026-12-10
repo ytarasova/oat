@@ -390,8 +390,8 @@ nutrient, say "at least".
   field, "Save", and once a key is kept, which key and "Remove key". No
   explaining line and no info button.
 - **Settings order**: the key card first, so it is on the first screen;
-  then "Trackers", a `title3` heading like "Key" with an info
-  button ("Daily targets. Hide a tracker to take it off the day and the
+  then "Trackers", a `title3` heading like "Key"; only this heading has an
+  info button ("Daily targets. Hide a tracker to take it off the day and the
   overview."), and one glass card per group, named and ordered as on the
   day; then "What Oat learned" and its card, last.
 - **Tracker row**: the name in `body` and under it a `label` note in muted
