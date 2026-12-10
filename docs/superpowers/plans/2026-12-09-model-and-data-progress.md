@@ -5,7 +5,7 @@ every state change, then committed and pushed.
 
 **Now (2026-12-10 14:49 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 15:48 UTC
+Watched: 2026-12-10 15:55 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -95,8 +95,8 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 | 2026-12-09 | "design a proper data model"; "build a proper app persistence - model - ... all the standard layers" | lessons, "Design the data model and the layers before the code": PR #10. general: PR #10 |
 | 2026-12-09 | "why I cant type past first character?" | lessons, "The owner's simulator is theirs": PR #10. general: PR #10 |
 | 2026-12-09 | "[the squeezed calendar] !!!" | lessons, "Look at every screenshot before it is shown": PR #10. general: PR #10 |
-| 2026-12-10 | "why so long?"; "can you speed it up?" | Ruling below (fewer review rounds); the lessons entry "One code read per behaviour change" is owed in a PR off main at the wrap-up. general: owed |
-| 2026-12-10 | "please remove all the stupid wording around openrouter, etc."; "nobody needs to know the implementation details there" | Being fixed on chat/approval-s2: the app's words name no service and explain nothing about how Oat works inside. The lessons entry "A screen says what a person must do, not how the app works" is owed in a PR off main at the wrap-up. general: owed |
+| 2026-12-10 | "why so long?"; "can you speed it up?" | lessons, "One code read per behaviour change": PR #14. general: PR #14 |
+| 2026-12-10 | "please remove all the stupid wording around openrouter, etc."; "nobody needs to know the implementation details there" | lessons, "A screen says what a person must do, not how the app works": PR #14. general: PR #14. The wording itself is being cut on chat/approval-s2 |
 
 ## Rulings
 
