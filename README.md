@@ -29,7 +29,9 @@ Voice, photos, suggestions and Apple Health are not built yet.
    replies with the whole meal again with that change; the earlier reply
    stays above, faded. If what you type is a different meal rather than a
    change, Oat says so, drops the one before without logging it, and starts
-   again from your new words. You can also type a new amount in the newest
+   again from your new words; if you meant an addition, tap "Bring it back"
+   beside that note for the meal before, as you left it, until you send
+   again, log or cancel. You can also type a new amount in the newest
    reply, which then counts as said, not a guess, or remove a food with its
    cross; a cleared amount cannot be logged. While a change is being read
    the amounts cannot be edited. If a change cannot be read, the message

@@ -263,6 +263,62 @@ private actor Gate {
     #expect(day.dayMeals.first?.items.map(\.name) == [onlyA.name])
 }
 
+/// Only an amount typed in is said: a cleared one is no amount, so the food stays a guess, and goes to the reader as one.
+@MainActor @Test func aClearedAmountStaysAGuessUntilAnAmountIsTyped() async throws {
+    let reader = Reader(.meal(two), .meal(two))
+    let day = try screen { reader.read($0, $1) }
+    await day.send()
+    let guessed = try #require(day.pending?.items.first)
+    #expect(guessed.amountIsGuess)
+    day.setAmount("", of: guessed.id)
+    #expect(day.pending?.items.first?.amountIsGuess == true, "a cleared amount reads as said")
+    day.draft = "no a"
+    await day.send()
+    #expect(reader.asked[1].waiting?.items.first?.amountIsGuess == true, "a cleared amount went to the reader as said")
+    let next = try #require(day.pending?.items.first)
+    day.setAmount("70", of: next.id)
+    #expect(day.pending?.items.first?.amountIsGuess == false)
+}
+
+/// The model may take an addition for a new meal and drop the one waiting: "Bring it back" restores it, chat and typed
+/// amounts and all, and discards the new one, until the next send, Log meal or Cancel.
+@MainActor @Test func aDroppedMealCanBeBroughtBackUntilTheNextSendLogOrCancel() async throws {
+    let reader = Reader(.meal(two), .meal(another), .meal(two), .meal(another), .meal(two), .meal(another), .meal(changed))
+    let day = try screen { reader.read($0, $1) }
+    await day.send()
+    #expect(!day.canBringBack, "nothing was dropped")
+    day.setAmount("45", of: try #require(day.pending?.items.last).id)
+    let before = day.conversation
+    day.draft = "a"
+    await day.send()
+    #expect(day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation == before, "the dropped meal did not come back as it was")
+    #expect(day.pending?.items.map(\.amountText) == ["100", "45"])
+    #expect(!day.canBringBack)
+    day.log()
+    #expect(day.dayMeals.map { $0.items.map(\.grams) } == [[100, 45]], "the meal brought back is not the one logged")
+    // Gone after Cancel.
+    day.draft = "both"
+    await day.send()
+    day.draft = "a"
+    await day.send()
+    day.cancel()
+    #expect(!day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation.isEmpty, "Cancel's dropped meal came back")
+    // Gone after the next send.
+    day.draft = "both"
+    await day.send()
+    day.draft = "a"
+    await day.send()
+    day.draft = "no a"
+    await day.send()
+    #expect(!day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation.map(\.said) == ["a", "no a"], "a meal dropped before the last send came back")
+}
+
 @MainActor @Test func aClearedAmountOrOneNoOneCouldEatBlocksLog() async throws {
     let day = try screen()
     await day.send()

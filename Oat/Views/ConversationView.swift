@@ -12,26 +12,44 @@ struct ConversationView: View {
     var body: some View {
         ForEach(screen.conversation.dropLast()) { exchange in
             Said(text: exchange.said).id(exchange.id)
-            DroppedNote(exchange: exchange)
+            DroppedNote(screen: screen, exchange: exchange)
             EarlierReply(meal: exchange.reply, unit: screen.foodUnit)
         }
         if let newest = screen.conversation.last {
             Said(text: newest.said).id(newest.id)
-            DroppedNote(exchange: newest)
+            DroppedNote(screen: screen, exchange: newest)
             NewestReply(screen: screen, meal: newest.reply).id(Self.replyID(newest.id))
         }
     }
 }
 
-/// Over a reply whose words began another meal: the meal before is gone, not logged.
+/// Over a reply whose words began another meal: the meal before is gone, not logged, and, until the next send, Log meal
+/// or Cancel, a way to bring it back, in a glass capsule like the undo bar's.
 private struct DroppedNote: View {
+    let screen: DayScreen
     let exchange: Exchange
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let note = exchange.droppedNote {
-            Text(note).font(.caption).foregroundStyle(Theme.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("dropped")
+            // At accessibility sizes the button goes under the note, so neither breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
+            layout {
+                Text(note).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("dropped")
+                if screen.canBringBack {
+                    Button(screen.bringBackLabel, action: screen.bringBack)
+                        .fontWeight(.medium).foregroundStyle(Theme.onSurface)
+                        .frame(minHeight: Theme.buttonHeight)
+                        .accessibilityIdentifier("bringBack")
+                }
+            }
+            .font(.caption)
+            .padding(.horizontal, Theme.cardPadding)
+            .padding(.vertical, Theme.unit / 2)
+            .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
         }
     }
 }

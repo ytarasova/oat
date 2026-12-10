@@ -131,7 +131,7 @@ struct Exchange: Identifiable, Equatable {
             case .meal(var meal):
                 // The model said these words began another meal: the one waiting goes, as Cancel would drop it.
                 let dropped = meal.startsNewMeal && !chat.isEmpty
-                if dropped { chat = [] }
+                if dropped { droppedChat = chat; chat = [] }
                 // The words that began the meal: its changes ("skim, not whole") read as things eaten on the day's card.
                 meal.text = chat.first?.said ?? text
                 chat.append(Exchange(said: text, reply: meal, dropsEarlierMeal: dropped))
@@ -232,9 +232,18 @@ struct Exchange: Identifiable, Equatable {
             notice = "Oat could not read your meals for this day."
         }
     }
-}
 
-extension DayScreen {
-    var canBringBack: Bool { false }
-    func bringBack() {}
+    /// The chat a new meal dropped, kept so the person can bring it back when the model took an addition for a new meal.
+    private var droppedChat: [Exchange]?
+
+    /// Whether the chat just dropped can come back: only while the new meal's first reply is the whole chat. The next
+    /// send that is read, Log meal and Cancel each end it.
+    var canBringBack: Bool { !reading && isToday && droppedChat != nil && chat.count == 1 && chat.first?.dropsEarlierMeal == true }
+
+    /// Restores the dropped meal as the waiting one, with its chat and the amounts typed into it, and discards the new one.
+    func bringBack() {
+        guard canBringBack, let earlier = droppedChat else { return }
+        chat = earlier
+        droppedChat = nil
+    }
 }

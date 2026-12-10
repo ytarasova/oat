@@ -263,6 +263,11 @@ nutrient, say "at least".
     tracker cards for the meal. Only the newest reply has fields and its
     remove controls; an earlier one is the same card in muted ink, each food
     as one line, "a guess" in words.
+- **Dropped note**: when the model takes the words for a new meal, the one
+  waiting is dropped and a glass box with `rounded.control` corners over the
+  new reply says so in `label` ink, with "Bring it back" beside it (under it
+  at accessibility sizes), at least 44 points tall, until the next send,
+  Log meal or Cancel, as the undo bar offers Undo.
 - **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
   while a meal waits, under a `label` line "Not logged yet.", so the keyboard
   never covers them; side by side, and
