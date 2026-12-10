@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 18:27 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 19:34 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 19:00 UTC
+Watched: 2026-12-10 19:34 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -27,7 +27,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Nothing dispatched. CI is running on PR #16 at a9892c1 (about 45m).
+- Outside this goal, on the owner's word ("I don't care for the old one", after choosing the frames): the new main screen (title menu, no gear, one paged nutrition card, rings under it): branch `home/paged-card`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s1`, opus, 1h 30m. Simulator "Oat walk" was recreated today as E8B82B29-B646-46F9-B127-649FF79EC229 (the old one was gone from the Mac).
 
 ## What is left
 
@@ -37,7 +37,6 @@ time left, read again at every state change.
 | Step | Waits on | Time left |
 | --- | --- | --- |
 | Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
-| Plan 5: PR #16 is open at a9892c1 against main and passes check-pr; it lands when its CI checks pass | PR #15, then CI | 1h 30m |
 | Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
@@ -72,7 +71,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 5 step 1: the speech service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md)
 - [x] Plan 5 step 2: the microphone in the input bar (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md)
 - [x] Plan 5 step 3: the voice walk and its UX review (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.3.md)
-- [x] Plan 5 step 4: the merge with the chat work, one code read and PR; #16 open, stacked on #15 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.4.md)
+- [x] Plan 5 step 4: the merge with the chat work, one code read and PR; #16 merged into main as 61057d6 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.4.md)
 - [x] G1 unit tests: 273 Swift and 112 Python, 0 failures, the run's own `make test` on the tree of dbed3a6 (voice/input, which holds every plan); baseline 27
 - [x] G2 no domain data in code: `make nodata` exit 0, no finding, on acd11ed by the run; baseline 2 files, 224 lines
 - [x] G3 the walk: `make shots` 5 of 5 walks, 118 screenshots, the run's own on dbed3a6; baseline 1 passed
@@ -182,3 +181,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 17:46 UTC: PR #16 (plan 5: say a meal with the microphone) open at 149b3b9, stacked on #15, check-pr ok. Gates G1, G2, G3, G5, G6, G7, G8 hold on the voice branch, which holds every plan; G4 waits on the owner's key
 - 2026-12-10 18:26 UTC: Owner on the week view: 'remove this' (the days-logged and targets-met lines) and 'move goals to the top' (the rings card, confirmed): done on voice/input at ad85988; the run's own rerun 273 Swift and 112 Python; the implementer's walk 5 of 5; 118 frames read by a fresh context, clean, pushed at evidence b69839a. PR #16 body updated. Owner also asked about Month and Year and about a paged nutrition card: proposals given, no decision yet, nothing built. The session restarted at 18:25 UTC; CI still runs on #15 and #16
 - 2026-12-10 18:27 UTC: PR #15 (plan 3) merged into main as 6065a93 under the owner's 'PRs into main, as they pass' and 'keep it': build, check-pr, design, secrets green on f68d5f4. G6 holds with a recorded reader. PR #16 retargeted to main; voice/input joined main at a9892c1 with no file changed; CI running
+- 2026-12-10 19:34 UTC: PR #16 (plan 5: voice, with the owner's two overview changes) merged into main as 61057d6: build, check-pr, design, secrets green on a9892c1 (two jobs were first cancelled by GitHub for lack of a macOS runner and rerun). Every plan's PR is merged: #11, #12, #13, #15, #16. G4 still waits on the owner's key. The owner chose the 'Today v' title menu from the design frames and asked for the new main screen now; it is being built on home/paged-card, outside this goal
