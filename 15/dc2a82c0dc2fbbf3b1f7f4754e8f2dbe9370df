@@ -1,0 +1,23 @@
+tools/match-check/main.swift
+  s_6c0d0b90f7a898::t_054fc0dcd89f99 34-36,64-65
+tools/match.py
+  s_6c0d0b90f7a898::t_62fec6bec41c8c 3,5-6,18-21,28-47,49-54,62-65,72-76,78-79,81,91-96,101,103,115-118,124-125,127,144-147
+tools/test_match.py
+  s_6c0d0b90f7a898::t_b7e8fe7d9e8332 56-68,87-92,134,137-145,162-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "15dc2a82c0dc2fbbf3b1f7f4754e8f2dbe9370df",
+  "prompts": {},
+  "sessions": {
+    "s_6c0d0b90f7a898": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6c0d0b90f7a898",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
