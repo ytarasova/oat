@@ -54,12 +54,14 @@ The yardstick the meal reader is held to, not built into the app. One row per se
 - `sentence`: what the person says.
 - `taught`: what the person taught Oat before, or empty. Entries are separated by `;`. A food choice is their words, `=`, and a food id (`milk = 171269`: by "milk" they mean that skim milk). A dish is their words, `=`, and its foods as `id grams` joined by `+` (`my usual porridge = 169705 50 + 171269 200`).
 - `waiting`: for a change, the meal waiting before it, as `id grams` separated by `;`; empty for a new sentence.
-- `expect`: every food the answer must hold, separated by `;`; empty means the answer must hold no food. Each food is words, then grams:
+- `expect`: every food the answer must hold, separated by `;`, or `nothing` when the answer must hold no food. An empty cell stops the check, so a mistyped row never passes a reader that returns nothing. A food that has two fair readings is written as two specs joined by `|` (oats cooked in water, or dry oats), and the answer may match either. Each spec is words, then grams:
   - a word: the food's database name must hold it as a whole word, ignoring case, with no stemming and no synonyms. `milk` does not take "Buttermilk" or "Milkshake", and `banana` does not take "Bananas": write the word as the database spells it.
   - `-word`: the name must not hold it. These lists were chosen by reading every name the words take in today's database, so they hold only foods a person would accept.
   - `#id`: exactly that food. A change keeps every food it does not touch as `#id` with its waiting grams.
-  - grams: `low-high`, or one number for an exact weight (a stated weight such as "200 g", "half of that", a taught dish).
+  - grams: `low-high`, or one number for an exact weight (a stated weight such as "200 g", "half of that", a taught dish). Both ends pass within 0.01 g, so a reader's 124.999 is still 125.
   - `?`: the food is optional. Any food in the answer that no expected food takes is a miss.
 - `why`: why the row expects what it does, and why a range is wider than three times its low end.
 
-The reader is the one function `read` in `tools/match-check/main.swift`: the sentence, the waiting meal or none, and what was taught, giving foods and grams or the reason for none. Another reader goes there and nothing else changes. To see, for each food a row expects, how many database foods it takes (and that every id exists): `python3 tools/match.py data/match.tsv Oat/oat.sqlite --foods`.
+Every row has as many cells as the header (empty ones included), or the check stops and names the line. The check also stops when the reader gives a different number of answer lines than there are rows.
+
+The reader is the one function `read` in `tools/match-check/main.swift`: the sentence, the waiting meal or none, and what was taught, giving foods and grams or the reason for none. Another reader goes there and nothing else changes. To see, for each spec a row expects, how many database foods it takes, and that every id in `expect`, `waiting` and `taught` exists: `python3 tools/match.py data/match.tsv Oat/oat.sqlite --foods`. It fails when a spec takes no database food, since that row would ask for the impossible.
