@@ -1,0 +1,19 @@
+Oat/Views/NutritionView.swift
+  s_5260953344ca6a::t_ce35c4a98620df 47-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "899c6a9d5882b92110d28d87e0b14c6eb0bbeb2d",
+  "prompts": {},
+  "sessions": {
+    "s_5260953344ca6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5260953344ca6a",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
