@@ -235,7 +235,7 @@ def main(root):
             if any(s.lower() in measures for s in text):
                 hit("measure")
             for s in map(tidy, literals):
-                if s and ({s, s + "s", s[:-1]} & food_names):
+                if s and ({s, s + "s", s[:-1] if s.endswith("s") else s} & food_names):
                     hit("food")
                     break
             if rel != THEME and any(float(m.replace("_", "")) in limits for m in NUMBER.findall(without_layout(code))):

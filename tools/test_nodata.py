@@ -173,6 +173,7 @@ class NoData(unittest.TestCase):
             self.assertFinds(plant("Oat/Views/A.swift", line), "food")
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "add some oats to it"'))
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatmeal"'))
+        self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatsz"'))  # one letter more is not a plural
 
     def test_exception_grams_identifier(self):
         self.assertPasses(plant("Oat/Model/B.swift", "let grams: Double = 1", header="import Foundation\n"))
