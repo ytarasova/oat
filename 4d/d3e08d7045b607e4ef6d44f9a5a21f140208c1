@@ -1,0 +1,21 @@
+OatTests/HostedReaderTests.swift
+  s_d5cbbada03b6e3::t_f34137a52a8d26 359-360
+README.md
+  s_d5cbbada03b6e3::t_b175a8e7a92997 59-60,69-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4dd3e08d7045b607e4ef6d44f9a5a21f140208c1",
+  "prompts": {},
+  "sessions": {
+    "s_d5cbbada03b6e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_d5cbbada03b6e3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
