@@ -1,0 +1,21 @@
+Oat/Views/TargetsView.swift
+  s_9289d079d57047::t_5edfa38ee225bc 123-125
+OatUITests/TrackersFlowTests.swift
+  s_9289d079d57047::t_471baef656d23d 59-62,216-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "baa7824ae38679271e031d9afa26da5fd0741667",
+  "prompts": {},
+  "sessions": {
+    "s_9289d079d57047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9289d079d57047",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
