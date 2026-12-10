@@ -5,7 +5,7 @@ every state change, then committed and pushed.
 
 **Now (2026-12-10 12:53 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 13:14 UTC
+Watched: 2026-12-10 13:35 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -98,6 +98,8 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 | 2026-12-09 | "[the squeezed calendar] !!!" | lessons, "Look at every screenshot before it is shown": PR #10. general: PR #10 |
 
 ## Rulings
+
+- Ruling, from the owner's words on 2026-12-10 13:35 UTC, "why so long?" then "can you speed it up?", after being offered this cut: from here no owner-read rounds on evidence files, and a fresh code read only for changes that alter behaviour, once, with no second read of its fixes unless the first found a must-fix. Tests, the walk, the screenshot privacy read, check-pr and CI stay. Cost if wrong: an evidence file may carry a wording fault or a should-fix no fresh context saw; each PR body says which commits were not read. The lessons entry for the kit is owed in the wrap-up.
 
 Decisions the run made alone: `Ruling: <what>; <why>; <cost if wrong>`.
 
