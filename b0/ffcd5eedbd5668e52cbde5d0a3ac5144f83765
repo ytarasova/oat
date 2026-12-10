@@ -1,0 +1,21 @@
+OatUITests/SettingsFlowTests.swift
+  s_78334e99eb9d37::t_b18d06aaf7dea7 52
+OatUITests/TrackersFlowTests.swift
+  s_78334e99eb9d37::t_3b5ab52bc5e504 46,92,161-165,172-178,180-183,186-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0ffcd5eedbd5668e52cbde5d0a3ac5144f83765",
+  "prompts": {},
+  "sessions": {
+    "s_78334e99eb9d37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_78334e99eb9d37",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
