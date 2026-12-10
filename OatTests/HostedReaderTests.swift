@@ -202,6 +202,16 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(meal.map { $0["amount_stated"] as? Bool } == [false, true])
 }
 
+/// Typing over a guess makes it said; clearing the field after that leaves no amount, so nothing was said.
+@Test func aClearedAmountIsSentAsNotSaid() async throws {
+    var item = ProposedItem(phrase: "milk", food: try food(1), grams: 200, amountIsGuess: false)
+    item.amountText = ""
+    let replay = Replay([ok(try answer([(1, 200, false, "milk")]))])
+    _ = try await reader(replay).read("more", waiting: ProposedMeal(text: "milk", items: [item], mostGrams: 5000), taught: [])
+    let meal = try #require(try input(replay.sent[0])["waiting_meal"] as? [[String: Any]])
+    #expect(meal.map { $0["amount_stated"] as? Bool } == [false])
+}
+
 /// Whether the words changed the waiting meal or began another is the model's to say, never the app's to work out from
 /// the words; with no meal waiting there is nothing to begin again from.
 @Test func theModelSaysWhetherTheWordsBeganANewMeal() async throws {

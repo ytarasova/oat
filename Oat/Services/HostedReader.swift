@@ -244,7 +244,7 @@ struct HostedReader: Sendable {
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
         let sent = taught.prefix(settings.taughtSent)
         let input = Input(sentence: text, waitingMeal: waiting?.items.map {
-                              SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess)
+                              SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess && $0.grams != nil)  // a cleared amount was not said
                           },
                           taughtFoodChoices: sent.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
