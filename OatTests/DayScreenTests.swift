@@ -135,7 +135,7 @@ private actor Gate {
     let refusals: [(refuse: @Sendable (String, ProposedMeal?) async throws -> Reading, message: String)] = [
         ({ _, _ in .failed(.busy) }, ReadFailure.busy.message),
         ({ _, _ in .nothingFound }, "Oat found no food in that. Try naming what you ate. Your text is still here."),
-        ({ _, _ in throw Offline() }, "Oat could not read that just now. Try again."),
+        ({ _, _ in throw Offline() }, "Oat could not read that just now. Try again. Your text is still here."),
     ]
     for (refuse, message) in refusals {
         // The first reading is the meal; every one after it is refused.
@@ -369,7 +369,7 @@ private actor Gate {
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
     let day = try screen { _, _ in throw Offline() }
     await day.send()
-    #expect(day.notice == "Oat could not read that just now. Try again.")
+    #expect(day.notice == "Oat could not read that just now. Try again. Your text is still here.")
     #expect(day.draft == "both")
     #expect(day.conversation.isEmpty)
     #expect(day.dayMeals.isEmpty)
