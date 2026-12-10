@@ -246,6 +246,18 @@ private final class Zone: @unchecked Sendable {
     #expect(day.notice == nil)
 }
 
+@MainActor @Test func theReturnKeySendsEvenWhenTheFieldSeesItWithTheKeysBeforeIt() {
+    #expect(DayScreen.isReturn(from: "a bowl of oats with milk", to: "a bowl of oats with milk\n"))
+    // A slow screen takes the last key and return in one change, as the walk did on CI.
+    #expect(DayScreen.isReturn(from: "a bowl of oats with mil", to: "a bowl of oats with milk\n"))
+    // Return accepts the correction of the word it ends, which makes the text longer.
+    #expect(DayScreen.isReturn(from: "i dont", to: "i don't\n"))
+    #expect(DayScreen.isReturn(from: "oats milk", to: "oats\n milk"))
+    // A pasted list is joined, not sent.
+    #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk"))
+    #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk\n"))
+}
+
 /// Counts the readings started.
 private actor Reads {
     var count = 0
