@@ -6,8 +6,6 @@ struct DaySummary: Equatable, Sendable {
     let day: Date
     let nutrition: Nutrition
     let met: Int
-    /// The trackers that have something to meet: a reference has none, so it is not counted.
-    let of: Int
 }
 
 /// A period's meals added up. A day with nothing logged is not a day of eating nothing, so it is left out of every count and average.
@@ -18,6 +16,8 @@ struct PeriodSummary: Equatable, Sendable {
     let average: Nutrition?
     /// True when the period holds today, whose day so far counts like any other, so the screen can say "so far".
     let holdsToday: Bool
+    /// How many trackers have a target to meet, the same for every day: what each day's `met` is out of.
+    let targetsShown: Int
 
     var daysWithMeals: Int { days.count }
     var isEmpty: Bool { days.isEmpty }
@@ -25,13 +25,14 @@ struct PeriodSummary: Equatable, Sendable {
     /// Takes the meals eaten in `period`, up to the end of today. Every day is judged against `trackers` as they are now:
     /// no target is stored per day, so a past day is read against the targets the person has today.
     init(_ period: Period, meals: [LoggedMeal], trackers: [Tracker], today: Date, in calendar: Calendar) {
-        let end = period.countedEnd(today: today, in: calendar)
+        let end = period.countedEnd(in: calendar, today: today)
         let inPeriod = meals.filter { $0.eatenAt >= period.start && $0.eatenAt < end }
+        // A reference has nothing to meet (nil), so it is not shown as a target.
+        targetsShown = trackers.filter { $0.isMet(by: Nutrition()) != nil }.count
         days = Dictionary(grouping: inPeriod) { calendar.startOfDay(for: $0.eatenAt) }
             .map { day, meals in
                 let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)
-                let goals = trackers.filter(\.hasTarget)
-                return DaySummary(day: day, nutrition: nutrition, met: goals.filter { $0.isMet(by: nutrition) }.count, of: goals.count)
+                return DaySummary(day: day, nutrition: nutrition, met: trackers.filter { $0.isMet(by: nutrition) == true }.count)
             }
             .sorted { $0.day < $1.day }
         average = days.isEmpty ? nil : days.map(\.nutrition).reduce(Nutrition(), +).divided(by: days.count)

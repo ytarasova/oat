@@ -115,11 +115,11 @@ private func span(_ kind: PeriodKind, _ moment: Date, in calendar: Calendar) -> 
     for kind in PeriodKind.allCases {
         let period = Period(kind, containing: now, in: c)
         #expect(period.after(in: c, today: now) == nil, "\(kind) has no next")
-        #expect(period.countedEnd(today: now, in: c) == date(2026, 12, 10, hour: 0, in: c), "\(kind) counts to the end of today")
+        #expect(period.countedEnd(in: c, today: now) == date(2026, 12, 10, hour: 0, in: c), "\(kind) counts to the end of today")
     }
     // A period that is over counts to its own end, and has a next.
     let november = Period(.month, containing: date(2026, 11, 3, in: c), in: c)
-    #expect(november.countedEnd(today: now, in: c) == november.end)
+    #expect(november.countedEnd(in: c, today: now) == november.end)
     #expect(november.after(in: c, today: now)?.start == november.end)
     // The next period is allowed once its first day has come.
     let lastWeek = Period(.week, containing: date(2026, 12, 2, in: c), in: c)
@@ -212,9 +212,38 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
 @Test func aTrackerToReachIsMetAtOrAboveItsTarget() {
     let c = calendar()
     // 400 g of `both` is 40 a (below 50), 500 g is 50 (at), 600 g is 60 (above).
-    let days = PeriodSummary(meals: [meal(12, 7, grams: 400, in: c), meal(12, 8, grams: 500, in: c), meal(12, 9, grams: 600, in: c)], trackers: [reachA], in: c).days
-    #expect(days.map(\.met) == [0, 1, 1])
-    #expect(days.map(\.of) == [1, 1, 1])
+    let summary = PeriodSummary(meals: [meal(12, 7, grams: 400, in: c), meal(12, 8, grams: 500, in: c), meal(12, 9, grams: 600, in: c)], trackers: [reachA], in: c)
+    #expect(summary.days.map(\.met) == [0, 1, 1])
+    #expect(summary.targetsShown == 1)
+}
+
+@Test func metAndTheTextOfACardAreJudgedFromTheSameRounding() {
+    func eaten(_ key: String, _ amount: Double) -> Nutrition { Food(id: 9, name: "x", values: [key: amount], valuesPer: 100).nutrition(grams: 100) }
+    let reachTen = Tracker(nutrient: reach, target: 50)
+    // Shown "50 of 50": reached. 49.6 shows as 50, 49.4 as 49.
+    #expect(reachTen.text(for: eaten("a", 49.6)) == "50 of 50 g" && reachTen.isMet(by: eaten("a", 49.6)) == true)
+    #expect(reachTen.text(for: eaten("a", 49.4)) == "49 of 50 g" && reachTen.isMet(by: eaten("a", 49.4)) == false)
+    // Under ten one decimal is shown: 1.66 shows as 1.7 of 1.7, 1.64 as 1.6.
+    let small = Tracker(nutrient: reach, target: 1.7)
+    #expect(small.text(for: eaten("a", 1.66)) == "1.7 of 1.7 g" && small.isMet(by: eaten("a", 1.66)) == true)
+    #expect(small.text(for: eaten("a", 1.64)) == "1.6 of 1.7 g" && small.isMet(by: eaten("a", 1.64)) == false)
+    // A limit shown "20 of 20" is met; shown "21 of 20" it is over and not met.
+    let cap = Tracker(nutrient: limit, target: 20)
+    #expect(cap.text(for: eaten("b", 20.4)) == "20 of 20 mg" && cap.isMet(by: eaten("b", 20.4)) == true)
+    #expect(cap.text(for: eaten("b", 20.6)) == "21 mg, 1 over" && cap.isMet(by: eaten("b", 20.6)) == false)
+}
+
+@Test func aMealOnTheBoundariesIsCountedAtTheStartAndNotAfterTheCountedEnd() {
+    let c = calendar()
+    let now = date(2026, 12, 9, hour: 15, in: c)
+    let month = Period(.month, containing: now, in: c)
+    let atStart = LoggedMeal(eatenAt: month.start, text: "x", items: [LoggedItem(name: "x", grams: 100, values: both.values, valuesPer: 100)])
+    let atEnd = LoggedMeal(eatenAt: date(2026, 12, 10, hour: 0, in: c), text: "x", items: atStart.items)  // the counted end itself
+    let justBefore = LoggedMeal(eatenAt: date(2026, 12, 10, hour: 0, in: c).addingTimeInterval(-1), text: "x", items: atStart.items)
+    let summary = PeriodSummary(month, meals: [atStart, atEnd, justBefore], trackers: trackers, today: now, in: c)
+    #expect(summary.days.map { ymd($0.day, in: c) } == ["2026-12-01", "2026-12-09"])
+    // The month before ends where this one starts: a meal at that instant belongs to this month only.
+    #expect(PeriodSummary(month.before(in: c), meals: [atStart], trackers: trackers, today: now, in: c).isEmpty)
 }
 
 @Test func aLimitIsMetAtOrBelowItsTargetAndNotWhenExceeded() {
@@ -227,8 +256,8 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
 @Test func anAtLeastAmountIsNotKnownToBeUnderALimitButCanReachATarget() {
     let c = calendar()
     // The food with no "b" adds nothing known to b, so b is "at least" 0 here: unknown, not under the limit.
-    let unknownLimit = PeriodSummary(meals: [meal(12, 9, onlyA, grams: 100, in: c)], trackers: [limitB], in: c).days[0]
-    #expect(unknownLimit.met == 0 && unknownLimit.of == 1)
+    let unknownLimit = PeriodSummary(meals: [meal(12, 9, onlyA, grams: 100, in: c)], trackers: [limitB], in: c)
+    #expect(unknownLimit.days[0].met == 0 && unknownLimit.targetsShown == 1)
     // "At least" 2000 is still under 2300 in what is known, and still not known to be met.
     let partlyKnown = LoggedMeal(eatenAt: date(2026, 12, 9, in: c), text: "x", items: [
         LoggedItem(name: "x", grams: 100, values: ["b": 2000], valuesPer: 100), LoggedItem(name: "y", grams: 100, values: [:], valuesPer: 100)])
@@ -246,9 +275,10 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
 
 @Test func aReferenceHasNothingToMeetSoItIsNotCounted() {
     let c = calendar()
-    let day = PeriodSummary(meals: [meal(12, 9, grams: 600, in: c)], trackers: [reachA, limitB, referenceC], in: c).days[0]
-    #expect(day.of == 2)
-    #expect(day.met == 2)
+    let summary = PeriodSummary(meals: [meal(12, 9, grams: 600, in: c)], trackers: [reachA, limitB, referenceC], in: c)
+    #expect(summary.targetsShown == 2)
+    #expect(summary.days[0].met == 2)
+    #expect(referenceC.isMet(by: both.nutrition(grams: 600)) == nil)
 }
 
 // MARK: Evidence
@@ -270,7 +300,7 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
     }
     let week = period(.week, date(2026, 12, 9, in: c)), month = period(.month, date(2026, 12, 9, in: c)), year = period(.year, date(2026, 12, 9, in: c))
     func line(_ name: String, _ s: PeriodSummary) -> String {
-        let days = s.days.map { "\(ymd($0.day, in: c).suffix(5)): \($0.met) of \($0.of)" }.joined(separator: ", ")
+        let days = s.days.map { "\(ymd($0.day, in: c).suffix(5)): \($0.met) of \(s.targetsShown)" }.joined(separator: ", ")
         return "\(name): \(s.daysWithMeals) days with meals; average a \(s.average!.amount("a")) of 50, b \(s.average!.amount("b")) of 2300; met per day \(days)"
     }
     print("UC8 " + line("week 7 to 13 Dec", week))

@@ -26,7 +26,7 @@ struct Nutrition: Equatable, Sendable {
         return share
     }
 
-    static func +(a: Nutrition, b: Nutrition) -> Nutrition {
+    static func + (a:Nutrition, b: Nutrition) -> Nutrition {
         var sum = a
         sum.parts += b.parts
         return sum

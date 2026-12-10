@@ -52,22 +52,21 @@ struct Tracker: Equatable, Sendable {
     /// How far past its limit the amount is, or nil when it is not past one. Only a limit can be passed;
     /// past a target to reach or a reference is not a problem.
     func over(_ nutrition: Nutrition) -> Double? {
-        let eaten = nutrition.amount(nutrient.key)
-        return nutrient.kind == .limit && eaten > target ? eaten - target : nil
+        let eaten = Self.shown(nutrition.amount(nutrient.key)), goal = Self.shown(target)
+        return nutrient.kind == .limit && eaten > goal ? eaten - goal : nil
     }
 
-    /// A reference is shown against a daily value with nothing to meet; a target to reach and a limit have one.
-    var hasTarget: Bool { nutrient.kind != .reference }
-
-    /// Whether the amount meets the target: at or above it for a target to reach, at or below it for a limit.
+    /// Whether the amount meets the target: at or above it for a target to reach, at or below it for a limit; nil for
+    /// a reference, which has nothing to meet. Judged on the amounts as `text(for:)` shows them, so a card never
+    /// says "50 of 50" while the target counts as not met.
     /// An "at least" amount can reach a target when its known part already does, but it is not known to be under
     /// a limit (the unknown part may push it over), so it never meets one.
-    func isMet(by nutrition: Nutrition) -> Bool {
-        let amount = nutrition.amount(nutrient.key)
+    func isMet(by nutrition: Nutrition) -> Bool? {
+        let amount = Self.shown(nutrition.amount(nutrient.key)), goal = Self.shown(target)
         switch nutrient.kind {
-        case .reach: return amount >= target
-        case .limit: return !nutrition.isAtLeast(nutrient.key) && amount <= target
-        case .reference: return false
+        case .reach: return amount >= goal
+        case .limit: return !nutrition.isAtLeast(nutrient.key) && amount <= goal
+        case .reference: return nil
         }
     }
 
@@ -79,8 +78,13 @@ struct Tracker: Equatable, Sendable {
         return "\(atLeast)\(eaten) of \(Self.number(target)) \(nutrient.unit)"
     }
 
-    /// One decimal under ten, none above: "1.7", "12", "2,300".
+    /// A value as the card shows it: one decimal under ten, none above.
+    private static func shown(_ value: Double) -> Double {
+        value < 10 ? (value * 10).rounded() / 10 : value.rounded()
+    }
+
+    /// "1.7", "12", "2,300".
     private static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 1 : 0))))
+        shown(value).formatted(.number.precision(.fractionLength(0...1)))
     }
 }

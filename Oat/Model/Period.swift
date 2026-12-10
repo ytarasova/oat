@@ -40,7 +40,7 @@ struct Period: Equatable, Sendable {
     }
 
     /// Where counting stops: the period's end, or the end of today for the period that holds today.
-    func countedEnd(today: Date, in calendar: Calendar) -> Date {
+    func countedEnd(in calendar: Calendar, today: Date) -> Date {
         min(end, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: today))!)
     }
 }
