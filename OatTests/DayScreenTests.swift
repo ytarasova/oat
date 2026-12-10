@@ -814,18 +814,25 @@ private actor Reads {
 /// The microphone was tapped and the phone's permission question is still open when the person sends: the send goes,
 /// and that start never begins listening while the meal is read.
 @MainActor @Test(.timeLimit(.minutes(1))) func aSendWhileThePermissionQuestionIsOpenNeverStartsListening() async throws {
-    let phone = Phone(), gate = Gate()
-    phone.whileAsking = { await gate.passed() }
+    let phone = Phone(), asking = Gate(), reading = Gate()
+    phone.whileAsking = { await asking.passed() }
     let reader = Reader(.meal(proposed))
-    let day = try screen(phone: phone) { reader.read($0, $1) }
+    let day = try screen(phone: phone) { text, waiting in
+        await reading.passed()
+        return reader.read(text, waiting)
+    }
     let listening = Task { await day.listen() }
     while phone.asked == 0 { await Task.yield() }
-    await day.send()
-    await gate.open()
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    // The person answers the question while the meal is read.
+    await asking.open()
     await listening.value
-    #expect(reader.asked.map(\.text) == ["both"])
-    #expect(phone.started == 0, "a start whose question was open during a send began listening")
+    #expect(phone.started == 0, "a start whose question was open during a send began listening while the meal was read")
     #expect(!day.isListening)
+    await reading.open()
+    await sending.value
+    #expect(reader.asked.map(\.text) == ["both"])
 }
 
 @MainActor @Test func anotherDayEndsListeningAndKeepsTheWords() async throws {
