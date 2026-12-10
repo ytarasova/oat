@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 17:46 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 18:26 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 18:03 UTC
+Watched: 2026-12-10 18:26 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -175,3 +175,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 17:15 UTC: Voice branch at acd11ed (voice/input pushed): chat branch merged in (merge 3b01091, 6 conflicts), the five should-fixes of the chat code read and the data-source wording fixed; the run's own rerun: 112 Python and 273 Swift tests pass; the implementer's full walk 5 of 5 with 118 frames. Frame read and one code read in flight. PR #15: check-pr, design, secrets pass, build running
 - 2026-12-10 17:45 UTC: PR #15: CI build failed once in the trackers walk (a key lost typing a target on the runner); the walk now types one key at a time, f68d5f4 pushed, CI rerunning. Voice branch at dbed3a6: one code read 0 must-fix, 1 should-fix fixed (opening the calendar stops listening); the run's own rerun: 273 Swift, 112 Python, full walk 5 of 5, 118 frames
 - 2026-12-10 17:46 UTC: PR #16 (plan 5: say a meal with the microphone) open at 149b3b9, stacked on #15, check-pr ok. Gates G1, G2, G3, G5, G6, G7, G8 hold on the voice branch, which holds every plan; G4 waits on the owner's key
+- 2026-12-10 18:26 UTC: Owner on the week view: 'remove this' (the days-logged and targets-met lines) and 'move goals to the top' (the rings card, confirmed): done on voice/input at ad85988; the run's own rerun 273 Swift and 112 Python; the implementer's walk 5 of 5; 118 frames read by a fresh context, clean, pushed at evidence b69839a. PR #16 body updated. Owner also asked about Month and Year and about a paged nutrition card: proposals given, no decision yet, nothing built. The session restarted at 18:25 UTC; CI still runs on #15 and #16
