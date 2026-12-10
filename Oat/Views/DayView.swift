@@ -272,10 +272,10 @@ struct DayView: View {
                 screen.log()
             }
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .background(Theme.primary, in: .capsule)
-            .foregroundStyle(Theme.onPrimary)
+            // Off, it is a faint tinted pill with muted ink: the faded ink fill read grey on grey.
+            .background(screen.canLog ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Theme.onSurfaceMuted.opacity(Theme.trackOpacity)), in: .capsule)
+            .foregroundStyle(screen.canLog ? Theme.onPrimary : Theme.onSurfaceMuted)
             .disabled(!screen.canLog)
-            .opacity(screen.canLog ? 1 : Theme.disabledOpacity)
             .accessibilityIdentifier("log")
         }
         .font(.subheadline.weight(.medium))

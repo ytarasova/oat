@@ -263,7 +263,10 @@ nutrient, say "at least".
   while a meal waits, under a `label` line "Not logged yet.", so the keyboard
   never covers them; side by side, and
   at accessibility sizes stacked, each the full width, so neither label
-  wraps. "Log meal" is the screen's one filled pill.
+  wraps. "Log meal" is the screen's one filled pill. While it cannot be used
+  (an amount missing) it is a faint tinted pill, `on-surface-muted` at the bar
+  track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
+  grey.
 - **Primary button**: the single filled pill on a screen.
 
 ## Do's and Don'ts
