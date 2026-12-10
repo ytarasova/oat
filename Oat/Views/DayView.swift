@@ -50,6 +50,8 @@ struct DayView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("day")
+        // Text scrolled up ran under the clock; the strip there is the bottom one's, its fade facing down.
+        .safeAreaInset(edge: .top, spacing: 0) { TopStrip() }
         .safeAreaInset(edge: .bottom) { bottomBar }
         // A removed meal was in view, at the foot of the day; the day shrinks and the undo bar grows the inset at once,
         // which left the foot of the day, often its "nothing logged" line, under the bars.
@@ -313,6 +315,23 @@ private struct BarBackground: ViewModifier {
             // The band is part of the strip's height, so the end of what scrolls rests above it: at the largest text the
             // last line of the waiting meal sat in the fade when the band was outside it.
             .padding(.top, fade)
+    }
+}
+
+/// The strip under the status bar: the plain material behind the clock, and a band below it that fades out, as tall as
+/// the bottom strip's, so nothing readable sits under the clock and a row half under the band fades instead of being cut.
+private struct TopStrip: View {
+    @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // No height of its own: its material reaches up through the status bar, as a background does.
+            Color.clear.frame(height: 0).background(.regularMaterial)
+            Rectangle().fill(.regularMaterial)
+                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                .frame(height: fade)
+        }
+        .allowsHitTesting(false)
     }
 }
 
