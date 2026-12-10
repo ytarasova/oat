@@ -54,8 +54,12 @@ struct OatApp: App {
     nonisolated static func hostedReader(foods: FoodStore, keys: KeyStore = .openRouter,
                                          environment: [String: String] = ProcessInfo.processInfo.environment,
                                          send: HostedReader.Transport? = nil) -> HostedReader {
+        #if DEBUG
         // A typo in the debug-only address stops the app with the reason, rather than reading meals somewhere unmeant.
         guard let endpoint = readerAddress(environment) else { fatalError("OAT_READER_URL is not an address: \(environment["OAT_READER_URL"] ?? "")") }
+        #else
+        let endpoint = HostedReader.openRouter
+        #endif
         return HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
                             requestParts: bundled("reader-request", "json"), endpoint: endpoint, key: keys.read,
                             send: send ?? HostedReader.overTheNetwork(waiting: foods.reader.timeout))
