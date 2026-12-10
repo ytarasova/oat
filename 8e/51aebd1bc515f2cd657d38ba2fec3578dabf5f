@@ -1,0 +1,35 @@
+Makefile
+  s_70ce735268f33c::t_faaf71fe370590 8
+Oat/Persistence/KeyStore.swift
+  s_70ce735268f33c::t_3a7facd3ed38bb 16-18,20-22,31-33,36
+Oat/Screens/SettingsScreen.swift
+  s_70ce735268f33c::t_d8ee88a6cbacfe 58-66
+Oat/Views/DayView.swift
+  s_70ce735268f33c::t_3f832dbae1df31 19-30
+Oat/Views/SettingsView.swift
+  s_70ce735268f33c::t_93285501ea16dc 8,24-33,37,67-108,110-116
+OatTests/KeyStoreTests.swift
+  s_70ce735268f33c::t_31503834ba0bae 3,61-104
+OatTests/SettingsScreenTests.swift
+  s_70ce735268f33c::t_b4b73afdf05e58 89-112
+OatUITests/SettingsFlowTests.swift
+  s_70ce735268f33c::t_2b212298844fff 28,42,45-49,52-54,93-94,97-102
+README.md
+  s_70ce735268f33c::t_38ce0c726fff46 35-37,40-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8e51aebd1bc515f2cd657d38ba2fec3578dabf5f",
+  "prompts": {},
+  "sessions": {
+    "s_70ce735268f33c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_70ce735268f33c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
