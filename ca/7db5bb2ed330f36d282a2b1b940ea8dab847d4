@@ -1,0 +1,19 @@
+.github/workflows/ci.yml
+  s_60b3edf7257588::t_0c4e2cffcf070e 43-46,50,52-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca7db5bb2ed330f36d282a2b1b940ea8dab847d4",
+  "prompts": {},
+  "sessions": {
+    "s_60b3edf7257588": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_60b3edf7257588",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
