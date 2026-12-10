@@ -1,0 +1,23 @@
+Oat/Services/Listener.swift
+  s_67a6b69ad1476b::t_28f764b87937a2 4,9-10,12-14,16-17,19-20,24-38,46-47,49,52-53,59,61,63,65-67,72-74,77-79,92-93,98,102-117,120-129,140-148,153-154,157-158,161-163,165-167,169,171,176-177,180-184,186-190,195-203,208-209,211-256
+OatTests/ListenerTests.swift
+  s_67a6b69ad1476b::t_23466ccbe26fec 1,6,14-16,19-21,23,25-26,31-32,34,37-39,43,54,63-92,97,111-116,147-148,150,156,164,168-169,203-249
+project.yml
+  s_67a6b69ad1476b::t_b04fe36aee6eae 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "50f5857554b8e3af281b077bdcff12048199cc42",
+  "prompts": {},
+  "sessions": {
+    "s_67a6b69ad1476b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_67a6b69ad1476b",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
