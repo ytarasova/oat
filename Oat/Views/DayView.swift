@@ -30,7 +30,11 @@ struct DayView: View {
                         .id(Self.top)
                     Spacer()
                     dayButton(screen.beforeLabel, "chevron.left", id: "dayBefore", action: screen.showBefore)
-                    dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
+                    dayButton("Pick a day", "calendar", id: "pickDay") {
+                        // The calendar covers the bar at the largest text: nothing listens out of sight.
+                        screen.endListening()
+                        pickingDay = true
+                    }
                         .popover(isPresented: $pickingDay) { calendar }
                     dayButton(screen.afterLabel, "chevron.right", id: "dayAfter", action: screen.showAfter)
                         .disabled(screen.holdsToday)
