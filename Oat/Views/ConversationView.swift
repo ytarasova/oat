@@ -40,10 +40,13 @@ private struct DroppedNote: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("dropped")
                 if screen.canBringBack {
-                    Button(screen.bringBackLabel, action: screen.bringBack)
-                        .fontWeight(.medium).foregroundStyle(Theme.onSurface)
-                        .frame(minHeight: Theme.buttonHeight)
-                        .accessibilityIdentifier("bringBack")
+                    // The height inside the label, so the button itself, not only its look, is 44 points tall.
+                    Button(action: screen.bringBack) {
+                        Text(screen.bringBackLabel).fontWeight(.medium).foregroundStyle(Theme.onSurface)
+                            .frame(minHeight: Theme.buttonHeight)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityIdentifier("bringBack")
                 }
             }
             .font(.caption)
