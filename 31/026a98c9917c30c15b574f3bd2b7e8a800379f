@@ -1,0 +1,19 @@
+data/README.md
+  s_f2c520b4113464::t_8918225c913bec 54,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "31026a98c9917c30c15b574f3bd2b7e8a800379f",
+  "prompts": {},
+  "sessions": {
+    "s_f2c520b4113464": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_f2c520b4113464",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
