@@ -1,0 +1,19 @@
+Oat/OatApp.swift
+  s_ad653304a2c066::t_90daa5bacf8666 57,60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a6a3ac0ecfe61c7790743984995db7a03b3a659",
+  "prompts": {},
+  "sessions": {
+    "s_ad653304a2c066": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ad653304a2c066",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
