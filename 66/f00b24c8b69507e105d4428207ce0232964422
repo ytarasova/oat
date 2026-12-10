@@ -1,0 +1,25 @@
+Makefile
+  s_a98a010aecbad4::t_0a0cea86194245 58
+Oat/OatApp.swift
+  s_a98a010aecbad4::t_27c956a914496c 7-17
+OatUITests/DayFlowTests.swift
+  s_a98a010aecbad4::t_20cf611fb623a3 1,37-38,163-272
+project.yml
+  s_a98a010aecbad4::t_29660c5a73f811 29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66f00b24c8b69507e105d4428207ce0232964422",
+  "prompts": {},
+  "sessions": {
+    "s_a98a010aecbad4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_a98a010aecbad4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
