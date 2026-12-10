@@ -222,7 +222,14 @@ final class TrackersFlowTests: XCTestCase {
             spot.tap()
         }
         XCTAssertTrue(typedIn(), "two taps on \(field.identifier) at \(point) did not make it the field typed in")
-        field.typeText(text)
+        // One key at a time, each waited for: on a slow machine a key sent while the field was still taking the one
+        // before it was lost ("50000" for "500000" on CI). The first key replaces the selected number.
+        var typed = ""
+        for key in text {
+            typed.append(key)
+            field.typeText(String(key))
+            for _ in 0..<50 where field.value as? String != typed { usleep(100_000) }
+        }
         XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
     }
 
