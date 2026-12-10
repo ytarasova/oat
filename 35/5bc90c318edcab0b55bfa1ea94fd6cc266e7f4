@@ -1,0 +1,35 @@
+DESIGN.md
+  s_3a2b052e2ad775::t_f3630d08072d02 273-276,284-285
+Oat/Screens/ReplyText.swift
+  s_3a2b052e2ad775::t_e64301d1dc2139 17-18
+Oat/Views/SettingsView.swift
+  s_3a2b052e2ad775::t_a8996e3bd65006 9,155-157
+OatTests/DayScreenTests.swift
+  s_3a2b052e2ad775::t_1538972f5da4f5 794
+OatUITests/Answers/change-oats.json
+  s_3a2b052e2ad775::t_66192b6450f650 12
+OatUITests/Answers/change-skim.json
+  s_3a2b052e2ad775::t_5ef743d86ee92e 12
+OatUITests/Answers/taught-milk.json
+  s_3a2b052e2ad775::t_05e693da04ff15 1-21
+OatUITests/DayFlowTests.swift
+  s_3a2b052e2ad775::t_f5fcc9a6b5f5eb 155-156,346-495,557-565,568-569,648,652-659
+README.md
+  s_3a2b052e2ad775::t_5824f24e981f08 61-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "355bc90c318edcab0b55bfa1ea94fd6cc266e7f4",
+  "prompts": {},
+  "sessions": {
+    "s_3a2b052e2ad775": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3a2b052e2ad775",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
