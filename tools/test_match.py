@@ -70,6 +70,10 @@ class Judge(unittest.TestCase):
     def test_exact_food(self):
         self.assertIn("nothing came back for", judge(wants("#173227 250"), [TEA._replace(id=174155)]))
 
+    def test_a_fit_in_range_is_taken_first(self):
+        two_milks = wants("milk 10-60; milk 200-300")
+        self.assertIsNone(judge(two_milks, [MILK._replace(grams=250), MILK]))
+
     def test_extra_food(self):
         self.assertIn("extra food: Sugars, granulated", judge(TEA_WITH_MILK, [TEA, MILK, SUGAR]))
 
