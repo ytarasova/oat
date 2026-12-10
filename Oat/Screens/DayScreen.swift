@@ -9,7 +9,7 @@ import Observation
     private let meals: MealStore
     private let read: @Sendable (String) async throws -> Reading
     /// The clock; a test sets it to cross midnight.
-    private let now: () -> Date  // nodata: Swift's Date type, not the food Dates
+    private let now: () -> Date
     /// Why a meal cannot be read here, if it cannot; a test sets it.
     private let unavailableReason: () -> String?
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
@@ -32,7 +32,7 @@ import Observation
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
 
-    init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },  // nodata: Swift's Date type, not the food Dates
+    init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
          calendar: @escaping () -> Calendar = { .current }, unavailable: @escaping () -> String? = { MealReader.unavailableReason },
          read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
@@ -49,9 +49,9 @@ import Observation
     }
 
     /// The start of today, in the person's time zone now.
-    var today: Date { calendar.date(from: todayDate)! }  // nodata: Swift's Date type and Calendar.date, not the food Dates
+    var today: Date { calendar.date(from: todayDate)! }
     /// The start of the day shown, in the person's time zone now.
-    var day: Date { calendar.date(from: shownDate)! }  // nodata: Swift's Date type and Calendar.date, not the food Dates
+    var day: Date { calendar.date(from: shownDate)! }
     var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     /// Asked each time the screen is drawn: the model can become ready while the screen is open.
@@ -70,17 +70,17 @@ import Observation
         case 0: return "Today"
         case 1: return "Yesterday"
         default:
-            let date = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide)  // nodata: a date format, not the food Dates
-            return shownDate.year == todayDate.year ? day.formatted(date) : day.formatted(date.year())  // nodata: a date format, not the food Dates
+            let date = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide)
+            return shownDate.year == todayDate.year ? day.formatted(date) : day.formatted(date.year())
         }
     }
 
-    func showDayBefore() { show(calendar.date(byAdding: .day, value: -1, to: day)!) }  // nodata: Calendar.date, not the food Dates
-    func showDayAfter() { show(calendar.date(byAdding: .day, value: 1, to: day)!) }  // nodata: Calendar.date, not the food Dates
+    func showDayBefore() { show(calendar.date(byAdding: .day, value: -1, to: day)!) }
+    func showDayAfter() { show(calendar.date(byAdding: .day, value: 1, to: day)!) }
     func showToday() { show(today) }
 
     /// Opens the day that holds `moment`. The future cannot be opened.
-    func show(_ moment: Date) {  // nodata: Swift's Date type, not the food Dates
+    func show(_ moment: Date) {
         go(to: dateOf(min(moment, today)))
         load()
     }
@@ -160,10 +160,10 @@ import Observation
         load()
     }
 
-    private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }  // nodata: Swift's Date type, not the food Dates
+    private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }
 
-    private func go(to date: DateComponents) {  // nodata: a calendar date, not the food Dates
-        shownDate = date  // nodata: a calendar date, not the food Dates
+    private func go(to date: DateComponents) {
+        shownDate = date
         notice = nil
         removed = nil
         logged = nil
@@ -171,7 +171,7 @@ import Observation
 
     private func load() {
         let day = day
-        do { dayMeals = try meals.meals(from: day, to: calendar.date(byAdding: .day, value: 1, to: day)!) }  // nodata: Calendar.date, not the food Dates
+        do { dayMeals = try meals.meals(from: day, to: calendar.date(byAdding: .day, value: 1, to: day)!) }
         catch { notice = "Oat could not read your meals for this day." }
     }
 }

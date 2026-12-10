@@ -19,7 +19,7 @@ struct DayView: View {
                     Spacer()
                     dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
                     dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
-                        .popover(isPresented: $pickingDay) { calendar }  // nodata: SwiftUI's popover, not the food Popovers
+                        .popover(isPresented: $pickingDay) { calendar }
                     dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
                         .disabled(screen.isToday)
                         .opacity(screen.isToday ? Theme.disabledOpacity : 1)
@@ -60,7 +60,7 @@ struct DayView: View {
     /// it was squeezed to a sliver, so it gets one at the default text sizes. At accessibility sizes it opens as a sheet
     /// on the sky, in a glass card with a Done button, as tall as the calendar and no taller.
     @ViewBuilder private var calendar: some View {
-        let picker = DatePicker("Day", selection: pickedDay, in: ...screen.today, displayedComponents: .date)  // nodata: SwiftUI's .date, not the food Dates
+        let picker = DatePicker("Day", selection: pickedDay, in: ...screen.today, displayedComponents: .date)
             .datePickerStyle(.graphical)
             .labelsHidden()
             .tint(Theme.primary)
@@ -87,12 +87,12 @@ struct DayView: View {
             picker
                 .padding(Theme.unit)
                 .frame(width: Theme.calendarWidth, height: Theme.calendarWidth)
-                .presentationCompactAdaptation(.popover)  // nodata: SwiftUI's popover, not the food Popovers
+                .presentationCompactAdaptation(.popover)
         }
     }
 
     /// The calendar's selection: picking a day closes the calendar and opens that day.
-    private var pickedDay: Binding<Date> {  // nodata: Swift's Date type, not the food Dates
+    private var pickedDay: Binding<Date> {
         Binding(get: { screen.day }, set: { picked in
             screen.show(picked)
             pickingDay = false

@@ -11,7 +11,7 @@ NUTRIENTS = ("key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\tpe
              "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\n"
              "sodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\t1\n"
              "calories\t1008\tCalories\tkcal\tMacros\treference\t2000\t\t1\n")
-FOODS = "id\tname\tprotein\tsodium\tcalories\n1\tPeanut butter, smooth\t25\t400\t590\n2\tOats\t13\t2\t380\n3\tBananas, raw\t1\t1\t89\n"
+FOODS = "id\tname\tprotein\tsodium\tcalories\n1\tPeanut butter, smooth\t25\t400\t590\n2\tOats\t13\t2\t380\n3\tBananas, raw\t1\t1\t89\n4\tDates, medjool\t1\t1\t277\n5\tPopovers, dry mix\t1\t1\t300\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\nlearned_items_sent_to_the_model\t50\nreader_model\tsome/model\n")
 # A measure word is one that starts 100 or more portion names; "rare" starts one.
@@ -60,7 +60,7 @@ class NoData(unittest.TestCase):
     def test_clean_scratch_passes_and_prints_the_three_exceptions(self):
         result = check(CLEAN)
         self.assertPasses(result)
-        self.assertEqual(len([l for l in result.stdout.splitlines() if l.startswith("allowed:")]), 3)
+        self.assertEqual(len([l for l in result.stdout.splitlines() if l.startswith("allowed:")]), 4)
 
     def test_rule1_key_as_identifier(self):
         self.assertFinds(plant("Oat/Views/A.swift", "let x = amounts.protein"), "name")
@@ -163,7 +163,7 @@ class NoData(unittest.TestCase):
         result = check(CLEAN)
         for what, why, _ in nodata.EXCEPTIONS.values():
             self.assertIn(f"allowed: {what}: {why}", result.stdout)
-        self.assertEqual(len(nodata.EXCEPTIONS), 3)
+        self.assertEqual(len(nodata.EXCEPTIONS), 4)
 
     def test_block_comments_are_not_code(self):
         self.assertPasses(plant("Oat/Views/A.swift", '/* protein 2300 "mg" */'))
@@ -238,6 +238,16 @@ class NoData(unittest.TestCase):
         result = plant("Oat/Views/A.swift", 'let a = "protein"; let t = 2000  // nodata: a test value')
         self.assertPasses(result)
         self.assertIn('allowed: Oat/Views/A.swift:2: a test value (silences: "protein", 2000)', result.stdout)
+
+    def test_exception_swift_names_equal_to_foods_as_identifiers_only(self):
+        for line in ("let date = Date()", "var d: Date", "x.popover(a)", ".date"):
+            self.assertPasses(plant("Oat/Views/A.swift", line))
+        for word in ("Dates", "date", "popover", "Date"):
+            self.assertFinds(plant("Oat/Views/A.swift", f'let a = "{word}"'), "food")
+        self.assertFinds(plant("Oat/Views/A.swift", "let banana = 1"), "food")
+        self.assertFinds(plant("Oat/Views/A.swift", "let dates = 1"), "food")  # only the exact words are excused
+        out = check(CLEAN).stdout
+        self.assertIn("allowed: Swift and SwiftUI names that equal a food's name, as identifiers only (`Date`, `date`, `popover`):", out)
 
     def test_exception_grams_identifier(self):
         self.assertPasses(plant("Oat/Model/B.swift", "let grams: Double = 1", header="import Foundation\n"))
