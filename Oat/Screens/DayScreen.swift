@@ -134,12 +134,15 @@ struct Exchange: Identifiable, Equatable {
         notice = nil
         defer { reading = false }
         do {
+            // What Oat learned is a help, not a need: a store that cannot be read is no dish and nothing taught, and
+            // the words go to the model as if new.
             let reading: Reading
-            if pending == nil, var recalled = try learning.recall(text) {
-                recalled.reply = fromMemory
-                reading = .meal(recalled)
+            if pending == nil, let recalled = try? learning.recall(text) {
+                var meal = recalled.meal
+                meal.reply = recalled.lostFood ? "\(fromMemory) \(lostFood)" : fromMemory
+                reading = .meal(meal)
             } else {
-                reading = try await read(text, pending, try learning.taught())
+                reading = try await read(text, pending, (try? learning.taught()) ?? [])
             }
             switch reading {
             case .meal(var meal):
@@ -216,12 +219,15 @@ struct Exchange: Identifiable, Equatable {
                 self.logged = nil
                 guard let lesson else { return }
                 self.lesson = nil
-                do { try learning.unlearn(lesson) } catch {
+                do { try learning.memory.restore(lesson) } catch {
                     notice = "Meal removed, but Oat still remembers it. \(SettingsScreen.title) can forget what Oat learned."
                 }
             }
         }
     }
+
+    /// Everything learned was forgotten: Undo of the meal just logged takes the meal back and puts nothing learned back.
+    func dropLesson() { lesson = nil }
 
     /// The undo offer has shown for its time.
     func dismissUndo() {

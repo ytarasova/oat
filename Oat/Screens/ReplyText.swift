@@ -16,6 +16,8 @@ extension DayScreen {
     /// Oat's line over a dish said again in the same words: it comes from what the person logged, not from the model.
     /// Short, so at the largest text the first food's amount is still in sight under it.
     var fromMemory: String { "From what Oat learned." }
+    /// After that line when a food of the dish is no longer in the food database, so it is not silently left out.
+    var lostFood: String { "A food you logged before is no longer in Oat." }
     /// Beside the note that a new meal dropped the one waiting: the way to have it back.
     var bringBackLabel: String { "Bring it back" }
     /// A past day's way back; it says when a meal is waiting there, since a past day shows none of the chat.

@@ -20,18 +20,15 @@ import Foundation
         return try memory.learn(dish: Self.key(meal.text), items: items, choices: choices, at: moment)
     }
 
-    /// Takes back one lesson, leaving what it replaced as it was.
-    func unlearn(_ before: MemoryStore.Before) throws { try memory.restore(before) }
-
     /// The dish logged before under these same words, as a meal to approve: its foods at the grams approved, none a
-    /// guess. Nil when no dish has these words, or none of its foods is in the database any more; a food the database
-    /// no longer has is left out.
-    func recall(_ sentence: String) throws -> ProposedMeal? {
+    /// guess. Nil when no dish has these words, or none of its foods is in the database any more. A food the database
+    /// no longer has is left out, and `lostFood` says one was.
+    func recall(_ sentence: String) throws -> (meal: ProposedMeal, lostFood: Bool)? {
         guard let dish = try memory.dish(Self.key(sentence)) else { return nil }
         let items = try dish.items.compactMap { item in
             try foods.food(id: item.foodID).map { ProposedItem(phrase: item.words, food: $0, grams: item.grams, amountIsGuess: false) }
         }
-        return items.isEmpty ? nil : ProposedMeal(text: sentence, items: items, mostGrams: foods.mostGrams)
+        return items.isEmpty ? nil : (ProposedMeal(text: sentence, items: items, mostGrams: foods.mostGrams), items.count < dish.items.count)
     }
 
     /// Every dish and food choice, the most recently used first, as many as the setting sends; a food the database no
@@ -39,11 +36,11 @@ import Foundation
     func taught() throws -> [Taught] {
         let limit = foods.reader.taughtSent
         let (dishes, choices) = try memory.recent(limit)
-        let dated: [(used: Date, taught: Taught?)] = try dishes.map { dish in
+        // A dish ranks 1 and a choice 0, so a dish comes before the choices logged with it at the same moment.
+        let dated: [(used: Date, rank: Int, taught: Taught?)] = try dishes.map { dish in
             let held = try dish.items.compactMap { item in try foods.food(id: item.foodID).map { FoodAmount(food: $0, grams: item.grams) } }
-            return (dish.lastUsed, held.isEmpty ? nil : .dish(words: dish.words, foods: held))
-        } + choices.map { choice in (choice.lastUsed, try foods.food(id: choice.foodID).map { .choice(words: choice.words, food: $0) }) }
-        // A stable sort: a dish and the choices logged with it keep that order.
-        return Array(dated.sorted { $0.used > $1.used }.compactMap(\.taught).prefix(limit))
+            return (dish.lastUsed, 1, held.isEmpty ? nil : .dish(words: dish.words, foods: held))
+        } + choices.map { choice in (choice.lastUsed, 0, try foods.food(id: choice.foodID).map { .choice(words: choice.words, food: $0) }) }
+        return Array(dated.sorted { ($0.used, $0.rank) > ($1.used, $1.rank) }.compactMap(\.taught).prefix(limit))
     }
 }

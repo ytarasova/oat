@@ -273,7 +273,9 @@ nutrient, say "at least".
   plain words ("From what Oat learned.") where the model's line goes, short
   so the first food's amount stays in sight at the largest text, and its
   amounts as approved, so with no guess hint. No badge, no icon, no colour:
-  the line says it.
+  the line says it. When a food of that meal is no longer in the food table
+  the line goes on "A food you logged before is no longer in Oat.", so it is
+  never left out silently.
 - **Learned card**: in settings, under "What Oat learned" in `title3`, a
   glass card: one `body` line saying what Oat keeps and that it goes to
   OpenRouter with each meal, a medium line with how many dishes and food

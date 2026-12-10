@@ -41,7 +41,7 @@ import Observation
 
     /// What Oat learns and where it goes, said once on the screen; the key's ⓘ says the same.
     var whatOatLearns: String {
-        "When you log a meal, Oat keeps your words for it and the food you chose for each word, and sends them to OpenRouter with each meal you type."
+        "When you log a meal, Oat keeps your words for it and the foods and amounts you chose, and sends them to OpenRouter with each meal you type."
     }
     /// The question asked before forgetting: what goes and what stays.
     var forgetQuestion: String { "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay." }
@@ -52,6 +52,7 @@ import Observation
 
     /// Removes every dish and food choice; logged meals stay.
     func forgetAll() {
+        learnedMessage = nil
         do {
             try forgetLearned()
         } catch {

@@ -755,6 +755,36 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// As the app wires its screens: forgetting in settings while "Meal logged" still offers Undo, then Undo, takes the meal
+/// back and brings nothing forgotten back.
+@MainActor @Test func forgettingInTheAppsSettingsLeavesNothingForUndoToBringBack() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let foods = try fixtureFoods()
+        let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: replay.send)
+        guard case .success((let day, let settings)) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+            Issue.record("the day did not open"); return
+        }
+        // Learned once, then logged again from memory, with no request: that lesson's undo would put the first one back.
+        for _ in 0..<2 {
+            day.draft = "a bowl of oats"
+            await day.send()
+            day.log()
+        }
+        #expect(replay.sent.count == 1)
+        settings.appeared()
+        #expect(settings.learned == "Oat has learned 1 dish and 1 food choice.")
+        settings.forgetAll()
+        day.undo()
+        #expect(day.dayMeals.count == 1, "undo did not take the meal back")
+        settings.appeared()
+        #expect(settings.learned == nil, "undo brought back what was forgotten")
+    }
+}
+
 @MainActor @Test func everyRefusalReachesTheDayScreenAsItsMessageAndKeepsTheText() async throws {
     let refused: [(String, Result<(Data, Int), any Error>, ReadFailure)] = [
         ("key refused (401)", .success((try openRouter("error"), 401)), .keyRefused),

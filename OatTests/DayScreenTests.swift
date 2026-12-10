@@ -871,6 +871,68 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     }
 }
 
+/// Recall is for a first sentence only: the exact words of a dish typed while a meal waits are a change for the reader.
+@MainActor @Test func aLearnedDishTypedWhileAMealWaitsGoesToTheReaderAsAChange() async throws {
+    let reader = Reader(.meal(try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])), .meal(proposed),
+                        .meal(try readMeal("oats with milk", [("oats", 3, 40)])))
+    let day = try screen { reader.read($0, $1, $2) }
+    try await sendAndLog(day, "oats with milk")
+    day.draft = "both"
+    await day.send()
+    let waiting = try #require(day.pending)
+    day.draft = "oats with milk"
+    await day.send()
+    #expect(reader.asked.map(\.text) == ["oats with milk", "both", "oats with milk"], "a dish's words typed while a meal waits were answered from memory")
+    #expect(reader.asked[2].waiting == waiting)
+}
+
+/// Forgetting in settings while "Meal logged" still offers Undo: the undo takes the meal back and brings nothing
+/// forgotten back.
+@MainActor @Test func undoAfterForgettingBringsNothingBack() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    let day = try screen(store: store) { _, _, _ in .meal(try readMeal("oats", [("oats", 3, 40)])) }
+    // Learned once, then logged again from memory: the second lesson's undo would put the first one back.
+    try await sendAndLog(day, "oats")
+    day.dismissUndo()
+    try await sendAndLog(day, "oats")
+    try memory.forget()
+    day.dropLesson()
+    day.undo()
+    #expect(day.dayMeals.count == 1, "undo did not take the meal back")
+    #expect(try memory.count() == (0, 0), "undo brought back what was forgotten")
+}
+
+/// What Oat learned is a help, not a need: when its store cannot be read, the sentence still goes to the model, with
+/// nothing taught.
+@MainActor @Test func aSentenceStillGoesToTheReaderWhenWhatWasLearnedCannotBeRead() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+    let memory = try ModelContainer.personStore(ModelConfiguration(url: url))
+    _ = try MemoryStore(memory).learn(dish: "both", items: [DishItem(words: "both", foodID: 3, grams: 40)], choices: ["both": 3], at: noon)
+    for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
+        try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
+    }
+    let reader = Reader(.meal(proposed))
+    let day = try screen(memory: memory) { reader.read($0, $1, $2) }
+    await day.send()
+    #expect(day.notice == nil, "a store that cannot be read stopped the meal")
+    #expect(reader.asked.map(\.text) == ["both"])
+    #expect(reader.asked.first?.taught == [])
+    #expect(day.pending == proposed)
+}
+
+/// A dish whose food the database no longer has comes back without it, and its line says so.
+@MainActor @Test func aRecalledDishMissingAFoodSaysSo() async throws {
+    let store = try emptyPersonStore()
+    _ = try MemoryStore(store).learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
+                                     choices: [:], at: noon)
+    let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
+    day.draft = "oats and a gone food"
+    await day.send()
+    #expect(day.pending?.items.map(\.food.id) == [3])
+    #expect(day.pending?.reply == "From what Oat learned. A food you logged before is no longer in Oat.")
+}
+
 /// What a person ate is theirs: learning it, recalling it and taking it back write no line holding it to the log.
 @MainActor @Test func nothingLearnedIsLogged() async throws {
     let marker = "porridge-\(UUID().uuidString.prefix(8))"
@@ -891,7 +953,8 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     _ = try memory.learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
                          choices: ["oats": 3, "gone": 999_999], at: noon)
     _ = try memory.learn(dish: "only gone", items: [DishItem(words: "gone", foodID: 999_999, grams: 10)], choices: [:], at: noon + 60)
-    #expect(try learning.recall("oats and a gone food")?.items.map(\.food.id) == [3])
+    #expect(try learning.recall("oats and a gone food")?.meal.items.map(\.food.id) == [3])
+    #expect(try learning.recall("oats and a gone food")?.lostFood == true)
     #expect(try learning.recall("only gone") == nil)
     let oats = try fixtureFood(3)
     #expect(try learning.taught() == [.dish(words: "oats and a gone food", foods: [FoodAmount(food: oats, grams: 40)]), .choice(words: "oats", food: oats)])

@@ -152,6 +152,24 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
     #expect(!unreadable.canForget)
 }
 
+@MainActor @Test func aForgetThatWorksAfterAFailedOneClearsTheMessage() {
+    final class Store: @unchecked Sendable { var failing = true; var learned = true }
+    let store = Store()
+    let screen = SettingsScreen(save: { _ in }, read: { nil }, remove: {}, learned: { store.learned ? (1, 1) : (0, 0) },
+                                forgetLearned: { if store.failing { throw Locked() }; store.learned = false })
+    screen.forgetAll()
+    #expect(screen.learnedMessage != nil)
+    store.failing = false
+    screen.forgetAll()
+    #expect(screen.learnedMessage == nil, "the failure stayed after a forget that worked")
+    #expect(screen.learned == nil)
+}
+
+@MainActor @Test func theCardSaysWhatOatKeepsAndWhereItGoes() {
+    let screen = SettingsScreen(save: { _ in }, read: { nil }, remove: {}, learned: nothingLearned, forgetLearned: {})
+    #expect(screen.whatOatLearns == "When you log a meal, Oat keeps your words for it and the foods and amounts you chose, and sends them to OpenRouter with each meal you type.")
+}
+
 @MainActor @Test func theNoKeyMessageNamesTheControlTheScreenIsCalled() {
     #expect(ReadFailure.noKey.message.contains("Add it in \(SettingsScreen.title)."))
     #expect(ReadFailure.keyRefused.message.contains("in \(SettingsScreen.title)."))

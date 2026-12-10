@@ -43,7 +43,9 @@ struct OatApp: App {
             let day = DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), learning: Learning(memory: memory, foods: foods),
                                 trackers: trackers, foodUnit: foods.foodUnit, read: { [reader] in try await reader.read($0, waiting: $1, taught: $2) })
             let keys = KeyStore.openRouter
-            return .success((day, SettingsScreen(save: keys.save, read: keys.read, remove: keys.remove, learned: memory.count, forgetLearned: memory.forget)))
+            // Forgetting also drops the lesson the day holds for its Undo, or that Undo would put a forgotten dish back.
+            return .success((day, SettingsScreen(save: keys.save, read: keys.read, remove: keys.remove, learned: memory.count,
+                                                 forgetLearned: { try memory.forget(); day.dropLesson() })))
         } catch {
             // The error names the store's file and schema, never a meal; the logger keeps it private all the same.
             log.error("The person's store did not open: \(error)")
