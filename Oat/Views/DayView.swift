@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One day: the trackers, then the meals, with the input bar in thumb reach.
+/// One day: the trackers, then the meals, with the input bar in thumb reach. The switch under the title shows the
+/// week, month or year around the same day in its place.
 struct DayView: View {
     @Bindable var screen: DayScreen
     @Environment(\.scenePhase) private var scenePhase
@@ -9,6 +10,7 @@ struct DayView: View {
     /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
     @State private var calendarHeight: CGFloat = 0
     private static let dayEnd = "dayEnd"
+    private static let top = "top"
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -16,23 +18,29 @@ struct DayView: View {
             VStack(alignment: .leading, spacing: Theme.cardGap) {
                 HStack {
                     Text(screen.title).font(.title2).foregroundStyle(Theme.onSurface)
+                        .id(Self.top)
                     Spacer()
-                    dayButton("Day before", "chevron.left", id: "dayBefore", action: screen.showDayBefore)
+                    dayButton(screen.beforeLabel, "chevron.left", id: "dayBefore", action: screen.showBefore)
                     dayButton("Pick a day", "calendar", id: "pickDay") { pickingDay = true }
                         .popover(isPresented: $pickingDay) { calendar }
-                    dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
-                        .disabled(screen.isToday)
-                        .opacity(screen.isToday ? Theme.disabledOpacity : 1)
+                    dayButton(screen.afterLabel, "chevron.right", id: "dayAfter", action: screen.showAfter)
+                        .disabled(screen.holdsToday)
+                        .opacity(screen.holdsToday ? Theme.disabledOpacity : 1)
                 }
-                // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
-                NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
-                Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
-                if screen.dayMeals.isEmpty {
-                    Text(screen.isToday ? "Nothing logged yet. Type what you ate below." : "Nothing logged that day.")
-                        .font(.subheadline).foregroundStyle(Theme.onSurface)
-                }
-                ForEach(screen.dayMeals) { meal in
-                    MealCard(meal: meal, unit: screen.foodUnit) { screen.remove(meal) }
+                PeriodSwitch(kind: screen.kind, pick: screen.pick)
+                if screen.kind == .day {
+                    // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
+                    NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
+                    Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+                    if screen.dayMeals.isEmpty {
+                        Text(screen.isToday ? "Nothing logged yet. Type what you ate below." : "Nothing logged that day.")
+                            .font(.subheadline).foregroundStyle(Theme.onSurface)
+                    }
+                    ForEach(screen.dayMeals) { meal in
+                        MealCard(meal: meal, unit: screen.foodUnit) { screen.remove(meal) }
+                    }
+                } else {
+                    PeriodView(screen: screen)
                 }
                 Color.clear.frame(height: 0).id(Self.dayEnd)
             }
@@ -45,6 +53,8 @@ struct DayView: View {
         .onChange(of: screen.removed) {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
+        // A day or week opened from the strip, at the foot of the screen, starts at its title, so the person sees what opened.
+        .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
         }
         .background(Theme.sky)
         .sheet(item: $screen.proposal) { proposal in
@@ -142,7 +152,7 @@ struct DayView: View {
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
-            if !screen.isToday {
+            if !screen.holdsToday {
                 Button("Back to today", action: screen.showToday)
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)

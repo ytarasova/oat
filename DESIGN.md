@@ -123,6 +123,22 @@ components:
     backgroundColor: "{colors.dark-primary}"
     textColor: "{colors.dark-on-primary}"
     rounded: "{rounded.full}"
+  period-switch:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+    rounded: "{rounded.card}"
+    height: 44px
+  period-switch-chosen:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+  day-mark:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    size: 36px
 ---
 
 ## Overview
@@ -196,9 +212,9 @@ nutrient, say "at least".
 - **Card**: glass container for one idea: today's numbers, a meal, a
   suggestion.
 - **Big number**: `display` numeral with a `label` unit beside it.
-- **Day arrows**: two chevrons beside the title step a day back or forward;
-  the forward one is faint on today. A past day has no input bar, only
-  "Back to today".
+- **Day arrows**: two chevrons beside the title step back or forward by the
+  day, week, month or year shown; the forward one is faint on the one that
+  holds today. A past day or period has no input bar, only "Back to today".
 - **Calendar**: the system calendar for picking a day, tinted `primary` so
   its arrows and chosen day are ink, never system blue. A popover at the
   default text sizes; at accessibility sizes a sheet on the sky, the
@@ -231,6 +247,30 @@ nutrient, say "at least".
   cards scrolling beneath do not show through. A microphone and a camera
   button join it later.
 - **Primary button**: the single filled pill on a screen.
+- **Period switch**: Day, Week, Month, Year under the title, four pills in
+  one glass capsule; the one shown is filled `primary` with `on-primary`
+  text, the rest are ink on the glass. Each pill is at least 44 points tall.
+  At accessibility sizes it is two rows of two. It is a choice, not an
+  action, so it does not count as the screen's filled button.
+- **Overview order**: for a week, month or year, under the switch, a line
+  saying what the average is over ("Average of the 4 days you logged",
+  "so far" for the period that holds today) and how many targets the
+  average day meets; then the tracker cards at the daily average; then
+  the strip. The arrows move by the period shown.
+- **Strip**: a glass card under the cards, headed by what its marks count.
+  A week or a month is its days under the weekday initials, in weeks of
+  seven; a year is its weeks, a row for each month under the month's short
+  name. At accessibility sizes, one mark to a row with its sentence beside
+  it.
+- **Day mark**: a `day-mark` ring of ink around the date, filled clockwise
+  from the top as far as the share of targets met, with "9 of 16" in
+  `label` under it, so it reads without colour. Nothing logged: a dashed
+  ring in muted ink and no count. Not yet here: no ring, the date faint,
+  and it cannot be tapped. Today: a filled ink disc inside the ring. VoiceOver
+  reads each as a sentence ("Monday 7 December, 9 of 16 targets met",
+  "nothing logged", "not yet here"). No colour but ink.
+- **Empty period**: a glass card in place of the tracker cards that says
+  nothing is logged and what to do, and no strip. Never rows of zeros.
 
 ## Do's and Don'ts
 
