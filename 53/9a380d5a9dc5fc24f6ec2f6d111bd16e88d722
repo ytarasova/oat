@@ -1,0 +1,21 @@
+Oat/Screens/SettingsScreen.swift
+  s_69e11305d648dd::t_6393cf0afd5bf2 118-119
+OatTests/SettingsScreenTests.swift
+  s_69e11305d648dd::t_3bb55bd662c145 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "539a380d5a9dc5fc24f6ec2f6d111bd16e88d722",
+  "prompts": {},
+  "sessions": {
+    "s_69e11305d648dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_69e11305d648dd",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
