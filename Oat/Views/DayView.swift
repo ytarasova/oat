@@ -183,12 +183,14 @@ struct DayView: View {
                 // placeholder is a text of its own beneath the field: the field's own prompt stays on one line, cut short
                 // at large sizes, where this one wraps and the field grows to fit it.
                 ZStack(alignment: .topLeading) {
-                    Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted)
+                    Text(screen.placeholder).foregroundStyle(Theme.onSurfaceMuted)
+                        // While a meal waits the empty field stays one line, so the reply above keeps the room.
+                        .lineLimit(screen.pending == nil ? nil : 1)
                         .opacity(screen.draft.isEmpty ? 1 : 0)
                         .accessibilityHidden(true)
                     // No title: a title would draw as a second, one-line placeholder over the one above.
                     TextField("", text: $screen.draft, axis: .vertical)
-                        .accessibilityLabel("What did you eat?")
+                        .accessibilityLabel(screen.placeholder)
                         .lineLimit(1...Theme.inputBarLines)
                         .foregroundStyle(Theme.onSurface)
                         .submitLabel(.send)

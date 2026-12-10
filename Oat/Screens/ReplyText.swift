@@ -8,6 +8,12 @@ extension ProposedItem {
     }
 }
 
+extension DayScreen {
+    /// The empty field's prompt: while a meal waits, what the field does now, change it or add to it.
+    var placeholder: String { pending == nil ? "What did you eat?" : "Change it, or add a food" }
+    var backToToday: String { "Back to today" }
+}
+
 extension Exchange {
     /// Said over a reply whose words began another meal, so the person knows the one before is gone, or nil.
     var droppedNote: String? { dropsEarlierMeal ? "A new meal. The one before was dropped, not logged." : nil }
