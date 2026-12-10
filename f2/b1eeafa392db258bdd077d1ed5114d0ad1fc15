@@ -1,0 +1,19 @@
+tools/test_match.py
+  s_ba7a3f860c3945::t_6dd7b3926b9974 73-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2b1eeafa392db258bdd077d1ed5114d0ad1fc15",
+  "prompts": {},
+  "sessions": {
+    "s_ba7a3f860c3945": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ba7a3f860c3945",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
