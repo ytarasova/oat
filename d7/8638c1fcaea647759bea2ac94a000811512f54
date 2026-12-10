@@ -1,0 +1,18 @@
+Oat/Screens/DayScreen.swift
+  h_49e32adfdccd7c 82-89
+Oat/Views/DayView.swift
+  h_49e32adfdccd7c 216,220
+OatTests/DayScreenTests.swift
+  h_49e32adfdccd7c 465-490
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d78638c1fcaea647759bea2ac94a000811512f54",
+  "prompts": {},
+  "humans": {
+    "h_49e32adfdccd7c": {
+      "author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
