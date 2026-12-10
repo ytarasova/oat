@@ -4,8 +4,17 @@ import SwiftUI
 
 @main
 struct OatApp: App {
-    // The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
-    @State private var day = Self.openDay(foods: .bundled, store: ModelConfiguration().url)
+    @State private var day = Self.openDay(foods: .bundled, store: Self.store)
+
+    /// The store SwiftData has always kept the person's meals in, so meals logged by earlier versions are found.
+    /// A debug build opens another when launched with `-OatStore <path>`: the walk prepares a store of past meals
+    /// there, since it cannot type a meal for a past day. A release build has no such argument.
+    private static var store: URL {
+        #if DEBUG
+        if let path = UserDefaults.standard.string(forKey: "OatStore") { return URL(fileURLWithPath: path) }
+        #endif
+        return ModelConfiguration().url
+    }
 
     var body: some Scene {
         WindowGroup {

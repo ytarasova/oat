@@ -55,6 +55,7 @@ foods:
 # The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:
 # where it is missing the walk saves the empty day, checks the screen says why, and skips the rest.
 # On CI (`CI=true`) the walk always stops at the empty day: the runner's model never answers.
+# The overview's walk needs no model: it opens a store of past meals it writes first, so it runs everywhere.
 shots: data
 	xcodegen
 	mkdir -p shots

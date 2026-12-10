@@ -26,7 +26,8 @@ targets:
   OatUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [OatUITests]
+    # The walk writes a store of past meals for the overview through the app's own meal store and stored shape.
+    sources: [OatUITests, Oat/Model, Oat/Persistence/MealStore.swift]
     dependencies:
       - target: Oat
     settings:
