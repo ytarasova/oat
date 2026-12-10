@@ -1,0 +1,23 @@
+Oat/Model/Period.swift
+  s_cdf653091e57e7::t_6d76ddf593bfe5 6,42-50
+Oat/Model/PeriodSummary.swift
+  s_cdf653091e57e7::t_97c8d57c1e7344 21-23,41-43
+OatTests/PeriodTests.swift
+  s_cdf653091e57e7::t_1f7e7485ce1496 130-145,292-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19af56cbd8278fde2ed886946d3dd5552e2a5af3",
+  "prompts": {},
+  "sessions": {
+    "s_cdf653091e57e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cdf653091e57e7",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
