@@ -1,0 +1,23 @@
+Oat/Views/DayView.swift
+  s_02f00611040beb::t_a4a0827f6fccda 20,28,30-31,129-133
+Oat/Views/SettingsView.swift
+  s_02f00611040beb::t_34d0ac454ebecb 32,48-53
+OatUITests/SettingsFlowTests.swift
+  s_02f00611040beb::t_66271f55e119b7 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca0cc242eeac8532cb0bdc2319b8890faec42d70",
+  "prompts": {},
+  "sessions": {
+    "s_02f00611040beb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_02f00611040beb",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
