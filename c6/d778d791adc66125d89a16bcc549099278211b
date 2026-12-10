@@ -1,0 +1,25 @@
+Makefile
+  s_34508767d4071f::t_d974ef14d68e46 35-38,41-43
+README.md
+  s_34508767d4071f::t_232050164ed3d9 60,63-66,82-85
+data/README.md
+  s_34508767d4071f::t_52b95154a1b6f4 62
+tools/match-check/main.swift
+  s_34508767d4071f::t_c0130a5c830358 1,3-5,8-10,20-23,27,29,35-36,39,43-48,50,53,59-60,65-71,73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6d778d791adc66125d89a16bcc549099278211b",
+  "prompts": {},
+  "sessions": {
+    "s_34508767d4071f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_34508767d4071f",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
