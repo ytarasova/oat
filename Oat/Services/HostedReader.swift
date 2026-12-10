@@ -243,15 +243,14 @@ struct HostedReader: Sendable {
     /// The person's message: the sentence, the waiting meal and what they taught, and nothing else. What is taught comes
     /// already cut to the setting's count, by the learning that chose it.
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
-        let sent = taught
         let input = Input(sentence: text, waitingMeal: waiting?.items.map {
                               SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess && $0.grams != nil)  // a cleared amount was not said
                           },
-                          taughtFoodChoices: sent.compactMap {
+                          taughtFoodChoices: taught.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
                               return SentChoice(words: words, id: food.id, name: food.name)
                           },
-                          taughtDishes: sent.compactMap {
+                          taughtDishes: taught.compactMap {
                               guard case .dish(let words, let foods) = $0 else { return nil }
                               return SentDish(words: words, foods: foods.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams) })
                           })

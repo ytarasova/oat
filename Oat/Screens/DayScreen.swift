@@ -208,12 +208,15 @@ struct Exchange: Identifiable, Equatable {
         }
     }
 
-    /// Drops the waiting meal and its chat; nothing is logged, and "Not logged." says so for a while.
+    /// Drops the waiting meal and its chat; nothing is logged, and "Not logged." says so for a while. The newest action
+    /// owns the capsule: an earlier "Meal logged" or "Meal removed" and its Undo go, so that meal stays as it is.
     func cancel() {
         guard canEdit else { return }
         chat = []
         droppedChat = nil
         notice = nil
+        logged = nil
+        removed = nil
         cancelled = UUID()
     }
 
@@ -258,7 +261,13 @@ struct Exchange: Identifiable, Equatable {
     func forgetLearned() throws {
         try learning.memory.forget()
         lesson = nil
-        for index in chat.indices where chat[index].reply.reply == fromMemory { chat[index].reply.reply = nil }
+        // In the chat waiting and in one a new meal just dropped, which "Bring it back" may restore.
+        let line = fromMemory
+        func dropLine(_ exchanges: inout [Exchange]) {
+            for index in exchanges.indices where exchanges[index].reply.reply == line { exchanges[index].reply.reply = nil }
+        }
+        dropLine(&chat)
+        if droppedChat != nil { dropLine(&droppedChat!) }
     }
 
     /// The undo offer, or "Not logged." after Cancel, has shown for its time.

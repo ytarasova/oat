@@ -913,6 +913,42 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     #expect(try memory.count() == (0, 0))
 }
 
+/// Forgetting while a meal from memory sits in the chat a new meal just dropped: brought back, it no longer says it is
+/// from what Oat learned.
+@MainActor @Test func forgettingDropsTheLineOfAMealFromMemoryInADroppedChat() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    let reader = Reader(.meal(another))
+    let day = try screen(store: store) { reader.read($0, $1, $2) }
+    day.draft = "oats"
+    await day.send()
+    #expect(day.pending?.reply == day.fromMemory)
+    day.draft = "a"
+    await day.send()
+    #expect(day.canBringBack)
+    try day.forgetLearned()
+    day.bringBack()
+    #expect(day.pending?.items.map(\.food.id) == [3], "the dropped meal did not come back")
+    #expect(day.pending?.reply == nil, "a meal brought back after forgetting still says it is from what Oat learned")
+}
+
+/// The newest action owns the capsule: Cancel within the five seconds of "Meal logged" replaces it with "Not logged.",
+/// and the logged meal's Undo is no longer offered, so that meal stays logged and what it taught stays learned.
+@MainActor @Test func cancelAfterLogTakesTheCapsuleAndTheLoggedMealStaysLoggedAndLearned() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    let day = try screen(store: store) { _, _, _ in .meal(try readMeal("oats", [("oats", 3, 40)])) }
+    try await sendAndLog(day, "oats")
+    #expect(day.logged != nil)
+    day.draft = "oats"
+    await day.send()
+    day.cancel()
+    #expect(day.logged == nil, "\"Meal logged\" still owns the capsule after Cancel")
+    #expect(day.cancelledNote == "Not logged.")
+    day.undo()
+    #expect(day.dayMeals.count == 1, "Undo after Cancel took back the meal logged before")
+    #expect(try memory.count() == (1, 1), "Undo after Cancel took back what the logged meal taught")
+}
+
 /// Cancel says so for a while, as Log meal and a removal do, with no button: nothing is offered back.
 @MainActor @Test func cancelSaysNotLoggedForAWhile() async throws {
     let day = try screen()

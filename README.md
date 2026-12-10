@@ -108,7 +108,8 @@ words for it), and what Oat learned from the meals you logged, and OpenRouter
 passes them to a model from a provider that keeps none of
 it and trains on none of it. What Oat learned is made from your logged meals:
 each dish is the sentence that began a meal you logged, with its foods and
-amounts, so those go too, up to the 50 used most recently. Nothing else of
+amounts, so those go too, the most recently used first, up to the count in
+the `learned_items_sent_to_the_model` row of `data/settings.tsv`. Nothing else of
 yours goes: no name, account or device id, no date or time of a meal, no
 photo. The foods and every number you see come
 from the food table on the phone, never from the model. The one line above
