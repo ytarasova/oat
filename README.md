@@ -25,6 +25,23 @@ Voice, photos, suggestions and Apple Health are not built yet.
 6. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
 
+### The OpenRouter key
+
+Reading a meal with the hosted reader needs an OpenRouter key of your own
+(the day screen does not use it yet: that is the next step). Get one at
+[openrouter.ai](https://openrouter.ai): make an account, add credit, and
+create a key. The credit and the key are yours; Oat has none.
+
+- To add it, tap the gear ("Settings") beside the calendar, paste the key
+  under "Meal reading" and tap "Save". The field is emptied.
+- To see it, open Settings: it says "Key ending in" and the key's last four
+  characters, never more. A key shorter than eight characters shows none.
+- To remove it, open Settings, tap "Remove key" and confirm.
+
+The key is kept in the iPhone's Keychain, on that phone only, and is not
+synced or backed up to iCloud. It leaves the phone only to OpenRouter, with
+each meal you type. Oat never logs it or writes it to a file.
+
 "At least" before an amount (the ⓘ on the card says the same) means one of the foods has no value for that
 nutrient in the USDA data, so the true figure may be higher. Typing a meal
 needs Apple Intelligence switched on; Oat says so when it is not.
@@ -43,9 +60,10 @@ xcodegen          # writes Oat.xcodeproj from project.yml
 open Oat.xcodeproj
 ```
 
-The checks CI runs, besides a gitleaks secret scan:
+The checks CI runs:
 
 ```sh
+make secrets      # the gitleaks secret scan over the history, and a check that .env is git-ignored; needs mise
 make design       # lint DESIGN.md
 make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
 make shots        # walk the day screen in a simulator, save a screenshot per step to shots/

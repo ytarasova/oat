@@ -1,5 +1,12 @@
 # The gates. CI and goal runs call these, so local and CI run the same commands.
-.PHONY: design nodata data build test match foods shots icon
+.PHONY: design nodata secrets data build test match foods shots icon
+
+# The secret scan CI runs, over the whole history, at the same gitleaks version. It also fails if `.env`, where `make match`
+# reads the OpenRouter key from, is not git-ignored. Needs mise; the key a person types into Oat's settings is in no file.
+secrets:
+	@command -v mise >/dev/null || { echo "make secrets needs gitleaks, run through mise: install mise from https://mise.jdx.dev, then run make secrets again"; exit 1; }
+	git check-ignore .env
+	mise x gitleaks@8.30.1 -- gitleaks detect --source . --redact --no-color
 
 design:
 	npx --yes @google/design.md@0.4.0 lint DESIGN.md
