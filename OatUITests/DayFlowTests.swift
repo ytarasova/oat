@@ -1085,7 +1085,6 @@ final class DayFlowTests: XCTestCase {
         let toCome = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label ENDSWITH 'still to come'"))
         for index in 0..<toCome.count { XCTAssertFalse(toCome.element(boundBy: index).isEnabled, "a day still to come can be opened") }
         XCTAssertTrue(marks.matching(NSPredicate(format: "label BEGINSWITH 'Today' AND label ENDSWITH 'so far'")).firstMatch.exists, "today's count does not say so far")
-        shot("8a-week-strip")
 
         // The week before last is named by its dates, as the phone writes a range.
         app.buttons["dayBefore"].tap()
@@ -1144,7 +1143,6 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.turn(.dark)
         shot("8k-week-dark")
         scrollToStripEnd(app)
-        shot("8l-week-strip-dark")
         XCUIDevice.shared.turn(.light)
         sleep(1)
 

@@ -12,18 +12,20 @@ extension XCUIDevice {
         for _ in 0..<50 {
             usleep(100_000)
             let now = XCUIScreen.main.lightness
-            // Stopped changing, give or take a blinking cursor.
-            if (now < 0.5) == dark && abs(now - last) < 0.01 { return }
+            // Stopped changing, give or take a blinking cursor. A screen not read says nothing, so it never ends the wait.
+            if let now, let last, (now < 0.5) == dark && abs(now - last) < 0.01 { return }
             last = now
         }
-        XCTFail("the screen did not turn \(dark ? "dark" : "light") (lightness \(last)); restart the simulator", file: file, line: line)
+        XCTFail("the screen did not turn \(dark ? "dark" : "light") (lightness \(last.map { "\($0)" } ?? "unknown: no screenshot came back")); restart the simulator",
+                file: file, line: line)
     }
 }
 
 private extension XCUIScreen {
-    /// How light the screen is on the whole, from 0 (black) to 1 (white): a light screen of Oat reads about 0.8, a dark one about 0.2.
-    @MainActor var lightness: Double {
-        guard let image = screenshot().image.cgImage else { return 0 }
+    /// How light the screen is on the whole, from 0 (black) to 1 (white): a light screen of Oat reads about 0.8, a dark one
+    /// about 0.2. Nil when no screenshot came back.
+    @MainActor var lightness: Double? {
+        guard let image = screenshot().image.cgImage else { return nil }
         let side = 16
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,

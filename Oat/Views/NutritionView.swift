@@ -10,12 +10,15 @@ struct NutritionView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The page shown, by its group's name; nil before the first swipe, which is the first page.
-    @State private var shown: String?
+    /// Where the pages are scrolled to: the page shown, by its group's name.
+    @State private var position = ScrollPosition(idType: String.self)
     /// Each page's own height, so the card takes the height of the one shown.
     @State private var heights: [String: CGFloat] = [:]
     /// Where VoiceOver is after it turned the page: the new page's name.
     @AccessibilityFocusState private var focused: String?
+
+    /// The page shown, by its group's name; nil before the first swipe, which is the first page.
+    private var shown: String? { position.viewID(type: String.self) }
 
     var body: some View {
         let height = (pages.first { $0.id == shown } ?? pages.first).flatMap { heights[$0.id] }
@@ -41,14 +44,21 @@ struct NutritionView: View {
         // A page taller than the one shown cuts itself instead.
         .scrollClipDisabled()
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
-        .scrollPosition(id: $shown)
+        .scrollPosition($position)
         .scrollIndicators(.hidden)
         // The pages run to the screen's edges, so the next one shows past the column's.
         // The last page stops at the right margin, with the one before it peeking at the left (frame B4).
         .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
         .padding(.horizontal, -Theme.screenPadding)
-        // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it.
-        .onChange(of: pages) { before, after in shown = TrackerGroup.shown(shown, before: before, after: after) }
+        // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it at once.
+        // Told every time: the scroller keeps its offset, not its page, so a group hidden before the page shown left the
+        // card on the page after it (seen in the walk).
+        .onChange(of: pages) { before, after in
+            guard let page = TrackerGroup.shown(shown, before: before, after: after) else { return }
+            var now = Transaction()
+            now.disablesAnimations = true
+            withTransaction(now) { position.scrollTo(id: page) }
+        }
         // Only a turn of the page moves the card's height: its pages measured as the card first draws do not.
         .animation(reduceMotion ? nil : .default, value: shown)
         .accessibilityIdentifier("pages")
@@ -107,7 +117,7 @@ struct NutritionView: View {
     private func turn(_ direction: AccessibilityAdjustmentDirection, from index: Int) {
         let next = direction == .increment ? index + 1 : index - 1
         guard pages.indices.contains(next) else { return }
-        withAnimation(reduceMotion ? nil : .default) { shown = pages[next].id }
+        withAnimation(reduceMotion ? nil : .default) { position.scrollTo(id: pages[next].id) }
         focused = pages[next].id
     }
 }

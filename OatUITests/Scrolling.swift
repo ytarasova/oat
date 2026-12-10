@@ -61,6 +61,10 @@ extension XCUIApplication {
     /// (measured: an empty one on each, while the Settings button keeps its own), so a view is found by its words.
     @MainActor func choose(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
         let menu = buttons["periodMenu"]
+        // The capsule that confirms a change goes five seconds after it came, and as it went the open menu closed, or a
+        // tap on its item was lost (measured in two walks, each within a fraction of a second of it going). So the menu
+        // opens once no capsule is up.
+        _ = staticTexts["undoText"].waitForNonExistence(timeout: 10)
         scroll(menu, into: 0.04...0.6, file: file, line: line)
         menu.tap()
         let entry = item == "settings" ? buttons["settings"] : buttons.matching(NSPredicate(format: "label == %@", item)).firstMatch
