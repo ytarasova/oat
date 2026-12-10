@@ -1,0 +1,19 @@
+OatUITests/DayFlowTests.swift
+  s_36f434131b6575::t_e2331ebd2385b3 410-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2fd47c16369c3da8c78e5c1f3789a527914a063b",
+  "prompts": {},
+  "sessions": {
+    "s_36f434131b6575": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_36f434131b6575",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
