@@ -43,7 +43,7 @@ final class SettingsFlowTests: XCTestCase {
         shot("s1-no-key")
 
         app.buttons["keyInfo"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "OpenRouter runs the model")).firstMatch.waitForExistence(timeout: 5), "no explanation behind the info button")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "OpenRouter is the service")).firstMatch.waitForExistence(timeout: 5), "no explanation behind the info button")
         shot("s1b-info")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the popover: closes it
 

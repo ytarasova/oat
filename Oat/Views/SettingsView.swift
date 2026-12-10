@@ -27,11 +27,13 @@ struct SettingsView: View {
                         Spacer(minLength: 0)
                         info
                     }
-                    Link("Get a key at openrouter.ai/keys", destination: URL(string: "https://openrouter.ai/keys")!)
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface).underline()
-                        .multilineTextAlignment(.leading)
-                        .frame(minHeight: Theme.buttonHeight, alignment: .leading)
-                        .accessibilityIdentifier("getKey")
+                    Link(destination: URL(string: "https://openrouter.ai/keys")!) {
+                        Text("Get a key at openrouter.ai/keys")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface).underline()
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("getKey")
                     if let kept = screen.kept {
                         Text(kept).font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                             .accessibilityIdentifier("keyKept")
@@ -86,7 +88,7 @@ struct SettingsView: View {
             .padding(.vertical, -Theme.unit * 1.5)
             .accessibilityIdentifier("keyInfo")
             .popover(isPresented: $explaining) {
-                Text("OpenRouter runs the model that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing and never sees your key. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal waiting for your approval and what you have taught Oat, and nothing else about you.")
+                Text("OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what you have taught Oat, and nothing else about you.")
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: Theme.unit * 34)
