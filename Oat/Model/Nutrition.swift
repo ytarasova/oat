@@ -36,3 +36,9 @@ struct Food: Identifiable, Equatable, Sendable {
 
     func nutrition(grams: Double) -> Nutrition { Nutrition(values: values, per: valuesPer, grams: grams) }
 }
+
+/// A household measure of one food and what it weighs, as the database's portion rows give it.
+struct Portion: Equatable, Sendable, Encodable {
+    let name: String
+    let grams: Double
+}

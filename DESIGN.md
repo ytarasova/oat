@@ -221,15 +221,61 @@ nutrient, say "at least".
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
   "Undo", gone after five seconds.
-- **Message line**: one `label` line in ink above the input bar, for what
-  Oat could not do. No icon, no colour.
+- **Message line**: a `label` line in ink above the input bar, for what
+  Oat could not do, wrapping to as many lines as it needs. No icon, no
+  colour.
+- **Reading line**: while a meal is read, "Reading your meal…" in
+  `label`, muted ink, where the message line goes, announced to VoiceOver;
+  a spinner stands in the send button's place.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
 - **Large text**: at accessibility sizes, every group goes back to one per
   row and every amount sits under its bar.
 - **Input bar**: text field with a send button, on a material strip so
-  cards scrolling beneath do not show through. A microphone and a camera
-  button join it later.
+  cards scrolling beneath do not show through. Its `height` is the height
+  at one line: the field grows to four lines (`Theme.inputBarLines`) so a
+  long meal, and the text kept after a refusal, is read whole, and its
+  placeholder wraps like typed text. A microphone and a camera button join
+  it later.
+- **Strip edge**: the material strip behind the day's bottom controls
+  (the reply buttons, the messages, the input bar) fades in over a band above
+  it, twice `card-gap` tall at the default text size and scaled with the text, so
+  a row half under it fades out instead of being cut. The band is part of
+  the strip's height, so the end of the day rests above it, never in it.
+  The day has the same strip at the top, under the status bar, its band
+  fading downward, so nothing readable sits under the clock; that band is
+  twice `card-gap` at every text size, not scaled, so at the largest sizes
+  the room goes to the field and its message.
+- **Chat**: a meal typed is approved in a chat at the foot of the day, just
+  above the input bar, never in a sheet. It belongs to today's input bar: a
+  past day shows none of it. Sending moves the chat into view and keeps the
+  keyboard up, so a change can be typed at once; at accessibility sizes the
+  keyboard goes when the reply comes, so Oat's line and a food have room, and
+  a tap in the field brings it back. While a meal waits the empty field is
+  one line and invites a change. Two kinds of turn, both
+  glass on the sky, no tails, no avatars, no colour:
+  - **Said**: the person's words, `body` ink, right-aligned in a glass box
+    with `rounded.control` corners, two `screen-padding`s in from the left.
+  - **Reply**: a glass card: Oat's one line in `body` ink, then each food:
+    the person's words in `label` muted, the food's name, its amount field
+    and unit, and a hint under a guessed or missing amount ("How much was
+    it? This is a guess."). Under the card, "This meal alone" and the
+    tracker cards for the meal. Only the newest reply has fields and its
+    remove controls; an earlier one is the same card in muted ink, each food
+    as one line, "a guess" in words.
+- **Dropped note**: when the model takes the words for a new meal, the one
+  waiting is dropped and a glass box with `rounded.control` corners over the
+  new reply says so in `label` ink, with "Bring it back" beside it (under it
+  at accessibility sizes), at least 44 points tall, until the next send,
+  Log meal or Cancel, as the undo bar offers Undo.
+- **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
+  while a meal waits, under a `label` line "Not logged yet.", so the keyboard
+  never covers them; side by side, and
+  at accessibility sizes stacked, each the full width, so neither label
+  wraps. "Log meal" is the screen's one filled pill. While it cannot be used
+  (an amount missing) it is a faint tinted pill, `on-surface-muted` at the bar
+  track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
+  grey.
 - **Primary button**: the single filled pill on a screen.
 
 ## Do's and Don'ts

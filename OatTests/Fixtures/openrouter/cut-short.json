@@ -1,0 +1,21 @@
+{
+  "id": "gen-hand-made-cut-short",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "length",
+      "native_finish_reason": "max_tokens",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":3,\"grams\":40,\"amount_st"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 812,
+    "completion_tokens": 1000,
+    "total_tokens": 1812
+  }
+}

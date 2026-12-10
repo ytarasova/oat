@@ -1,0 +1,16 @@
+{
+  "id": "gen-hand-made-error-finish",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "error",
+      "native_finish_reason": "error",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":3,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"}],\"reply\":\"A usual bowl of oats.\",\"new_meal\":false}"
+      }
+    }
+  ]
+}

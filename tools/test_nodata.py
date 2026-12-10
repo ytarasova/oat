@@ -19,10 +19,10 @@ SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_
 PORTIONS = "food\tname\tgrams\n" + "".join(f"1\t1 {w}\t10\n" for w in ("cup", "tbsp", "slice") for _ in range(100)) + "1\t1 rare\t10\n"
 # The layer rules read type names from these declarations.
 STORE = "import Foundation\nfinal class FoodStore {}\n@MainActor struct MealStore {}\n"
-SERVICE = "import Foundation\nstruct MealReader {}\nenum Reading {}\n"
+SERVICE = "import Foundation\nstruct HostedReader {}\n"
 CLEAN = {
     "Oat/Persistence/FoodStore.swift": STORE,
-    "Oat/Services/MealReader.swift": SERVICE,
+    "Oat/Services/HostedReader.swift": SERVICE,
     "Oat/Model/Thing.swift": "import Foundation\nstruct Thing { var grams: Double }\n",
     "Oat/Views/DayView.swift": "import SwiftUI\nstruct DayView: View { var body: some View { Text(\"Hello\").padding(50) } }\n",
 }
@@ -61,7 +61,7 @@ class NoData(unittest.TestCase):
     def test_clean_scratch_passes_and_prints_the_three_exceptions(self):
         result = check(CLEAN)
         self.assertPasses(result)
-        self.assertEqual(len([l for l in result.stdout.splitlines() if l.startswith("allowed:")]), 4)
+        self.assertEqual(len([l for l in result.stdout.splitlines() if l.startswith("allowed:")]), 3)
 
     def test_rule1_key_as_identifier(self):
         self.assertFinds(plant("Oat/Views/A.swift", "let x = amounts.protein"), "name")
@@ -164,7 +164,7 @@ class NoData(unittest.TestCase):
         result = check(CLEAN)
         for what, why, _ in nodata.EXCEPTIONS.values():
             self.assertIn(f"allowed: {what}: {why}", result.stdout)
-        self.assertEqual(len(nodata.EXCEPTIONS), 4)
+        self.assertEqual(len(nodata.EXCEPTIONS), 3)
 
     def test_block_comments_are_not_code(self):
         self.assertPasses(plant("Oat/Views/A.swift", '/* protein 2300 "mg" */'))
@@ -254,10 +254,10 @@ class NoData(unittest.TestCase):
         self.assertPasses(plant("Oat/Model/B.swift", "let grams: Double = 1", header="import Foundation\n"))
         self.assertFinds(plant("Oat/Views/A.swift", 'let x = "grams"'), "unit")
 
-    def test_exception_reader_prompt(self):
+    def test_grams_in_a_literal_is_found_in_every_file(self):
         prompt = 'let p = "list each food with its weight in grams"'
-        self.assertPasses(check({**CLEAN, "Oat/Services/MealReader.swift": SERVICE + prompt + "\n"}))
-        self.assertFinds(plant("Oat/Services/Other.swift", prompt, header="import Foundation\n"), "unit")
+        for path in ("Oat/Services/HostedReader.swift", "Oat/Services/Other.swift"):
+            self.assertFinds(plant(path, prompt, header="import Foundation\n"), "unit")
 
     def test_exception_bar_colour_names(self):
         self.assertPasses(check({**CLEAN, "Oat/Theme.swift": 'import SwiftUI\nlet bars = ["green": 1]\n'}))
@@ -268,7 +268,7 @@ class NoData(unittest.TestCase):
         self.assertFinds(plant("Oat/Views/A.swift", "@Query var meals: [Int]"), "layer")
 
     def test_layer_views_name_a_store_or_service_type(self):
-        for line in ("let s: FoodStore", "var m = MealStore()", "let r: MealReader", "let x: Reading = .a"):
+        for line in ("let s: FoodStore", "var m = MealStore()", "let r: HostedReader"):
             self.assertFinds(plant("Oat/Views/A.swift", line), "layer")
         self.assertPasses(plant("Oat/Views/A.swift", 'Text("Reading your meal") // the Reading type'))
 

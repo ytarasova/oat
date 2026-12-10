@@ -5,20 +5,17 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     let id = UUID()
     /// The person's own words for this food.
     let phrase: String
-    var food: Food
+    let food: Food
     /// The amount as the person sees and edits it.
     var amountText: String
-    /// True when the text gave no amount and the grams are the reader's estimate.
-    let amountIsGuess: Bool
-    /// The foods the person may have meant, best first. Holds `food`.
-    let choices: [Food]
+    /// True when the text gave no amount and the grams are the reader's estimate; an amount the person types is said.
+    var amountIsGuess: Bool
 
-    init(phrase: String, food: Food, grams: Double, amountIsGuess: Bool, choices: [Food]) {
+    init(phrase: String, food: Food, grams: Double, amountIsGuess: Bool) {
         self.phrase = phrase
         self.food = food
         amountText = grams.formatted(.number.grouping(.never))
         self.amountIsGuess = amountIsGuess
-        self.choices = choices
     }
 
     /// The amount the field holds, or nil when it is blank or not a number: what is logged is what is shown.
@@ -36,20 +33,21 @@ struct ProposedItem: Identifiable, Equatable, Sendable {
     }
 
     var nutrition: Nutrition { food.nutrition(grams: grams ?? 0) }
-
-    /// Takes another of the foods on offer; an id not among them changes nothing.
-    mutating func choose(_ foodID: Food.ID) {
-        if let chosen = choices.first(where: { $0.id == foodID }) { food = chosen }
-    }
 }
 
 /// A meal read from what the person typed, not logged until they say so.
 struct ProposedMeal: Identifiable, Equatable, Sendable {
     let id = UUID()
-    let text: String
+    /// What the person said for it; in a chat, the words that began the meal, not its changes.
+    var text: String
     var items: [ProposedItem]
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double
+    /// The reader's one line to the person about what it read. It holds no number: every amount shown is the meal's own.
+    var reply: String? = nil
+    /// The model's word that these words began another meal rather than changing the one waiting, which is then
+    /// dropped. Always false when no meal was waiting.
+    var startsNewMeal = false
 
     /// False for a missing amount, or one no one could have eaten; the reader and the person can both give one.
     func isPlausible(_ item: ProposedItem) -> Bool { item.grams.map { $0 > 0 && $0 <= mostGrams } ?? false }

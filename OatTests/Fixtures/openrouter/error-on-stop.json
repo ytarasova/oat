@@ -1,0 +1,18 @@
+{
+  "choices": [
+    {
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":3,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"}],\"reply\":\"A usual bowl of oats.\",\"new_meal\":false}"
+      },
+      "finish_reason": "stop",
+      "error": {
+        "code": 502,
+        "message": "Provider returned an error after the answer",
+        "metadata": {
+          "error_type": "provider_unavailable"
+        }
+      }
+    }
+  ]
+}

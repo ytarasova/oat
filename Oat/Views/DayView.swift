@@ -3,11 +3,16 @@ import SwiftUI
 /// One day: the trackers, then the meals, with the input bar in thumb reach.
 struct DayView: View {
     @Bindable var screen: DayScreen
+    let settings: SettingsScreen
+    @State private var openingSettings = false
+    @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
     /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
     @State private var calendarHeight: CGFloat = 0
+    /// The reply last scrolled to and announced.
+    @State private var announced: Exchange.ID?
     private static let dayEnd = "dayEnd"
 
     var body: some View {
@@ -23,7 +28,10 @@ struct DayView: View {
                     dayButton("Day after", "chevron.right", id: "dayAfter", action: screen.showDayAfter)
                         .disabled(screen.isToday)
                         .opacity(screen.isToday ? Theme.disabledOpacity : 1)
+                    if !typeSize.isAccessibilitySize { settingsButton }
                 }
+                // At accessibility sizes a fourth control leaves no width for "Today", so the gear goes under the row.
+                if typeSize.isAccessibilitySize { settingsButton.frame(maxWidth: .infinity, alignment: .trailing) }
                 // The trackers stay together and the meals have their own section: mixed, the day read as one jumble (owner, 2026-12-09).
                 NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
                 Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
@@ -34,22 +42,45 @@ struct DayView: View {
                 ForEach(screen.dayMeals) { meal in
                     MealCard(meal: meal, unit: screen.foodUnit) { screen.remove(meal) }
                 }
+                // The chat about a meal waiting to be logged, where the day ends, just above the input bar.
+                ConversationView(screen: screen)
                 Color.clear.frame(height: 0).id(Self.dayEnd)
             }
             .padding(Theme.screenPadding)
         }
         .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("day")
+        // Text scrolled up ran under the clock; the strip there is the bottom one's, its fade facing down.
+        .safeAreaInset(edge: .top, spacing: 0) { TopStrip() }
         .safeAreaInset(edge: .bottom) { bottomBar }
         // A removed meal was in view, at the foot of the day; the day shrinks and the undo bar grows the inset at once,
         // which left the foot of the day, often its "nothing logged" line, under the bars.
         .onChange(of: screen.removed) {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
+        // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
+        .onChange(of: screen.notice) {
+            guard screen.notice != nil, let newest = screen.conversation.last else { return }
+            withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+        }
+        // A new reply: the person's words at the top of what shows, the reply under them, and VoiceOver told, since it
+        // appears away from where they typed. Only a new one: a past day and back shows the same reply, said already.
+        // At accessibility sizes the keyboard and the stacked buttons left no room for a single food, so the keyboard goes
+        // (a tap in the field brings it back) and the reply's own card, Oat's line and the first food, comes into view.
+        .onChange(of: screen.conversation.last?.id) {
+            guard let newest = screen.conversation.last, newest.id != announced else { return }
+            announced = newest.id
+            if typeSize.isAccessibilitySize {
+                typing = false
+                withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+            } else {
+                withAnimation { scroll.scrollTo(newest.id, anchor: .top) }
+            }
+            AccessibilityNotification.Announcement(newest.reply.spoken(unit: screen.foodUnit)).post()
+        }
         }
         .background(Theme.sky)
-        .sheet(item: $screen.proposal) { proposal in
-            ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
-        }
+        .sheet(isPresented: $openingSettings) { SettingsView(screen: settings) }
         .onChange(of: scenePhase) { if scenePhase == .active { screen.checkToday() } }
         // With the app in front at midnight, or after the clock or time zone changes.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in screen.checkToday() }
@@ -120,6 +151,11 @@ struct DayView: View {
         }
     }
 
+    /// The gear, apart from the day controls, opening settings.
+    private var settingsButton: some View {
+        dayButton(SettingsScreen.title, "gear", id: "settings") { openingSettings = true }.padding(.leading, Theme.unit)
+    }
+
     private func dayButton(_ label: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
         Button(label, systemImage: icon, action: action)
             .labelStyle(.iconOnly).font(.body.weight(.medium)).foregroundStyle(Theme.onSurface)
@@ -136,25 +172,63 @@ struct DayView: View {
                 // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
                 undoPill("Meal logged", showing: logged)
             }
-            ForEach(screen.messages, id: \.self) { message in
-                Text(message).font(.caption).foregroundStyle(Theme.onSurface)
+            if screen.pending != nil {
+                // In the strip, so it shows with the keyboard up, over the buttons it is about.
+                Text(screen.notLoggedYet).font(.caption).foregroundStyle(Theme.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("notLogged")
+                replyButtons
+            }
+            if let notice = screen.notice {
+                // Whole, never cut: with the keyboard kept up after a send, the largest text cut it to its first lines.
+                Text(notice).font(.caption).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
+            if screen.reading {
+                // A reading can take seconds; the spinner alone was small and said nothing.
+                Text("Reading your meal…").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("reading")
+            }
             if !screen.isToday {
-                Button("Back to today", action: screen.showToday)
+                Button(screen.backToToday, action: screen.showToday)
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, minHeight: Theme.inputBarHeight)
                     .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
                     .accessibilityIdentifier("backToToday")
             } else {
             HStack(spacing: Theme.unit) {
-                TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted))
-                    .font(.subheadline).foregroundStyle(Theme.onSurface)
-                    .submitLabel(.send)
-                    .onSubmit(send)
-                    .accessibilityIdentifier("meal")
+                // It grows to a few lines, so a long meal, and the text kept after a refusal, can be read whole. The
+                // placeholder is a text of its own beneath the field: the field's own prompt stays on one line, cut short
+                // at large sizes, where this one wraps and the field grows to fit it.
+                ZStack(alignment: .topLeading) {
+                    Text(screen.placeholder).foregroundStyle(Theme.onSurfaceMuted)
+                        // While a meal waits the empty field stays one line, so the reply above keeps the room.
+                        .lineLimit(screen.pending == nil ? nil : 1)
+                        .opacity(screen.draft.isEmpty ? 1 : 0)
+                        .accessibilityHidden(true)
+                    // No title: a title would draw as a second, one-line placeholder over the one above.
+                    TextField("", text: $screen.draft, axis: .vertical)
+                        .accessibilityLabel(screen.placeholder)
+                        .lineLimit(1...Theme.inputBarLines)
+                        .foregroundStyle(Theme.onSurface)
+                        .submitLabel(.send)
+                        // Line breaks become spaces; the return key sends.
+                        .onChange(of: screen.draft) { before, now in
+                            guard now.contains(where: \.isNewline) else { return }
+                            screen.draft = now.split(whereSeparator: \.isNewline).joined(separator: " ")
+                            if DayScreen.isReturn(from: before, to: now) { send() }
+                        }
+                        .focused($typing)
+                        .accessibilityIdentifier("meal")
+                }
+                .font(.subheadline)
+                .padding(.vertical, Theme.unit)
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
                         .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
@@ -169,17 +243,105 @@ struct DayView: View {
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
+            // Never squeezed below its lines: at the largest text a long message above it cut the kept text short. The
+            // day above gives up the room instead.
+            .fixedSize(horizontal: false, vertical: true)
+            // The field stays editable while a meal is read: switching off a field that grows while it is being edited
+            // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
+            // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-            .disabled(screen.reading || screen.unavailable != nil)
             }
         }
         .padding(.horizontal, Theme.screenPadding)
         .padding(.vertical, Theme.unit)
-        // Glass alone lets the cards scrolling underneath show through the message and the field.
-        .background(.regularMaterial)
+        .barBackground()
+        .onChange(of: screen.reading) {
+            // The line above appears away from where the person tapped; VoiceOver would not find it otherwise.
+            if screen.reading { AccessibilityNotification.Announcement("Reading your meal").post() }
+        }
     }
 
-    private func send() { Task { await screen.send() } }
+    /// Cancel and Log meal for the meal waiting, in the bar above the field so the keyboard never covers them. At
+    /// accessibility sizes "Log meal" beside Cancel broke onto two lines; stacked, each has the whole width.
+    private var replyButtons: some View {
+        let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+        return buttons {
+            Button("Cancel") {
+                typing = false
+                screen.cancel()
+            }
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .glassEffect(in: .capsule)
+            .disabled(!screen.canCancel)
+            .opacity(screen.canCancel ? 1 : Theme.disabledOpacity)
+            .accessibilityIdentifier("cancel")
+            Button("Log meal") {
+                // The chat is over: the keyboard goes, so the day with its new meal is in sight.
+                typing = false
+                screen.log()
+            }
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            // Off, it is a faint tinted pill with muted ink: the faded ink fill read grey on grey.
+            .background(screen.canLog ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Theme.onSurfaceMuted.opacity(Theme.trackOpacity)), in: .capsule)
+            .foregroundStyle(screen.canLog ? Theme.onPrimary : Theme.onSurfaceMuted)
+            .disabled(!screen.canLog)
+            .accessibilityIdentifier("log")
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(Theme.onSurface)
+    }
+
+    /// Sends the meal and keeps the keyboard up, so a change to the reply can be typed at once.
+    private func send() {
+        typing = true
+        Task { await screen.send() }
+    }
+}
+
+extension View {
+    /// The strip behind the day's bottom controls. Glass alone lets the cards scrolling underneath show through the
+    /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
+    func barBackground() -> some View { modifier(BarBackground()) }
+}
+
+private struct BarBackground: ViewModifier {
+    /// The fade's height grows with the text, and is taller than a row of it, so a row half under the strip fades out
+    /// instead of being cut.
+    @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
+
+    func body(content: Content) -> some View {
+        // The plain material reaches the screen's foot under the home indicator; the fade is a band of its own just above.
+        content
+            .background(.regularMaterial)
+            .background(alignment: .top) {
+                Rectangle().fill(.regularMaterial)
+                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                    .frame(height: fade)
+                    .offset(y: -fade)
+            }
+            // The band is part of the strip's height, so the end of what scrolls rests above it: at the largest text the
+            // last line of the waiting meal sat in the fade when the band was outside it.
+            .padding(.top, fade)
+    }
+}
+
+/// The strip under the status bar: the plain material behind the clock, and a band below it that fades out, as tall as
+/// the bottom strip's, so nothing readable sits under the clock and a row half under the band fades instead of being cut.
+private struct TopStrip: View {
+    /// Not scaled with the text, unlike the bottom band: at the largest sizes a scaled band took the room the field
+    /// needed to show the kept text whole (seen in the walk).
+    private let fade = Theme.cardGap * 2
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // No height of its own: its material reaches up through the status bar, as a background does.
+            Color.clear.frame(height: 0).background(.regularMaterial)
+            Rectangle().fill(.regularMaterial)
+                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                .frame(height: fade)
+        }
+        .allowsHitTesting(false)
+    }
 }
 
 private struct MealCard: View {

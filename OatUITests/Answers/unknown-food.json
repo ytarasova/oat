@@ -1,0 +1,21 @@
+{
+  "id": "gen-recorded-unknown-food",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[{\"id\":999999,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\"}],\"reply\":\"Oats.\",\"new_meal\":false}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1650,
+    "completion_tokens": 40,
+    "total_tokens": 1690
+  }
+}

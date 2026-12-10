@@ -5,7 +5,7 @@ usage: build_db.py <data folder> <out.sqlite>
 Tables: nutrient_group (a card on the day: its name, its order and how many nutrients sit side by side on it),
 nutrient (what Oat can track, with its default daily target), food, food_nutrient (per 100 g;
 no row means USDA has no value, which is unknown, not zero), portion (a named amount of one food in grams),
-setting (the limits, the food amount label and the model's name), and food_search, a full-text index of food names. The app opens the file read-only.
+setting (the limits, the food amount label, the model's name and the limits on asking it), and food_search, a full-text index of food names. The app opens the file read-only.
 """
 import csv
 import os
@@ -18,12 +18,15 @@ KINDS = ("reach", "limit", "reference")
 # Every setting that must be present: its kind (a positive number, whole or not, or any text) and who reads it.
 # A missing or bad one would only show as a crash once read, so the build refuses it here.
 APP = "the app reads it"
-NEXT = "the hosted reader that comes next reads it"
+READER = "the hosted reader reads it"
 SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_per_search": (int, APP), "food_amount_unit": (str, APP),
             "grams_the_nutrient_values_are_for": (float, APP),
             # Describes meals already stored, so it never follows the row above.
-            "grams_the_values_of_earlier_meals_are_for": (float, APP),
-            "learned_items_sent_to_the_model": (int, NEXT), "reader_model": (str, NEXT)}
+            "grams_the_values_of_earlier_meals_are_for": (float, APP), "most_words_in_one_search": (int, APP),
+            "learned_items_sent_to_the_model": (int, READER), "reader_model": (str, READER),
+            "most_requests_to_the_model_for_one_meal": (int, READER), "seconds_to_wait_for_the_model": (float, READER),
+            "most_tokens_the_model_may_answer_with": (int, READER), "most_foods_in_one_answer": (int, READER),
+            "most_characters_in_one_meal": (int, READER), "most_characters_in_one_reply": (int, READER)}
 
 
 def positive(text, kind):

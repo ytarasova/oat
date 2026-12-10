@@ -1,0 +1,193 @@
+import SwiftUI
+
+/// The chat about the meal waiting to be logged, at the foot of the day above the input bar: each thing the person
+/// said, and Oat's reply under it. Earlier replies stay readable; only the newest can be corrected by hand. Its Log meal
+/// and Cancel are in the bar below, so the keyboard never covers them.
+struct ConversationView: View {
+    let screen: DayScreen
+
+    /// The scroll position of an exchange's reply card, Oat's line at its top.
+    static func replyID(_ exchange: Exchange.ID) -> String { "reply-\(exchange)" }
+
+    var body: some View {
+        ForEach(screen.conversation.dropLast()) { exchange in
+            Said(text: exchange.said).id(exchange.id)
+            DroppedNote(screen: screen, exchange: exchange)
+            EarlierReply(meal: exchange.reply, unit: screen.foodUnit)
+        }
+        if let newest = screen.conversation.last {
+            Said(text: newest.said).id(newest.id)
+            DroppedNote(screen: screen, exchange: newest)
+            NewestReply(screen: screen, meal: newest.reply).id(Self.replyID(newest.id))
+        }
+    }
+}
+
+/// Over a reply whose words began another meal: the meal before is gone, not logged, and, until the next send, Log meal
+/// or Cancel, a way to bring it back, in a glass capsule like the undo bar's.
+private struct DroppedNote: View {
+    let screen: DayScreen
+    let exchange: Exchange
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let note = exchange.droppedNote {
+            // At accessibility sizes the button goes under the note, so neither breaks mid-word.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout())
+            layout {
+                Text(note).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("dropped")
+                if screen.canBringBack {
+                    // The height inside the label, so the button itself, not only its look, is 44 points tall.
+                    Button(action: screen.bringBack) {
+                        Text(screen.bringBackLabel).fontWeight(.medium).foregroundStyle(Theme.onSurface)
+                            .frame(minHeight: Theme.buttonHeight)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityIdentifier("bringBack")
+                }
+            }
+            .font(.caption)
+            .padding(.horizontal, Theme.cardPadding)
+            .padding(.vertical, Theme.unit / 2)
+            .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
+        }
+    }
+}
+
+/// The person's own words, on the right, in a small glass box: theirs, not Oat's.
+private struct Said: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(.subheadline).foregroundStyle(Theme.onSurface)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Theme.cardPadding)
+            .padding(.vertical, Theme.unit * 1.5)
+            .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
+            .padding(.leading, Theme.screenPadding * 2)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("You said: \(text)")
+            .accessibilityIdentifier("said")
+    }
+}
+
+/// A reply a later change replaced: Oat's line and each food with its amount, muted, as one sentence to VoiceOver.
+private struct EarlierReply: View {
+    let meal: ProposedMeal
+    let unit: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.unit) {
+            if let line = meal.reply {
+                Text(line).font(.subheadline)
+            }
+            ForEach(meal.items) { item in
+                Text(item.line(unit: unit)).font(.caption)
+            }
+        }
+        .foregroundStyle(Theme.onSurfaceMuted)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(meal.spoken(unit: unit))
+        .accessibilityIdentifier("earlierReply")
+    }
+}
+
+/// The meal waiting: Oat's line, each food with its amount to correct or the food to remove, then what this meal alone
+/// adds to the trackers.
+private struct NewestReply: View {
+    let screen: DayScreen
+    let meal: ProposedMeal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.cardGap) {
+            VStack(alignment: .leading, spacing: Theme.cardGap) {
+                if let line = meal.reply {
+                    Text(line).font(.subheadline).foregroundStyle(Theme.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("Oat replied: \(line)")
+                        .accessibilityIdentifier("reply")
+                }
+                ForEach(meal.items) { item in
+                    FoodRow(item: item, unit: screen.foodUnit, hint: meal.hint(for: item), editable: screen.canEdit,
+                            amount: { screen.setAmount($0, of: item.id) }, remove: { screen.removeFood(item.id) })
+                }
+                if meal.items.isEmpty {
+                    Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.cardPadding)
+            .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            if !meal.items.isEmpty {
+                // Without this the bars read as the day's total.
+                Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
+                NutritionView(trackers: screen.trackers, nutrition: meal.nutrition)
+            }
+        }
+    }
+}
+
+/// One food of the waiting meal: the person's words for it, the food's name, its amount in a field, and a hint.
+private struct FoodRow: View {
+    let item: ProposedItem
+    let unit: String
+    let hint: String?
+    /// False while a change is read: the field and the remove control are off, and look it.
+    let editable: Bool
+    let amount: (String) -> Void
+    let remove: () -> Void
+
+    /// Room for four digits at the default text size; grows with the person's text size.
+    @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.unit) {
+            HStack(alignment: .center) {
+                Text(item.phrase).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                Spacer()
+                Button("Remove", systemImage: "xmark", action: remove)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Theme.onSurfaceMuted)
+                    // The row's header is one line tall; the negative padding keeps a 44-point target without making it taller.
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
+                    .contentShape(.rect)
+                    .padding(.vertical, -Theme.unit * 1.5)
+                    .disabled(!editable)
+                    .opacity(editable ? 1 : Theme.disabledOpacity)
+                    .accessibilityLabel("Remove \(item.phrase)")
+                    .accessibilityIdentifier("removeFood")
+            }
+            Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("food")
+            HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
+                TextField("Amount", text: Binding(get: { item.amountText }, set: amount))
+                    .keyboardType(.decimalPad)
+                    .frame(width: amountWidth)
+                    .font(.subheadline.weight(.medium))
+                    // A tinted box: bare digits did not look like something to tap and change.
+                    .padding(Theme.unit)
+                    .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
+                    .disabled(!editable)
+                    .opacity(editable ? 1 : Theme.disabledOpacity)
+                    .accessibilityLabel("Amount of \(item.phrase)")
+                    .accessibilityIdentifier("amount")
+                Text(unit).font(.subheadline)
+            }
+            .foregroundStyle(Theme.onSurface)
+            if let hint {
+                Text(hint).font(.caption).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("hint")
+            }
+        }
+    }
+}

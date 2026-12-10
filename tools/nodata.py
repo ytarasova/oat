@@ -54,7 +54,6 @@ import sys
 
 MEASURE_USES = 100  # a word is a measure when it starts this many portion names in portions.tsv
 MARKER = re.compile(r"^//\s*nodata:\s*(\S.*)$")
-READER = "Oat/Services/MealReader.swift"
 THEME = "Oat/Theme.swift"
 API_NAMES = ["Date", "date", "popover"]  # exactly these words, written as identifiers
 # name -> (what, why, the one file it covers, or None for every file)
@@ -62,9 +61,6 @@ EXCEPTIONS = {
     "grams-name": ("the field and parameter name `grams`",
                    "the stored meal shape and the model name the amount in grams, and renaming it would change the stored shape of meals already logged; the label a person sees is the food_amount_unit row",
                    None),
-    "reader-prompt": ("the prompt text in " + READER,
-                      "it tells the on-device model to answer in grams; it covers only that file, and goes when the next plan deletes the file",
-                      READER),
     "api-names": ("Swift and SwiftUI names that equal a food's name, as identifiers only (%s)" % ", ".join("`%s`" % w for w in API_NAMES),
                   "Swift's Date type, the date of Calendar.date and DatePicker, and SwiftUI's popover are not foods; a string literal with one of these words is still checked",
                   None),
@@ -265,7 +261,7 @@ def main(root):
             shown = next((s for s in text if s in units), None) or next((i for i in idents if i in units and len(i) > 1), None)
             if not shown and not excused("grams-name", rel) and grams.search(code):
                 shown = "grams"
-            if not shown and not excused("reader-prompt", rel) and any(grams.search(s) for s in literals):
+            if not shown and any(grams.search(s) for s in literals):
                 shown = "grams"
             if shown:
                 hit("unit", '"%s"' % shown)

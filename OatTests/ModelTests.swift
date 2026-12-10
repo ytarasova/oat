@@ -36,20 +36,16 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
     #expect(item.nutrition.isAtLeast("a"))
 }
 
-@Test func choosingAnotherFoodAndRemovingAFoodChangeOnlyThatItem() {
-    let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both, onlyA])
-    var meal = ProposedMeal(text: "both and a", items: [item, ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false, choices: [onlyA])], mostGrams: 5000)
-    meal.items[0].choose(onlyA.id)
-    #expect(meal.items[0].food == onlyA)
-    meal.items[0].choose(99)  // not on offer
-    #expect(meal.items[0].food == onlyA)
+@Test func removingAFoodChangesOnlyThatItem() {
+    let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)
+    var meal = ProposedMeal(text: "both and a", items: [item, ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false)], mostGrams: 5000)
     meal.remove(meal.items[1].id)
     #expect(meal.items.map(\.phrase) == ["both"])
 }
 
 @Test func aLoggedMealListsEachFoodWithItsAmount() throws {
-    let meal = try #require(ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 250, amountIsGuess: false, choices: [both]),
-                                                               ProposedItem(phrase: "a", food: onlyA, grams: 12.5, amountIsGuess: false, choices: [onlyA])],
+    let meal = try #require(ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 250, amountIsGuess: false),
+                                                               ProposedItem(phrase: "a", food: onlyA, grams: 12.5, amountIsGuess: false)],
                                          mostGrams: 5000).logged(at: noon))
     #expect(meal.lines(unit: "u") == "Both, 250 u\nOnly a, \(12.5.formatted()) u")
 }
@@ -84,7 +80,7 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func aProposedMealLogsOnlyAmountsSomeoneCouldEat() {
-    let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])
+    let item = ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)
     var meal = ProposedMeal(text: "both", items: [item], mostGrams: 5000)
     #expect(meal.canLog)
     for text in ["0", "-5", "5000.5", "NaN", "", "  ", "abc", "2 g"] {
@@ -100,7 +96,7 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func theAmountLoggedIsTheAmountShown() throws {
-    var meal = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 2, amountIsGuess: false, choices: [both])], mostGrams: 5000)
+    var meal = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 2, amountIsGuess: false)], mostGrams: 5000)
     #expect(meal.items[0].amountText == "2")
     meal.items[0].amountText = ""  // cleared: the last number read is not kept
     #expect(meal.items[0].grams == nil)
@@ -110,7 +106,7 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func aDecimalCommaOrPointIsNeverReadAsATenTimesBiggerAmount() {
-    var item = ProposedItem(phrase: "both", food: both, grams: 1, amountIsGuess: false, choices: [both])
+    var item = ProposedItem(phrase: "both", food: both, grams: 1, amountIsGuess: false)
     let readings: [(String, String, Double?)] = [
         ("en_US", "2.5", 2.5), ("en_US", "2,5", nil), ("en_US", "1,000", nil),
         ("de_DE", "2,5", 2.5), ("de_DE", "2.5", nil), ("de_DE", "1.000", nil),
@@ -122,8 +118,8 @@ let onlyA = Food(id: 2, name: "Only a", values: ["a": 4], valuesPer: 100)
 }
 
 @Test func aLoggedMealKeepsTheProposedNumbers() throws {
-    let items = [ProposedItem(phrase: "both", food: both, grams: 150, amountIsGuess: true, choices: [both]),
-                 ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false, choices: [onlyA])]
+    let items = [ProposedItem(phrase: "both", food: both, grams: 150, amountIsGuess: true),
+                 ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false)]
     let meal = ProposedMeal(text: "both and a", items: items, mostGrams: 5000)
     let logged = try #require(meal.logged(at: .now))
     #expect(logged.nutrition == meal.nutrition)

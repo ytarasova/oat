@@ -1,0 +1,17 @@
+{
+  "id": "gen-hand-made-refusal-on-stop",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"foods\":[],\"reply\":\"I cannot help with that.\",\"new_meal\":false}",
+        "refusal": "I cannot help with that."
+      }
+    }
+  ]
+}
