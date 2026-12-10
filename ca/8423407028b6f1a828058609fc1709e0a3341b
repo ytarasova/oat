@@ -1,0 +1,23 @@
+Oat/Screens/ReadingText.swift
+  s_17f07592915f95::t_49ce6010445113 12,16-18
+OatTests/HostedReaderTests.swift
+  s_17f07592915f95::t_4ca2ce32f5a6d3 699,702-708
+OatUITests/DayFlowTests.swift
+  s_17f07592915f95::t_b709fb131757da 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca8423407028b6f1a828058609fc1709e0a3341b",
+  "prompts": {},
+  "sessions": {
+    "s_17f07592915f95": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_17f07592915f95",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
