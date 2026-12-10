@@ -11,6 +11,8 @@ struct DayView: View {
     @State private var pickingDay = false
     /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
     @State private var calendarHeight: CGFloat = 0
+    /// The reply last scrolled to and announced.
+    @State private var announced: Exchange.ID?
     private static let dayEnd = "dayEnd"
 
     var body: some View {
@@ -55,9 +57,10 @@ struct DayView: View {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
         // A new reply: the person's words at the top of what shows, the reply under them, and VoiceOver told, since it
-        // appears away from where they typed.
+        // appears away from where they typed. Only a new one: a past day and back shows the same reply, said already.
         .onChange(of: screen.conversation.last?.id) {
-            guard let newest = screen.conversation.last else { return }
+            guard let newest = screen.conversation.last, newest.id != announced else { return }
+            announced = newest.id
             withAnimation { scroll.scrollTo(newest.id, anchor: .top) }
             AccessibilityNotification.Announcement(newest.reply.spoken(unit: screen.foodUnit)).post()
         }
