@@ -26,7 +26,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Plan 1 step 3, `make nodata`: branch `data/app-db-s3`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s3`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p1s3.md`, sonnet, 40m
+- Plan 1 step 4, the whole-branch review's fixes: branch `data/app-db-s4` (plan branch `data/app-db`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s4`, brief in the dispatch (ten fixes listed in the Log), sonnet, 1h
 - Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h
 - Plan 2 step 1, the match list and its check: branch `reader/hosted-s1` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s1.md`, opus, 1h 30m
 
@@ -68,7 +68,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [ ] Plan 3 step 3: "Forget what Oat learned"
 - [ ] Plan 3 step 4: the chat walk and its UX review
 - [ ] Plan 3: whole-branch review and PR
-- [x] Plan 4 step 1: sums over a period (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.1.md)
+- [ ] Plan 4 step 1: sums over a period
 - [ ] Plan 4 step 2: the overview screen model and view
 - [ ] Plan 4 step 3: trackers in settings
 - [ ] Plan 4 step 4: the walk through four periods and its UX review
@@ -128,3 +128,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-09 23:53 UTC: plan branches overview/periods and reader/hosted cut from data/app-db 85f8a5f; steps 4.1 (sonnet) and 2.1 (opus) dispatched beside 1.3; owner read of the 1.3 and 4.1 briefs by a fresh sonnet context: 6 objects, 3 asks, all sent to the implementers (targets and measure words added to the data check; today counts in an average; a past day is judged by today's targets). Ruling: the period arithmetic lives in Oat/Model, not Oat/Services as the master plan said; it coordinates nothing; costs a move later if it grows a store read. Ruling: make nodata keeps three named exceptions (the field name grams, the on-device reader's prompt until plan 2 deletes it, the four bar colour names) and prints them every run; the owner did not grant them, so they are listed for the owner in the last message
 - 2026-12-10 00:12 UTC: step 1.3 final at 656f7b3 (my rerun: 63 Python tests, make nodata 0 findings, 5 printed exceptions); review by a fresh sonnet context over three rounds: no open finding; owner read by a fresh sonnet context: no object; merged into data/app-db at 5910071. Plan 1's gates and a whole-branch review by a fresh opus context are running. Step 4.1 at a0e8448 (76 Swift tests, 14 of 14 mutants rerun): one-line checks with its reviewer and owner's reader. Step 2.1 at 7248a5f (baseline 5 of 40 on my rerun): review by a fresh opus context: 7 must-fix and 9 notes on the rows and the judge (a false pass on row 24, plain bread rejected, an empty cell passing); sent back
 - 2026-12-10 00:16 UTC: plan 1 gates on 5910071: 63 Python and 55 Swift tests, the walk passed with 15 screenshots read and pushed to the evidence branch at 943bb25, make nodata 0 findings, design lint 0 errors, gitleaks no leaks. Whole-branch review by a fresh opus context: 13 open findings (2 must-fix: earlier meals would be rescaled if the per-100 g setting row changed; the PR must list what the spec puts here and later plans build); fixes dispatched as step 1.4 on data/app-db-s4, sonnet. Owner read of the briefs for steps 4.2 and 2.2 by a fresh sonnet context: 11 objects, 1 ask; all applied (year strip is weeks per the spec; the model's reply line may hold no digit; more failure messages; timeout and token cap as settings). Step 4.1 merged into overview/periods at 33a1f31 with data/app-db; step 4.2 dispatched, opus
+- 2026-12-10 00:16 UTC: step 4.1 is merged and reviewed (evidence 4.1.md, check-pr ok) but its box stays open: its use case UC8 is a screen, proven only by step 4.2's screenshots and UX review, so the box is ticked with step 4.2's evidence
