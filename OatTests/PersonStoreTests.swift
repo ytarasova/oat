@@ -1,0 +1,137 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import Oat
+
+@MainActor func emptyPersonStore() throws -> ModelContainer {
+    try ModelContainer(for: Meal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+}
+
+/// A meal store whose earlier meals' values are for 100 g, the USDA weight the app used before it was a setting.
+@MainActor func mealStore(_ container: ModelContainer) -> MealStore { MealStore(container, valuesPerOfEarlierMeals: 100) }
+
+extension MealStore {
+    /// The meals of the calendar day that holds `moment`, as the day screen asks for them.
+    func meals(on moment: Date) throws -> [LoggedMeal] {
+        let start = Calendar.current.startOfDay(for: moment)
+        return try meals(from: start, to: Calendar.current.date(byAdding: .day, value: 1, to: start)!)
+    }
+}
+
+/// A fixed noon, so no test here depends on when it runs.
+let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
+private let start = Calendar.current.startOfDay(for: noon)
+private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> LoggedMeal {
+    LoggedMeal(eatenAt: moment, text: text, items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: valuesPer, foodID: both.id)])
+}
+
+@MainActor @Test func aMealIsInItsDayAndNoOther() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: start)!
+    try meals.log(meal("first thing", at: start))
+    try meals.log(meal("last thing", at: tomorrow.addingTimeInterval(-1)))
+    try meals.log(meal("tomorrow", at: tomorrow))
+    try meals.log(meal("yesterday", at: start.addingTimeInterval(-1)))
+
+    #expect(try meals.meals(on: noon).map(\.text) == ["last thing", "first thing"])  // newest first
+    #expect(try meals.meals(on: tomorrow).map(\.text) == ["tomorrow"])
+    #expect(try meals.meals(on: start.addingTimeInterval(-1)).map(\.text) == ["yesterday"])
+}
+
+@MainActor @Test func aMealReadsBackAsItWasLogged() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let logged = meal("both", at: noon)
+    try meals.log(logged)
+    #expect(try meals.meals(on: noon) == [logged])
+}
+
+@MainActor @Test func twoMealsLoggedInTheSameInstantAreRemovedOneAtATime() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let first = meal("first", at: noon), second = meal("second", at: noon)
+    #expect(first.id != second.id)
+    try meals.log(first)
+    try meals.log(second)
+    try meals.remove(first)
+    #expect(try meals.meals(on: noon) == [second], "removing one meal removed the other logged at the same time")
+}
+
+@MainActor @Test func removingAMealThatIsNotStoredThrowsAndKeepsTheOthers() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let kept = meal("kept", at: noon)
+    try meals.log(kept)
+    #expect(throws: (any Error).self) { try meals.remove(meal("never logged", at: noon)) }
+    #expect(try meals.meals(on: noon) == [kept])
+}
+
+@MainActor @Test func aLoggedFoodKeepsItsDatabaseId() throws {
+    let meals = mealStore(try emptyPersonStore())
+    try meals.log(meal("both", at: noon))
+    #expect(try meals.meals(on: noon)[0].items.map(\.foodID) == [both.id])
+}
+
+@MainActor @Test func aLoggedItemKeepsTheWeightItsValuesAreFor() throws {
+    let meals = mealStore(try emptyPersonStore())
+    try meals.log(meal("both", at: noon, valuesPer: 50))
+    let read = try #require(try meals.meals(on: noon).first)
+    #expect(read.items[0].valuesPer == 50, "the store's setting replaced the weight the meal was logged with")
+    #expect(read.nutrition.amount("a") == 20)  // 10 in 50 g, and 100 g eaten
+}
+
+@MainActor @Test func removingAMealRemovesThatMealOnly() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let kept = meal("kept", at: start.addingTimeInterval(60)), removed = meal("removed", at: start.addingTimeInterval(120))
+    try meals.log(kept)
+    try meals.log(removed)
+    try meals.remove(removed)
+    #expect(try meals.meals(on: start) == [kept])
+}
+
+/// The store the version on `main` at c4b1289 wrote (`Fixtures/meal-days.store`, two meals, no -shm or -wal file), opened with today's classes.
+@MainActor @Test func mealsLoggedBeforeThisVersionStillOpen() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let copy = folder.appendingPathComponent("default.store")
+    try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
+
+    func open() throws -> [LoggedMeal] {
+        let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: copy))
+        let meals = mealStore(container)
+        return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)) + meals.meals(on: Date(timeIntervalSince1970: 1_796_100_000))
+    }
+    let opened = try open()
+    #expect(opened.map(\.text) == ["a bowl of oats with milk", "a banana"])
+    #expect(opened[0].items.map(\.name) == ["Oats", "Milk, whole, 3.25% milkfat, with added vitamin D"])
+    #expect(opened[0].items.map(\.grams) == [80, 250])
+    // The items were stored without the weight their values are for; they read as the setting's, 100 g here.
+    #expect(opened[0].items.map(\.valuesPer) == [100, 100])
+    // USDA: oats are 389 kcal per 100 g and whole milk 61, and USDA has no vitamin K value for oats: the same
+    // numbers the meal/days code showed.
+    #expect(abs(opened[0].nutrition.amount("calories") - (311.2 + 152.5)) < 1e-9)
+    #expect(opened[0].nutrition.isAtLeast("vitaminK"))
+    #expect(!opened[0].nutrition.isAtLeast("calories"))
+    #expect(opened[1].nutrition.amount("calories") == 106.8)
+    // The meals had no id and their foods no database id: each meal now has an id of its own, and the foods have none.
+    #expect(opened[0].id != opened[1].id)
+    #expect(opened.flatMap(\.items).allSatisfy { $0.foodID == nil })
+    // Opened a second time, the meals read back the same, ids included: an old meal's id is kept from its first read.
+    #expect(try open() == opened)
+}
+
+/// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
+@MainActor @Test func earlierMealsKeepTheirTotalsWhenTheMainSettingChanges() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let copy = folder.appendingPathComponent("default.store")
+    try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
+
+    func calories(_ foods: FoodStore) throws -> Double {
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)).first!.nutrition.amount("calories")
+    }
+    let before = try calories(try fixtureFoods())
+    let after = try withSetting("grams_the_nutrient_values_are_for", "50") { try calories($0) }
+    #expect(abs(before - (311.2 + 152.5)) < 1e-9)
+    #expect(after == before, "editing grams_the_nutrient_values_are_for rescaled a meal logged before the weight was stored")
+}

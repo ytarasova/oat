@@ -1,0 +1,125 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import Oat
+
+/// A file under `OatTests/Fixtures`. Tests run in a simulator on the same Mac, so the checkout is readable.
+func fixture(_ name: String) -> URL {
+    URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(name)")
+}
+
+/// The rows of a tab-separated data file, keyed by its header.
+func dataRows(_ file: URL) throws -> [[String: String]] {
+    let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) }
+    return lines.dropFirst().map { Dictionary(uniqueKeysWithValues: zip(lines[0], $0 + Array(repeating: "", count: max(0, lines[0].count - $0.count)))) }
+}
+
+private let builtFoods = FileManager.default.fileExists(atPath: fixture("food.sqlite").path) ? FoodStore(path: fixture("food.sqlite").path) : nil
+
+/// The small database `make test` builds from `Fixtures/data`, so these tests do not follow the real food data.
+/// Run from Xcode without `make test`, it is missing: the test fails and says so instead of crashing.
+func fixtureFoods() throws -> FoodStore {
+    try #require(builtFoods, "OatTests/Fixtures/food.sqlite is missing: run the tests with make test, which builds it from OatTests/Fixtures/data")
+}
+
+/// A copy of the test database whose search index page is zeroed, removed when `use` returns. The database still
+/// opens and the search statement still compiles; SQLite finds the damage only while stepping through results.
+func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
+    _ = try fixtureFoods()
+    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
+    try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    var db: OpaquePointer?, statement: OpaquePointer?
+    sqlite3_open(copy.path, &db)
+    sqlite3_prepare_v2(db, "select rootpage, (select page_size from pragma_page_size) from sqlite_master where name = 'food_search_data'", -1, &statement, nil)
+    #expect(sqlite3_step(statement) == SQLITE_ROW)
+    let page = sqlite3_column_int64(statement, 0), size = sqlite3_column_int64(statement, 1)
+    sqlite3_finalize(statement)
+    sqlite3_close(db)
+    let file = try FileHandle(forWritingTo: copy)
+    try file.seek(toOffset: UInt64((page - 1) * size))
+    try file.write(contentsOf: Data(count: Int(size)))
+    try file.close()
+    return try use(FoodStore(path: copy.path))
+}
+
+/// A copy of the test database with one setting changed, removed when `use` returns.
+func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws -> T) throws -> T {
+    _ = try fixtureFoods()
+    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
+    try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    var db: OpaquePointer?
+    sqlite3_open(copy.path, &db)
+    #expect(sqlite3_exec(db, "update setting set value = '\(value)' where key = '\(key)'", nil, nil, nil) == SQLITE_OK)
+    sqlite3_close(db)
+    return try use(FoodStore(path: copy.path))
+}
+
+@Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
+    let testFoods = try fixtureFoods()
+    let rows = try dataRows(fixture("data/nutrients.tsv"))
+    #expect(testFoods.nutrients.map(\.key) == rows.map { $0["key"]! })
+    #expect(testFoods.nutrients.map(\.name) == rows.map { $0["name"]! })
+    #expect(testFoods.nutrients.map(\.unit) == rows.map { $0["unit"]! })
+    #expect(testFoods.nutrients.map(\.group) == rows.map { $0["group"]! })
+    #expect(testFoods.nutrients.map(\.kind.rawValue) == rows.map { $0["kind"]! })
+    #expect(testFoods.nutrients.map(\.defaultTarget) == rows.map { Double($0["target"]!)! })
+    #expect(testFoods.nutrients.map(\.colour) == rows.map { $0["colour"]! })
+    // A group's width is one row of groups.tsv, however many nutrients are in the group.
+    let perRow = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, Int($0["per_row"]!)!) })
+    #expect(testFoods.nutrients.map(\.perRow) == rows.map { perRow[$0["group"]!]! })
+}
+
+@Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
+    let testFoods = try fixtureFoods()
+    let rows = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/settings.tsv")).map { ($0["key"]!, $0["value"]!) })
+    #expect(testFoods.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
+    #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
+    #expect(testFoods.foodUnit == rows["food_amount_unit"])
+    #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
+    #expect(testFoods.valuesPerOfEarlierMeals == Double(rows["grams_the_values_of_earlier_meals_are_for"]!))
+}
+
+@Test func theEarlierMealsWeightDoesNotFollowTheMainSetting() throws {
+    try withSetting("grams_the_nutrient_values_are_for", "50") { changed in
+        #expect(changed.valuesPer == 50)
+        #expect(changed.valuesPerOfEarlierMeals == 100)
+    }
+}
+
+@Test func findReturnsFoodsHoldingEveryWord() throws {
+    let testFoods = try fixtureFoods()
+    #expect(try testFoods.find("Milk, whole", limit: 5).map(\.name) == ["Milk, whole", "Yogurt, plain, whole milk"])
+    #expect(try testFoods.find("milk", limit: 1).count == 1)
+}
+
+@Test func findReadsNoSearchSyntax() throws {
+    let testFoods = try fixtureFoods()
+    #expect(try testFoods.find("", limit: 5).isEmpty)
+    #expect(try testFoods.find("asdf qwer", limit: 5).isEmpty)
+    // Quotes, brackets and stars are search syntax in SQLite; read as syntax, these find nothing.
+    #expect(try testFoods.find("(milk", limit: 3).count == 3)
+    #expect(try testFoods.find("\"milk", limit: 3).count == 3)
+    #expect(try testFoods.find("milk*", limit: 3).count == 3)
+    // OR is an operator only in upper case: read as one, this would find "Beef, dry", which has no "or".
+    #expect(try testFoods.find("beef OR dry", limit: 3).map(\.name) == ["Salami, dry or hard, pork, beef", "Soup, beef broth or bouillon, dry"])
+}
+
+@Test func aFoodCarriesItsRowValuesAndAMissingValueIsAbsent() throws {
+    let testFoods = try fixtureFoods()
+    let rows = try dataRows(fixture("data/foods.tsv"))
+    for name in ["Oats", "Milk, skim"] {
+        let food = try #require(try testFoods.find(name, limit: 5).first { $0.name == name })
+        let row = try #require(rows.first { $0["id"] == String(food.id) })
+        #expect(food.valuesPer == testFoods.valuesPer)
+        #expect(food.values == Dictionary(uniqueKeysWithValues: testFoods.nutrients.compactMap { n in Double(row[n.key]!).map { (n.key, $0) } }))
+    }
+    #expect(try testFoods.find("Milk, skim", limit: 1).first?.values["iron"] == nil, "the fixture's skim milk has no iron value")
+}
+
+@Test func aBrokenSearchFailsAndDoesNotReadAsNothingFound() throws {
+    try brokenSearch { foods in
+        #expect(throws: FoodStore.Failure.self) { try foods.find("milk", limit: 3) }
+    }
+}

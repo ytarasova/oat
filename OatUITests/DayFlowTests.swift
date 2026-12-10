@@ -21,29 +21,59 @@ final class DayFlowTests: XCTestCase {
         if ProcessInfo.processInfo.environment["ON_CI"] == "true" { throw XCTSkip("On CI: no on-device model answers here") }
 
         app.textFields["meal"].tap()
-        app.textFields["meal"].typeText("a bowl of oats with milk")
+        // Two foods, one with a value USDA lacks, so the walk meets "at least". The stripped reader drops the oats from
+        // "a bowl of oats with milk"; the hosted reader that replaces it brings that sentence back.
+        app.textFields["meal"].typeText("oats and milk")
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 120), "no proposal")
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
         shot("2-is-this-right")
 
-        app.buttons.matching(identifier: "food").firstMatch.tap()
-        XCTAssertTrue(app.buttons["Oat bran, cooked"].waitForExistence(timeout: 5), "no other foods on offer")
+        // The foods read depend on the on-device model; the walk names none, so it checks the same flow whatever is read.
+        let food = app.buttons.matching(identifier: "food").firstMatch
+        let chosen = food.label
+        food.tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier != %@", "food"))
+        let selected = rows.matching(NSPredicate(format: "selected == true")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), "the menu does not mark the food chosen")
+        let selectedName = selected.label
+        XCTAssertTrue(chosen.contains(selectedName), "the menu marks \(selectedName), not the food chosen")
         shot("2b-other-foods")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the menu: closes it, picks nothing
+        // The longest name on offer, picked: the card shows it whole, however the menu cuts it.
+        let others = rows.matching(NSPredicate(format: "selected == false AND label CONTAINS %@", ","))
+        let other = (0..<others.count).map { others.element(boundBy: $0) }.max { $0.label.count < $1.label.count }!
+        let otherName = other.label
+        other.tap()
+        XCTAssertTrue(food.waitForExistence(timeout: 5))
+        XCTAssertTrue(food.label.contains(otherName), "the card shows \(food.label), not the food picked")
+        shot("2c-picked")
+        food.tap()  // and back to the food first read
+        rows.matching(NSPredicate(format: "label == %@", selectedName)).firstMatch.tap()
+        XCTAssertEqual(food.label, chosen)
 
         // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
         // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
         let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories").element(boundBy: 1)
         let before = calories.label
-        XCTAssertNotEqual(before, "Calories, 0 of 2,000 kcal")
-        let grams = app.textFields.matching(identifier: "grams").element(boundBy: 1)
+        // Whatever the day's target is, the empty day starts at 0.
+        XCTAssertFalse(before.contains(", 0 of "), "the meal's calories read as an empty day: \(before)")
+        let amounts = app.textFields.matching(identifier: "amount")
+        let grams = amounts.element(boundBy: amounts.count - 1)
         grams.tap()
         grams.typeText("0")
         XCTAssertNotEqual(calories.label, before, "nutrition did not follow the amount")
         grams.typeText("0")
-        XCTAssertFalse(app.buttons["log"].isEnabled, "25,000 g of milk can be logged")
+        XCTAssertFalse(app.buttons["log"].isEnabled, "an amount a hundred times the one read can be logged")
         grams.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual(calories.label, before)
+        XCTAssertTrue(app.buttons["log"].isEnabled)
+        // A cleared amount is no amount: it cannot be logged as the last number the field held.
+        let amount = grams.value as? String ?? ""
+        grams.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: amount.count))
+        XCTAssertFalse(app.buttons["log"].isEnabled, "a meal with a cleared amount can be logged")
+        XCTAssertTrue(app.staticTexts["Enter how much it was."].exists)
+        shot("2d-cleared-amount")
+        grams.typeText(amount)
         XCTAssertEqual(calories.label, before)
         XCTAssertTrue(app.buttons["log"].isEnabled)
 
@@ -88,6 +118,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal removed")
         XCTAssertFalse(app.buttons["remove"].exists)
+        // The day is empty again: its line shows under "Meals", above the undo bar and the input bar, once the scroll settles.
+        let empty = app.staticTexts["Nothing logged yet. Type what you ate below."]
+        XCTAssertTrue(empty.waitForExistence(timeout: 5), "no empty-day line after removing the last meal")
+        sleep(1)
+        XCTAssertLessThanOrEqual(empty.frame.maxY, app.buttons["undo"].frame.minY, "the empty-day line is under the bars")
         shot("5-removed")
 
         app.buttons["undo"].tap()
@@ -99,6 +134,11 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.appearance = .dark
         sleep(2)  // the appearance change is not instant; an earlier shot came out light
         shot("6-relaunched-dark")
+        app.buttons["pickDay"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar in dark")
+        sleep(1)
+        shot("6b-calendar-dark")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
         XCUIDevice.shared.appearance = .light
 
         app.terminate()
@@ -107,6 +147,16 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
         sleep(2)
         shot("7-largest-text")
+        app.buttons["pickDay"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar at the largest text")
+        sleep(1)
+        shot("7b-calendar-largest-text")
+        let done = app.buttons["calendarDone"]
+        XCTAssertTrue(done.exists, "no visible way out of the calendar")
+        XCTAssertGreaterThanOrEqual(done.frame.height, 44)
+        done.tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
     }
 
     @MainActor private func shot(_ name: String) {
