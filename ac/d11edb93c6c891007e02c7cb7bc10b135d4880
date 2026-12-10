@@ -1,0 +1,25 @@
+DESIGN.md
+  s_9bb1086bda7ec0::t_af6ea4b8a6c12e 208-210
+Oat/Views/NutritionView.swift
+  s_9bb1086bda7ec0::t_453c71d861283a 23
+OatUITests/DayFlowTests.swift
+  s_9bb1086bda7ec0::t_f7ba068f28b317 155-156
+README.md
+  s_9bb1086bda7ec0::t_c17e2736f0e67b 231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "acd11edb93c6c891007e02c7cb7bc10b135d4880",
+  "prompts": {},
+  "sessions": {
+    "s_9bb1086bda7ec0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9bb1086bda7ec0",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
