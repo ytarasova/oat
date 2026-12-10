@@ -44,6 +44,7 @@ private struct TargetRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Room for five digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var fieldWidth = 64
+    @State private var selection: TextSelection?
 
     var body: some View {
         // At accessibility sizes the name, the field and the button each take the whole width, one under the other.
@@ -88,7 +89,13 @@ private struct TargetRow: View {
     /// The target as digits on a faint tinted box, the unit beside it, as the proposal's amounts are.
     private var field: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
-            TextField("Target", text: Binding(get: { screen.text(row.id) }, set: { screen.type($0, for: row.id) }))
+            TextField("Target", text: Binding(get: { screen.text(row.id) }, set: { screen.type($0, for: row.id) }), selection: $selection)
+                // A tap selects the whole number, so typing replaces it: a tap beside the digits would put the cursor
+                // before them, and "60" typed there over 50 reads 6050.
+                .onChange(of: editing.wrappedValue == row.id) { _, entered in
+                    let text = screen.text(row.id)
+                    if entered { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+                }
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.subheadline.weight(.medium))

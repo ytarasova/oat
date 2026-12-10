@@ -308,7 +308,8 @@ nutrient, say "at least".
   and the button sit one under the other. VoiceOver reads the name and note
   as one sentence ("Protein, target 60 g a day, yours; default 50").
 - **Keyboard Done**: a number pad has no return key, so "Done" sits above
-  the keyboard; leaving a field also keeps what was typed.
+  the keyboard; leaving a field also keeps what was typed. A tap on an
+  amount field selects the whole number, so typing replaces it.
 - **Empty period**: a glass card in place of the tracker cards that says
   nothing is logged and what to do, and no strip. Never rows of zeros.
 

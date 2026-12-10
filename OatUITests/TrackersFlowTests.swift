@@ -128,8 +128,10 @@ final class TrackersFlowTests: XCTestCase {
         shot("t10-trackers-largest-text")
         XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
         retype(app, field, "0")
+        // The sheet is still moving the field above the keyboard: a tap on Done in that moment is lost.
+        sleep(1)
         app.buttons["targetDone"].tap()
-        XCTAssertTrue(app.staticTexts["targetMessage-\(changed.key)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["targetMessage-\(changed.key)"].waitForExistence(timeout: 5), "no refusal at the largest text")
         shot("t11-refused-largest-text")
         app.terminate()
         XCTAssertTrue(reader.allGiven)
@@ -159,11 +161,11 @@ final class TrackersFlowTests: XCTestCase {
         sleep(1)
     }
 
-    /// Replaces what `field` holds with `text`.
+    /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it.
     @MainActor private func retype(_ app: XCUIApplication, _ field: XCUIElement, _ text: String) {
         field.tap()
-        let held = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count + 2) + text)
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
     }
 
     /// A target as the phone's English locale writes it in a field: no grouping mark, a decimal only under ten.
