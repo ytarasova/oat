@@ -179,7 +179,25 @@ class BuildDb(unittest.TestCase):
         self.assert_names({"foods.tsv": FOODS + "1\tEgg again\t1\t1\n"}, "foods.tsv line 4", "1")
 
     def test_a_missing_nutrient_column_names_file_and_line(self):
-        self.assert_names({"foods.tsv": "id\tname\tprotein\n1\tEgg, whole\t12.5\n"}, "foods.tsv line 2", "sodium")
+        self.assert_names({"foods.tsv": "id\tname\tprotein\n1\tEgg, whole\t12.5\n"}, "foods.tsv line 1", "sodium")
+
+    def test_a_missing_header_column_in_any_file_names_file_line_and_column(self):
+        for name, text, column in (("nutrients.tsv", NUTRIENTS.replace("\tper_row", "").replace("\t1\n", "\n"), "per_row"),
+                                   ("settings.tsv", SETTINGS.replace("\tvalue", ""), "value"),
+                                   ("portions.tsv", PORTIONS.replace("\tgrams", ""), "grams"),
+                                   ("foods.tsv", FOODS.replace("name\t", "", 1), "name")):
+            with self.subTest(file=name):
+                self.assert_names({name: text}, f"{name} line 1", column)
+
+    def test_a_row_cut_short_names_file_line_and_cell(self):
+        self.assert_names({"settings.tsv": SETTINGS + "extra_key\n"}, "settings.tsv line 9", "value")
+        self.assert_names({"foods.tsv": FOODS + "3\n"}, "foods.tsv line 4", "name")
+        self.assert_names({"portions.tsv": PORTIONS + "1\t1 cup\n"}, "portions.tsv line 3", "grams")
+        self.assert_names({"nutrients.tsv": NUTRIENTS + "iron\t1089\tIron\tmg\n"}, "nutrients.tsv line 4", "group")
+
+    def test_an_empty_food_or_portion_name_names_file_and_line(self):
+        self.assert_names({"foods.tsv": FOODS + "3\t\t1\t1\n"}, "foods.tsv line 4", "name")
+        self.assert_names({"portions.tsv": PORTIONS + "1\t\t5\n"}, "portions.tsv line 3", "name")
 
     def test_a_duplicate_nutrient_key_names_file_and_line(self):
         self.assert_names({"nutrients.tsv": NUTRIENTS + "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\t1\n"}, "nutrients.tsv line 4", "protein")

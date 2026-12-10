@@ -36,10 +36,25 @@ def positive(text, kind):
     return number if number > 0 else None
 
 
-def rows(path):
+def rows(path, columns, optional=(), filled=()):
+    """The (line number, row) pairs of a data file, after checking its shape: the header has every one of `columns`,
+    and every row has a cell for each of them except `optional` ones (a short row leaves those unknown). A cell
+    in `filled` may not be empty either. Anything else stops the build with the file and line."""
+    name = os.path.basename(path)
     with open(path, newline="", encoding="utf-8") as f:
         # Plain tabs, no quoting: food names carry quote marks.
-        yield from csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        reader = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        for column in columns:
+            if column not in (reader.fieldnames or []):
+                sys.exit(f"{name} line 1: the header has no column {column}")
+        result = []
+        for line, row in enumerate(reader, 2):
+            for column in columns:
+                missing = row[column] is None and column not in optional
+                if missing or (column in filled and not row[column]):
+                    sys.exit(f"{name} line {line}: no {column} (the row starts '{row[reader.fieldnames[0]]}')")
+            result.append((line, row))
+        return result
 
 
 def main(src, out):
@@ -79,16 +94,15 @@ def fill(src, db):
         create index portion_food on portion (food);
         create virtual table food_search using fts5(name, content='food', content_rowid='id', tokenize='porter unicode61');
     """)
-    nutrients = list(rows(f"{src}/nutrients.tsv"))
+    nutrient_rows = rows(f"{src}/nutrients.tsv", ("key", "name", "unit", "group", "kind", "target", "colour", "per_row"),
+                         optional=("colour",), filled=("key", "name", "unit", "group"))
+    nutrients = [n for _, n in nutrient_rows]
     per_row = {}
     seen_keys = set()
-    for line, n in enumerate(nutrients, 2):
+    for line, n in nutrient_rows:
         if n["key"] in seen_keys:
             sys.exit(f"nutrients.tsv line {line}: key {n['key']} is already used on an earlier line")
         seen_keys.add(n["key"])
-        for field in ("name", "unit", "group"):
-            if not n[field]:
-                sys.exit(f"nutrients.tsv line {line}: {n['key']} has no {field}")
         if n["kind"] not in KINDS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has kind '{n['kind']}', not reach, limit or reference")
         # A target of zero makes every share of it meaningless.
@@ -103,7 +117,7 @@ def fill(src, db):
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "", int(n["per_row"])) for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
-    for line, food in enumerate(rows(f"{src}/foods.tsv"), 2):
+    for line, food in rows(f"{src}/foods.tsv", ["id", "name"] + keys, optional=keys, filled=("name",)):
         if not re.fullmatch(r"[0-9]+", food["id"] or ""):
             sys.exit(f"foods.tsv line {line}: id '{food['id']}' is not a whole number")
         food_id = int(food["id"])
@@ -112,8 +126,6 @@ def fill(src, db):
         ids.add(food_id)
         amounts = []
         for key in keys:
-            if key not in food:
-                sys.exit(f"foods.tsv line {line}: no column for the nutrient {key}")
             if food[key]:
                 # Zero is a real amount; a sign, a comma or text is a typing mistake.
                 if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", food[key]):
@@ -121,7 +133,7 @@ def fill(src, db):
                 amounts.append((food_id, key, float(food[key])))
         db.execute("insert into food values (?, ?)", (food_id, food["name"]))
         db.executemany("insert into food_nutrient values (?, ?, ?)", amounts)
-    for line, p in enumerate(rows(f"{src}/portions.tsv"), 2):
+    for line, p in rows(f"{src}/portions.tsv", ("food", "name", "grams"), filled=("name",)):
         if not re.fullmatch(r"[0-9]+", p["food"] or "") or int(p["food"]) not in ids:
             sys.exit(f"portions.tsv line {line}: food '{p['food']}' is not in foods.tsv")
         grams = positive(p["grams"], float)
@@ -129,7 +141,7 @@ def fill(src, db):
             sys.exit(f"portions.tsv line {line}: grams is '{p['grams']}', not a number above zero")
         db.execute("insert into portion values (?, ?, ?)", (int(p["food"]), p["name"], grams))
     seen = set()
-    for line, s in enumerate(rows(f"{src}/settings.tsv"), 2):
+    for line, s in rows(f"{src}/settings.tsv", ("key", "value"), filled=("key", "value")):
         if s["key"] in seen:
             sys.exit(f"settings.tsv line {line}: key {s['key']} is set twice")
         seen.add(s["key"])
