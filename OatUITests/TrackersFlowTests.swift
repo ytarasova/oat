@@ -148,27 +148,46 @@ final class TrackersFlowTests: XCTestCase {
         app.showPage(last)
         app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
-        for row in rows.map(\.row) where row.group == last {
-            let hideRow = app.buttons["hide-\(row.key)"]
-            // The last rows cannot come as high as the keyboard's place: no field is typed in here.
-            reveal(app, hideRow, above: 0.9)
-            hideRow.tap()
-            XCTAssertTrue(app.buttons["show-\(row.key)"].waitForExistence(timeout: 5))
-        }
+        for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "hide") }
         app.buttons["settingsDone"].tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
         let names = pager.descendants(matching: .any).matching(identifier: "pageName")
+        /// The names of the pages whose left edge is in the column: the page the card shows.
+        func inColumn() -> [String] {
+            names.allElementsBoundByIndex.filter { (0..<app.frame.width / 2).contains(app.settled($0).minX) }.map(\.label)
+        }
         XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), Array(groups.dropLast()), "the hidden group is still a page")
-        let inColumn = names.allElementsBoundByIndex.filter { (0..<app.frame.width / 2).contains(app.settled($0).minX) }.map(\.label)
-        XCTAssertEqual(inColumn, [previous], "the card does not show the page before the hidden group")
+        XCTAssertEqual(inColumn(), [previous], "the card does not show the page before the hidden group")
         XCTAssertEqual(app.settled(pager).height, previousHeight, "the card is not as tall as the page it shows")
         shot("t8c-group-hidden")
 
-        // Dark, then the largest text, with the hidden tracker still hidden.
+        // Every tracker of the second group hidden while the third page is shown: the card keeps the third page, now the
+        // second, whole and as tall as it is. The last group is shown again in the same visit, so the card has three pages.
+        let second = groups[1], third = groups[2]
+        app.showPage(third)
+        let thirdHeight = app.settled(pager).height
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "show") }
+        for row in rows.map(\.row) where row.group == second && row.key != hidden.key { toggle(app, row.key, "hide") }
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
+        let pages = groups.filter { $0 != second }
+        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), pages, "the hidden group is still a page, or the shown one is not back")
+        XCTAssertEqual(inColumn(), [third], "the card does not show the page it showed before a group before it was hidden")
+        XCTAssertEqual(names.matching(NSPredicate(format: "label == %@", third)).firstMatch.value as? String,
+                       "Page \(pages.firstIndex(of: third)! + 1) of \(pages.count)")
+        XCTAssertEqual(app.settled(pager).height, thirdHeight, "the card is not as tall as the page it shows")
+        shot("t8d-group-before-hidden")
+
+        // Dark, then the largest text, with the hidden tracker still hidden: the rest of its group is shown again first, so
+        // what follows has every other tracker.
         XCUIDevice.shared.turn(.dark)
         app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == second && row.key != hidden.key { toggle(app, row.key, "show") }
         reveal(app, app.buttons["show-\(hidden.key)"])
         shot("t9-trackers-dark")
         XCUIDevice.shared.turn(.light)
@@ -212,6 +231,16 @@ final class TrackersFlowTests: XCTestCase {
         for _ in 0..<50 where !inPlace() { usleep(100_000) }
         XCTAssertTrue(inPlace(), "Done is not on the number pad's top edge: Done \(done.frame), pad \(pad.exists ? pad.frame : .zero)")
         return done
+    }
+
+    /// Taps a tracker's `action` button in settings, "hide" or "show", and waits for the other one in its place.
+    @MainActor private func toggle(_ app: XCUIApplication, _ key: String, _ action: String,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons["\(action)-\(key)"]
+        // The last rows cannot come as high as the keyboard's place: no field is typed in here.
+        reveal(app, button, above: 0.9, file: file, line: line)
+        button.tap()
+        XCTAssertTrue(app.buttons["\(action == "hide" ? "show" : "hide")-\(key)"].waitForExistence(timeout: 5), file: file, line: line)
     }
 
     /// One tap on "Done" above the number pad.
