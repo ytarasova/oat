@@ -47,10 +47,17 @@ The checks CI runs, besides a gitleaks secret scan:
 
 ```sh
 make design       # lint DESIGN.md
-make build        # build for the simulator
-make test         # unit tests, in a simulator
+make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
 make shots        # walk the day screen in a simulator, save a screenshot per step to shots/
-make match        # by hand, on a Mac with Apple Intelligence: what twenty meals are matched to
+```
+
+By hand:
+
+```sh
+make nodata       # fail when a food, nutrient, unit or limit is written in Swift (make test runs it too)
+make build        # build for the simulator; CI does not run it
+make foods        # rebuild data/foods.tsv and data/portions.tsv from the USDA download
+make match        # on a Mac with Apple Intelligence: what twenty meals are matched to
 ```
 
 ## How the code is laid out

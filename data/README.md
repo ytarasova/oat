@@ -4,7 +4,7 @@ Four tab-separated files with a header row. `make data` builds them into `Oat/oa
 
 ## foods.tsv
 
-One row per food. It comes from USDA FoodData Central, SR Legacy, through `make foods`; do not edit it by hand.
+One row per food. It comes from USDA FoodData Central, SR Legacy, through `make foods`; do not edit it by hand. USDA FoodData Central data is in the public domain (CC0 1.0). USDA's suggested citation: U.S. Department of Agriculture, Agricultural Research Service. FoodData Central. fdc.nal.usda.gov.
 
 - `id`: USDA's food number.
 - `name`: USDA's description, with the school-food-programme note USDA appends to some names removed.
@@ -43,6 +43,7 @@ Limits built into the app, the label for food amounts, and the name of the model
 - `foods_returned_per_search`: how many foods one search shows. 12 is a starting value, short enough to read at a glance; change it if search feels thin or long.
 - `food_amount_unit`: amounts of food are stored in grams; this is the label shown beside a food's amount, in the "Is this right?" sheet and on a logged meal.
 - `grams_the_nutrient_values_are_for`: the weight of food the values in `foods.tsv` are for, 100 as USDA gives them. The app divides by it to work out what an amount holds, and keeps it with each meal it logs.
-- `learned_items_sent_to_the_model` and `reader_model` are not read by the app yet: the hosted reader that comes in the next plan reads them. The build still requires both.
+- `grams_the_values_of_earlier_meals_are_for`: the weight of food the values are for in meals stored by an earlier version of the app, which kept no weight with them (100, the USDA weight the app used then). It describes meals already stored: never change it, and do not change it along with the setting above. Changing `grams_the_nutrient_values_are_for` leaves those meals' totals as they were.
+- `learned_items_sent_to_the_model` and `reader_model`: nothing reads either until the hosted reader that comes in the next plan lands. The build still requires both.
 - `learned_items_sent_to_the_model`: how many of the foods the person has logged before are sent to the model with a meal, so it can match what they usually mean. 50 is a starting value that keeps what the model reads short; more costs the model more to read.
-- `reader_model`: the name of the model that reads a meal into foods and amounts.
+- `reader_model`: the name of the model that reads a meal into foods and amounts. It is the model the next change will use; the owner has not confirmed it yet.
