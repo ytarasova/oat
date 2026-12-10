@@ -272,7 +272,8 @@ final class DayFlowTests: XCTestCase {
         for _ in 0..<10 where !app.buttons["periodYear"].isHittable { app.swipeDown() }
         app.buttons["periodYear"].tap()
         XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
-        scroll(app, toTop: app.staticTexts["stripTitle"])
+        let firstWeek = app.buttons.matching(identifier: "mark").firstMatch
+        scroll(app, toTop: firstWeek)
         shot("8p-year-strip-largest-text")
         app.terminate()
     }
