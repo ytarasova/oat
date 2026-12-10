@@ -1,0 +1,19 @@
+OatUITests/Appearance.swift
+  s_4973df3450b809::t_ef18026e9e711c 15-16,19-20,25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "02acc4b6fc5b7fcb166900ccae4403658a7f0ff7",
+  "prompts": {},
+  "sessions": {
+    "s_4973df3450b809": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_4973df3450b809",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
