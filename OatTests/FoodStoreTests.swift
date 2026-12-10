@@ -76,6 +76,7 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     let rows = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/settings.tsv")).map { ($0["key"]!, $0["value"]!) })
     #expect(testFoods.mostGrams == Double(rows["most_grams_of_one_food_in_a_meal"]!))
     #expect(testFoods.foodsPerSearch == Int(rows["foods_returned_per_search"]!))
+    #expect(testFoods.wordsPerSearch == Int(rows["most_words_in_one_search"]!))
     #expect(testFoods.foodUnit == rows["food_amount_unit"])
     #expect(testFoods.valuesPer == Double(rows["grams_the_nutrient_values_are_for"]!))
     #expect(testFoods.valuesPerOfEarlierMeals == Double(rows["grams_the_values_of_earlier_meals_are_for"]!))
@@ -112,6 +113,21 @@ func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws ->
     // A word no name holds does not empty the search.
     #expect(try testFoods.find("honey asdf", limit: 5).map(\.name) == ["Honey"])
     #expect(try testFoods.find("asdf qwer", limit: 5).isEmpty)
+}
+
+@Test func aSearchReadsEachWordOnceAndNoMoreWordsThanTheSetting() throws {
+    let testFoods = try fixtureFoods()
+    let most = testFoods.wordsPerSearch
+    // A repeated word is read once.
+    #expect(try testFoods.find("milk milk whole milk", limit: 5) == (try testFoods.find("milk whole", limit: 5)))
+    // So a repeated word does not use up the cap and push out the next one.
+    #expect(try testFoods.find(Array(repeating: "milk", count: most).joined(separator: " ") + " honey", limit: 5).map(\.name).contains("Honey"))
+    // At the cap, the last word still counts: words no name holds, then one some name does.
+    let atCap = Array(repeating: "", count: most - 1).enumerated().map { "nosuchword\($0.offset)" } + ["honey"]
+    #expect(try testFoods.find(atCap.joined(separator: " "), limit: 5).map(\.name) == ["Honey"])
+    // Over it, the words past the cap are not read.
+    let overCap = Array(repeating: "", count: most).enumerated().map { "nosuchword\($0.offset)" } + ["honey"]
+    #expect(try testFoods.find(overCap.joined(separator: " "), limit: 5).isEmpty)
 }
 
 /// The app's own database, with every food, as the app bundles it.

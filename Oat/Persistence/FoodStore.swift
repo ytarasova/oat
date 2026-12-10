@@ -17,6 +17,8 @@ final class FoodStore: @unchecked Sendable {
     let mostGrams: Double
     /// How many foods one search returns.
     let foodsPerSearch: Int
+    /// The most words one search reads.
+    let wordsPerSearch: Int
     /// The label shown beside a food's amount.
     let foodUnit: String
     /// The grams of food each food's nutrient values are for.
@@ -48,6 +50,7 @@ final class FoodStore: @unchecked Sendable {
             nutrients = read
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
+            wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
             foodUnit = try Self.setting(db, "food_amount_unit")
             valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
             valuesPerOfEarlierMeals = try Self.setting(db, "grams_the_values_of_earlier_meals_are_for")
@@ -69,7 +72,10 @@ final class FoodStore: @unchecked Sendable {
     func find(_ words: String, limit: Int) throws -> [Food] {
         // Only lower-case letters and digits reach the search: its operators are punctuation or upper-case words,
         // so nothing typed is read as search syntax.
-        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        // Each word once, and no more than the setting's count: every word adds to the search's work.
+        var seen = Set<String>()
+        let terms = words.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { seen.insert($0).inserted }
+            .prefix(wordsPerSearch).map { $0 }
         guard !terms.isEmpty else { return [] }
         // Names holding every word; when none does, names holding any of them, those holding the most first.
         var found = try ranked(terms.joined(separator: " "), terms, limit: limit)

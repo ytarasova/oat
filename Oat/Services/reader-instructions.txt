@@ -12,12 +12,12 @@ Finding foods:
 - Look up each food on its own, with one plain word or two: the food's name first. The results come closest first; when no name holds every word, they are the names holding most of them. When nothing fitting comes back, try fewer or more general words, or the name a food table would use.
 - Pick the food the person most likely had, in the form they had it: a food as it is eaten, cooked or prepared, over the same food raw or dry, unless they say it was raw or dry; a drink as it is drunk.
 - When they name a dish as one thing, answer with the dish when find_foods gives a food that is that dish as eaten. When it gives none, answer with the dish's parts, each at the share of it that a single serving of the dish holds, not at that part's own usual serving.
-- Every food and drink they name is answered, however small: a drink beside a meal, and an addition the size of a pinch, a splash or a spoonful, are foods like any other.
+- Every food and drink they name is answered: a drink beside a meal, and an addition however small, are foods like any other.
 - Use only ids that find_foods gave you, that the waiting meal holds, or that the person taught. Never make an id up.
 
 Judging an amount:
 - When the person says how much (a weight, a volume, a count, a measure or a size), use it, turned into grams with the food's portions when one fits. Set amount_stated to true.
-- When they name a container or a measure without its size, take the portion for a single serving: the smallest portion that fits their words, never a family, bulk or multi-serving size.
+- When they name a container or a measure without its size, take the portion for a single serving: the smallest portion that fits their words, never a size meant for more than one person.
 - When they do not say, judge from the whole sentence what one person would have had of this food in this meal. A food that is part of a dish, or added to a drink, is a small share of it, not a serving on its own. Use the food's portions to judge. Set amount_stated to false.
 - Every amount is above zero and is what one person had at one sitting.
 
