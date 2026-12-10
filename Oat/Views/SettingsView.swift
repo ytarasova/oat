@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings, opened from the day screen's title row: how the OpenRouter key is kept, then the trackers, then what Oat
-/// learned.
+/// Settings, opened from the day screen's title row: the key, then the trackers, then what Oat learned. It says only
+/// what a person does here, never how Oat reads a meal or where the key goes (owner, 2026-12-10).
 struct SettingsView: View {
     @Bindable var screen: SettingsScreen
     let targets: TargetsScreen
@@ -9,7 +9,6 @@ struct SettingsView: View {
     @State private var confirmingRemove = false
     @State private var confirmingForget = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var explaining = false
 
     var body: some View {
         ScrollView {
@@ -23,16 +22,10 @@ struct SettingsView: View {
                         .contentShape(.rect)
                         .accessibilityIdentifier("settingsDone")
                 }
-                Text("Meal reading").font(.title3).foregroundStyle(Theme.onSurface)
+                Text("Key").font(.title3).foregroundStyle(Theme.onSurface)
                 VStack(alignment: .leading, spacing: Theme.cardGap) {
-                    HStack(alignment: .top) {
-                        Text("OpenRouter, a paid service, reads the meals you type. Your key is kept only on this phone and sent only to OpenRouter.")
-                            .font(.subheadline).foregroundStyle(Theme.onSurface)
-                        Spacer(minLength: 0)
-                        info
-                    }
                     Link(destination: URL(string: "https://openrouter.ai/keys")!) {
-                        Text("Get a key at openrouter.ai/keys")
+                        Text("Get a key")
                             .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface).underline()
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight, alignment: .leading)
@@ -102,24 +95,6 @@ struct SettingsView: View {
         // pasted and not saved is gone when it closes.
         .onAppear(perform: screen.appeared)
         .onDisappear(perform: screen.closed)
-    }
-
-    /// Where a key comes from and what it costs, off the screen until asked for (DESIGN.md: explanations sit behind the info button).
-    private var info: some View {
-        Button("About the key", systemImage: "info.circle") { explaining = true }
-            .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
-            .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .topTrailing)
-            .contentShape(.rect)
-            .padding(.vertical, -Theme.unit * 1.5)
-            .accessibilityIdentifier("keyInfo")
-            .popover(isPresented: $explaining) {
-                Text(screen.keyInfo)
-                    .font(.subheadline).foregroundStyle(Theme.onSurface)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(idealWidth: Theme.unit * 34)
-                    .padding(Theme.cardPadding)
-                    .presentationCompactAdaptation(.popover)
-            }
     }
 
     /// "Remove key", then one question with a way back. No red: DESIGN.md allows no saturated colour outside the bars.

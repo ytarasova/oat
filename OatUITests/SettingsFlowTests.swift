@@ -18,7 +18,7 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30), "no way into settings")
         XCTAssertEqual(app.buttons["settings"].label, "Settings")
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
     }
 
     /// Removes a key an earlier walk left under the walk's service, so every run starts from none.
@@ -40,12 +40,10 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["keyKept"].exists)
         XCTAssertFalse(app.buttons["saveKey"].isEnabled, "an empty paste can be saved")
         XCTAssertTrue(app.links["getKey"].exists || app.buttons["getKey"].exists || app.staticTexts["getKey"].exists, "no link to get a key")
+        // The card says nothing of how Oat reads a meal or where the key goes (owner, 2026-12-10).
+        XCTAssertFalse(app.buttons["keyInfo"].exists, "the key still has an info button")
+        XCTAssertEqual(app.links["getKey"].exists ? app.links["getKey"].label : app.buttons["getKey"].label, "Get a key")
         shot("s1-no-key")
-
-        app.buttons["keyInfo"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "OpenRouter is the service")).firstMatch.waitForExistence(timeout: 5), "no explanation behind the info button")
-        shot("s1b-info")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the popover: closes it
 
         app.secureTextFields["keyField"].tap()
         app.secureTextFields["keyField"].typeText(madeUpKey)

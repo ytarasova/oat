@@ -151,7 +151,7 @@ import Observation
             return false
         }
         do { choices = try read() } catch {
-            failure = "Oat kept that but could not read your targets again, so some may show an older value."
+            failure = "Saved, but some targets may show an older value."
         }
         refusals[choice.nutrient] = nil
         return true

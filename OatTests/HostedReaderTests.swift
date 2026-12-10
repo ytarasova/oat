@@ -680,23 +680,28 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
     }
 }
 
-@Test func everyMessageIsPlainAndSaysTheTextStays() {
+/// The person reads only what to do: no code, no jargon, and nothing of how a meal is read, who reads it or who pays
+/// (owner, 2026-12-10).
+@Test func everyMessageSaysOnlyWhatToDo() {
     for failure in everyReadFailure {
-        #expect(failure.message.hasSuffix("Your text is still here."), "\(failure)")
         let number = failure.message.first { $0.isNumber }
         #expect(number == nil, "\(failure): no codes")
-        for jargon in ["HTTP", "API", "error", "JSON", "token", "status"] {
+        for jargon in ["HTTP", "API", "error", "JSON", "token", "status", "OpenRouter", "service", "model", "provider", "account",
+                       "still here"] {
             #expect(!failure.message.localizedCaseInsensitiveContains(jargon), "\(failure): \(jargon)")
         }
     }
-    #expect(Set(everyReadFailure.map(\.message)).count == everyReadFailure.count, "each failure says its own thing")
 }
 
-@Test func theServiceIsCalledOpenRouterAndAnUnmatchedFoodIsNotThePersonsFault() {
-    // The other messages that name the service call it OpenRouter. A food that could not be matched is named by the
-    // person's own words for it, so they know which to say another way.
-    #expect(ReadFailure.busy.message == "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here.")
-    #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way. Your text is still here.")
+@Test func theOwnersWordsForTheKeyAndTheConnection() {
+    #expect(ReadFailure.keyUnreadable.message == "Paste your key again in \(SettingsScreen.title).")
+    #expect(ReadFailure.keyRefused.message == "Your key was not accepted. Check it in \(SettingsScreen.title).")
+    #expect(ReadFailure.noCredit.message == "Your key has no credit left.")
+    #expect(ReadFailure.busy.message == "Try again in a minute.")
+    #expect(ReadFailure.offline.message == "No connection. Try again.")
+    #expect(ReadFailure.serviceFailed.message == "Oat could not read that. Try again.")
+    // A food that could not be matched is named by the person's own words for it, so they know which to say another way.
+    #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way.")
 }
 
 // MARK: the day screen reads with it
@@ -841,7 +846,7 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
             await day.send()
             print("no key: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
             #expect(day.notice == ReadFailure.noKey.message)
-            #expect(day.notice?.contains("Add it in \(SettingsScreen.title).") == true)
+            #expect(day.notice == "Add your key in \(SettingsScreen.title).")
             #expect(day.draft == "a bowl of oats")
             #expect(replay.sent.isEmpty)
         }

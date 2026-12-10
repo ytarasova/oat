@@ -69,7 +69,7 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
     let screen = SettingsScreen(save: { _ in throw Locked() }, read: { nil }, remove: {}, learned: nothingLearned, forgetLearned: {})
     screen.pasted = "test-key-1234"
     screen.save()
-    #expect(screen.message == "Oat could not keep the key on this phone. Try again. What you pasted is still here.")
+    #expect(screen.message == "Oat could not save the key. Try again.")
     #expect(screen.pasted == "test-key-1234")
     #expect(screen.kept == nil)
     screen.pasted = "test-key-12345"
@@ -79,13 +79,13 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
 @MainActor @Test func aFailedRemoveKeepsTheKeyShown() {
     let screen = SettingsScreen(save: { _ in }, read: { "test-key-1234" }, remove: { throw Locked() }, learned: nothingLearned, forgetLearned: {})
     screen.remove()
-    #expect(screen.message == "Oat could not remove the key from this phone. Try again.")
+    #expect(screen.message == "Oat could not remove the key. Try again.")
     #expect(screen.kept == "Key ending in 1234")
 }
 
 @MainActor @Test func aFailedReadSaysSoAndShowsNoKey() {
     let screen = SettingsScreen(save: { _ in }, read: { throw Locked() }, remove: {}, learned: nothingLearned, forgetLearned: {})
-    #expect(screen.message == "Oat could not look for the key kept on this phone.")
+    #expect(screen.message == "Oat could not check for your key. Try again.")
     #expect(screen.kept == nil)
 }
 
@@ -167,12 +167,12 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
     #expect(screen.learned == nil)
 }
 
-@MainActor @Test func theCardSaysWhatOatKeepsAndWhereItGoes() {
+@MainActor @Test func theCardSaysOnlyThatOatRemembers() {
     let screen = SettingsScreen(save: { _ in }, read: { nil }, remove: {}, learned: nothingLearned, forgetLearned: {})
-    #expect(screen.whatOatLearns == "When you log a meal, Oat keeps your words for it and the foods and amounts you chose, and sends them to OpenRouter with each meal you type.")
+    #expect(screen.whatOatLearns == "Oat remembers the meals you log.")
 }
 
 @MainActor @Test func theNoKeyMessageNamesTheControlTheScreenIsCalled() {
-    #expect(ReadFailure.noKey.message.contains("Add it in \(SettingsScreen.title)."))
+    #expect(ReadFailure.noKey.message == "Add your key in \(SettingsScreen.title).")
     #expect(ReadFailure.keyRefused.message.contains("in \(SettingsScreen.title)."))
 }

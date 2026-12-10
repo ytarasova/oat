@@ -22,13 +22,33 @@ extension XCUIApplication {
             // and moves at most half the band, or a quarter of the screen when the band is small.
             let span = band.upperBound - band.lowerBound, room = height * max(0.25, span / 2)
             let step = max(-room, min(room, distance + (distance < 0 ? -slop : slop)))
-            let start = coordinate(withNormalizedOffset: CGVector(dx: x, dy: band.lowerBound + span * (step < 0 ? 0.75 : 0.25)))
+            let places: [CGFloat] = step < 0 ? [0.75, 0.85, 0.65, 0.55, 0.95] : [0.25, 0.15, 0.35, 0.45, 0.05]
+            let start = coordinate(withNormalizedOffset: CGVector(dx: x, dy: inert(places.map { band.lowerBound + span * $0 }, x: x)))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)), withVelocity: .slow,
                         thenHoldForDuration: 0.2)
             place = settled(element)
         }
         XCTFail("\(element.identifier.isEmpty ? element.label : element.identifier) did not come into \(band) of the screen; it is at \(place)",
                 file: file, line: line)
+    }
+
+    /// The first of `heights` (parts of the screen's height) where a press at `x` lands on no link, button, field or
+    /// switch: a press-and-drag that starts on the key card's link opened Safari. Read from one snapshot of the screen.
+    @MainActor private func inert(_ heights: [CGFloat], x: CGFloat) -> CGFloat {
+        guard let screen = try? snapshot() else { return heights[0] }
+        var controls: [CGRect] = []
+        func collect(_ element: any XCUIElementSnapshot) {
+            // A touch a little outside a control still reaches it: each is widened by that much.
+            if [.link, .button, .textField, .secureTextField, .switch].contains(element.elementType) {
+                controls.append(element.frame.insetBy(dx: -32, dy: -12))
+            }
+            element.children.forEach(collect)
+        }
+        collect(screen)
+        let size = frame.size
+        return heights.first { height in
+            !controls.contains { $0.contains(CGPoint(x: size.width * x, y: size.height * height)) }
+        } ?? heights[0]
     }
 
     /// The points a drag moves before the content follows it, as UIKit's scroll views have it, with a little over.

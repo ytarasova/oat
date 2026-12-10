@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The settings screen's state and actions. Two sections: "Meal reading", the OpenRouter key, and "What Oat learned",
+/// The settings screen's state and actions. Two sections: "Key", the OpenRouter key, and "What Oat learned",
 /// the dishes and food choices kept from logged meals, which the person can forget. The key itself is never held here
 /// once it is saved, only the line that says whether one is kept.
 @MainActor @Observable final class SettingsScreen {
@@ -41,14 +41,8 @@ import Observation
         refresh()
     }
 
-    /// What Oat learns and where it goes, said once on the screen.
-    var whatOatLearns: String {
-        "When you log a meal, Oat keeps your words for it and the foods and amounts you chose, and sends them to OpenRouter with each meal you type."
-    }
-    /// Behind the key's ⓘ: where a key comes from, what it costs, and what goes to OpenRouter, in step with `whatOatLearns`.
-    var keyInfo: String {
-        "OpenRouter is the service that reads your meals. You pay it from credit on your own OpenRouter account; Oat charges nothing. Your key is kept on this phone and sent only to OpenRouter: the people who make Oat never receive it. To get a key, make an account at openrouter.ai, add credit, then make a key and paste it here. With each meal, Oat sends OpenRouter what you typed, the meal you are checking and what Oat learned from the meals you logged, and nothing else about you."
-    }
+    /// What the card of what Oat learned says over the count: only that it remembers, never how (owner, 2026-12-10).
+    var whatOatLearns: String { "Oat remembers the meals you log." }
     /// The question asked before forgetting: what goes and what stays.
     var forgetQuestion: String { "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay." }
     /// There is something to forget, or it could not be counted: not knowing is when a person may most want it gone.
@@ -77,7 +71,7 @@ import Observation
         do {
             try keep(trimmed)
         } catch {
-            message = "Oat could not keep the key on this phone. Try again. What you pasted is still here."
+            message = "Oat could not save the key. Try again."
             return
         }
         pasted = ""
@@ -88,7 +82,7 @@ import Observation
         do {
             try forget()
         } catch {
-            message = "Oat could not remove the key from this phone. Try again."
+            message = "Oat could not remove the key. Try again."
             return
         }
         refresh()
@@ -121,7 +115,7 @@ import Observation
             kept = key.count < 2 * Self.shown ? "Key kept" : "Key ending in \(key.suffix(Self.shown))"
         } catch {
             kept = nil
-            message = "Oat could not look for the key kept on this phone."
+            message = "Oat could not check for your key. Try again."
         }
     }
 }

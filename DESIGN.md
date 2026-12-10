@@ -302,8 +302,8 @@ nutrient, say "at least".
   the line, so the first amount keeps its place.
 - **Learned card**: in settings, under "What Oat learned" in `title3`, a
   glass card: one `body` line (SwiftUI's `.subheadline`, 15 points at the
-  default size, as for every `body` text in the app) saying what Oat keeps and that it goes to
-  OpenRouter with each meal, a medium line with how many dishes and food
+  default size, as for every `body` text in the app), "Oat remembers the
+  meals you log.", a medium line with how many dishes and food
   choices it holds, and a full-width glass pill "Forget what Oat learned".
   With nothing learned the pill reads "Nothing learned yet" and is off, at
   the faded opacity. Forgetting asks first in the card, as "Remove key"
@@ -356,8 +356,16 @@ nutrient, say "at least".
   ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
   December, 9 of 16 targets met", "nothing logged", "still to come"). No
   colour but ink.
+- **Words**: the app says only what a person does, never how Oat reads a
+  meal, which service or model reads it, who pays, where the key is kept
+  or what is sent where (owner, 2026-12-10). A refusal is what to do, in
+  the fewest words ("Add your key in Settings.", "Try again in a
+  minute.").
+- **Key card**: under "Key" in `title3`: the link "Get a key", the paste
+  field, "Save", and once a key is kept, which key and "Remove key". No
+  explaining line and no info button.
 - **Settings order**: the key card first, so it is on the first screen;
-  then "Trackers", a `title3` heading like "Meal reading" with an info
+  then "Trackers", a `title3` heading like "Key" with an info
   button ("Daily targets. Hide a tracker to take it off the day and the
   overview."), and one glass card per group, named and ordered as on the
   day; then "What Oat learned" and its card, last.

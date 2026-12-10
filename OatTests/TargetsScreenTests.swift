@@ -69,7 +69,7 @@ private struct ReadFailed: Error {}
     flag.on = true
     screen.commit("a")
     #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
-    #expect(screen.failure == "Oat kept that but could not read your targets again, so some may show an older value.")
+    #expect(screen.failure == "Saved, but some targets may show an older value.")
     flag.on = false
     screen.hide("a")
     #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: true)])

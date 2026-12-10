@@ -282,12 +282,12 @@ struct Exchange: Identifiable, Equatable {
                 chat.append(Exchange(said: text, reply: meal))
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
+            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
             case .failed(let failure): notice = failure.message
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again. Your text is still here."
+            notice = "Oat could not read that. Try again."
         }
     }
 
@@ -329,7 +329,7 @@ struct Exchange: Identifiable, Equatable {
             // leaves the meal logged: the next time, those words go to the model as if new.
             do { lesson = try learning.learn(from: meal, at: entry.eatenAt) } catch {
                 lesson = nil
-                notice = "Your meal is logged, but Oat could not learn from it. Next time it reads these words afresh."
+                notice = "Your meal is logged, but Oat could not learn from it."
             }
         }
     }

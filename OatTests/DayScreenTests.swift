@@ -160,8 +160,8 @@ private actor Gate {
 @MainActor @Test func aRefusedChangeLeavesTheWaitingMealAndTheText() async throws {
     let refusals: [(refuse: @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading, message: String)] = [
         ({ _, _, _ in .failed(.busy) }, ReadFailure.busy.message),
-        ({ _, _, _ in .nothingFound }, "Oat found no food in that. Try naming what you ate. Your text is still here."),
-        ({ _, _, _ in throw Offline() }, "Oat could not read that just now. Try again. Your text is still here."),
+        ({ _, _, _ in .nothingFound }, "Oat found no food in that. Try naming what you ate."),
+        ({ _, _, _ in throw Offline() }, "Oat could not read that. Try again."),
     ]
     for (refuse, message) in refusals {
         // The first reading is the meal; every one after it is refused.
@@ -520,7 +520,7 @@ private actor Gate {
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
     let day = try screen { _, _, _ in throw Offline() }
     await day.send()
-    #expect(day.notice == "Oat could not read that just now. Try again. Your text is still here.")
+    #expect(day.notice == "Oat could not read that. Try again.")
     #expect(day.draft == "both")
     #expect(day.conversation.isEmpty)
     #expect(day.dayMeals.isEmpty)
@@ -540,13 +540,13 @@ private actor Gate {
     }
     let offline = try screen { _, _, _ in .failed(.offline) }
     await offline.send()
-    #expect(offline.notice == "Oat needs a connection to read a meal. Your text is still here.")
+    #expect(offline.notice == "No connection. Try again.")
 }
 
 @MainActor @Test func nothingFoundSaysSo() async throws {
     let day = try screen { _, _, _ in .nothingFound }
     await day.send()
-    #expect(day.notice == "Oat found no food in that. Try naming what you ate. Your text is still here.")
+    #expect(day.notice == "Oat found no food in that. Try naming what you ate.")
     #expect(day.draft == "both")
     #expect(day.conversation.isEmpty)
 }
@@ -900,7 +900,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
         let day = try screen(memory: memory)
         try await readAndLog(day)
         #expect(day.dayMeals.count == 1, "the meal was not logged")
-        #expect(day.notice == "Your meal is logged, but Oat could not learn from it. Next time it reads these words afresh.")
+        #expect(day.notice == "Your meal is logged, but Oat could not learn from it.")
         day.undo()
         #expect(day.dayMeals.isEmpty)
         #expect(day.notice == nil)

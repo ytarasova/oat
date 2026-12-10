@@ -8,15 +8,15 @@ import XCTest
 /// the walk reads the names from `data/foods.tsv`.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
-    private let noFood = "Oat found no food in that. Try naming what you ate. Your text is still here."
+    private let noFood = "Oat found no food in that. Try naming what you ate."
     // The messages the person reads for each refusal, as the app words them.
-    private let keyRefused = "OpenRouter did not accept your key. Check it in Settings. Your text is still here."
-    private let noCredit = "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
-    private let busy = "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here."
-    private let offline = "Oat needs a connection to read a meal. Your text is still here."
+    private let keyRefused = "Your key was not accepted. Check it in Settings."
+    private let noCredit = "Your key has no credit left."
+    private let busy = "Try again in a minute."
+    private let offline = "No connection. Try again."
     // The recorded answer names its unknown food by the person's words "a bowl of oats".
-    private let unknownFood = "Oat could not match \"a bowl of oats\". Try naming it another way. Your text is still here."
-    private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
+    private let unknownFood = "Oat could not match \"a bowl of oats\". Try naming it another way."
+    private let noKey = "Add your key in Settings."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
@@ -191,7 +191,7 @@ final class DayFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         guard !app.staticTexts["keyKept"].exists else {
             return XCTFail("a key is kept under the walk's Keychain service; the walk stops before it is sent to OpenRouter")
         }
@@ -414,7 +414,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(learned.label, learnedLine)
         XCTAssertEqual(forget.label, "Forget what Oat learned")
         XCTAssertTrue(forget.isEnabled)
-        XCTAssertTrue(app.staticTexts["whatOatLearns"].label.contains("sends them to OpenRouter with each meal"), "nothing says where what Oat learned goes")
+        XCTAssertEqual(app.staticTexts["whatOatLearns"].label, "Oat remembers the meals you log.")
         shot("9c-settings-learned")
         XCUIDevice.shared.appearance = .dark
         sleep(2)

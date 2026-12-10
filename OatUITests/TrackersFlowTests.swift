@@ -40,7 +40,7 @@ final class TrackersFlowTests: XCTestCase {
 
         // Settings: the key card first, the trackers under it.
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let field = app.textFields["target-\(changed.key)"]
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
         XCTAssertFalse(app.buttons["targetDone"].exists, "the keyboard's Done shows with no target being typed")
@@ -117,7 +117,7 @@ final class TrackersFlowTests: XCTestCase {
 
         // Back to the default.
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let reset = app.buttons["reset-\(changed.key)"]
         reveal(app, reset)
         reset.tap()
@@ -135,7 +135,7 @@ final class TrackersFlowTests: XCTestCase {
         // Dark, then the largest text, with the hidden tracker still hidden.
         XCUIDevice.shared.appearance = .dark
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         reveal(app, app.buttons["show-\(hidden.key)"])
         sleep(2)
         shot("t9-trackers-dark")
@@ -148,7 +148,7 @@ final class TrackersFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         // The first row whole: up from below until its button, the row's foot, is in sight; its name is then above it.
         reveal(app, app.buttons["hide-\(changed.key)"], above: 0.9)
         shot("t10-trackers-largest-text")

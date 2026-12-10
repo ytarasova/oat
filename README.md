@@ -136,8 +136,8 @@ needs an OpenRouter key of your own and a connection. Get one at
 create a key. The credit and the key are yours; Oat has none.
 
 - To add it, tap the gear ("Settings") at the right of the title row, paste
-  the key under "Meal reading" and tap "Save". The field is emptied. The
-  card links to openrouter.ai/keys, and its ⓘ says what the key costs.
+  the key under "Key" and tap "Save". The field is emptied. "Get a key" on
+  the card opens openrouter.ai/keys.
 - To see it, open Settings: it says "Key ending in" and the key's last four
   characters, never more. A key shorter than eight characters shows none.
 - To remove it, open Settings, tap "Remove key", then "Remove key" again to
