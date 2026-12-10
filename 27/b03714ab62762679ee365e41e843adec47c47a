@@ -1,0 +1,37 @@
+DESIGN.md
+  s_518bf693465a7d::t_219722efb006a3 240-241,243-262
+Oat/Views/DayView.swift
+  s_518bf693465a7d::t_4e00a59874cfe5 50,160,162
+Oat/Views/NutritionView.swift
+  s_518bf693465a7d::t_0454a6fc718780 23-32
+OatUITests/Answers/change-oats.json
+  s_518bf693465a7d::t_2b04d70ae96b1b 1-21
+OatUITests/Answers/change-skim.json
+  s_518bf693465a7d::t_e674d48c1c2f0f 1-21
+OatUITests/Answers/long-meal.json
+  s_518bf693465a7d::t_15a82f72d8d492 1-21
+OatUITests/Answers/lookup-skim.json
+  s_518bf693465a7d::t_faea4228016578 1-31
+OatUITests/Answers/oats-and-milk.json
+  s_518bf693465a7d::t_1172f955430c0b 12
+OatUITests/DayFlowTests.swift
+  s_518bf693465a7d::t_8789b8c02a28d7 6-7,19,39,43-96,99,105-106,108-111,116-122,127,149-151,180-203,246,265-287,291-293,298,300-305,308-313,317-318,321,328-394,416-418
+README.md
+  s_518bf693465a7d::t_8aaeb7cfb298bc 19-38,66-67,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27b03714ab62762679ee365e41e843adec47c47a",
+  "prompts": {},
+  "sessions": {
+    "s_518bf693465a7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_518bf693465a7d",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
