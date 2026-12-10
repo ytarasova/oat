@@ -67,6 +67,14 @@ import Observation
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
+    /// return as a line break, not a submit. The change can bring the keys typed just before return, when they come
+    /// faster than the screen updates, or the correction of the word it ends; so return is the one line break, typed
+    /// last, or typed alone. A paste with a line break inside it is not a send; one whose only break ends it reads as one.
+    static func isReturn(from before: String, to now: String) -> Bool {
+        now.filter(\.isNewline).count == 1 && (now.last?.isNewline == true || now.count == before.count + 1)
+    }
+
     /// The day: "Today", "Yesterday", or the weekday and date, with the year when it is not this year. A week: "This
     /// week", "Last week", or its first and last days ("23 to 29 November", "November 22 to 28"). A month: "This month",
     /// or its name ("June", "June 2025"). A year: "This year", or its number. Every date in the phone's own way.
@@ -216,7 +224,7 @@ import Observation
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again."
+            notice = "Oat could not read that just now. Try again. Your text is still here."
         }
     }
 

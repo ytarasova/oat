@@ -197,12 +197,11 @@ struct DayView: View {
                         .lineLimit(1...Theme.inputBarLines)
                         .foregroundStyle(Theme.onSurface)
                         .submitLabel(.send)
-                        // A field that grows takes return as a line break, not a submit. One character more than before is
-                        // the return key, which sends; a paste brings more at once, and its line breaks become spaces.
+                        // Line breaks become spaces; the return key sends.
                         .onChange(of: screen.draft) { before, now in
                             guard now.contains(where: \.isNewline) else { return }
                             screen.draft = now.split(whereSeparator: \.isNewline).joined(separator: " ")
-                            if now.count == before.count + 1 { send() }
+                            if DayScreen.isReturn(from: before, to: now) { send() }
                         }
                         .focused($typing)
                         .accessibilityIdentifier("meal")

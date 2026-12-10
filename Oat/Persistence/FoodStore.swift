@@ -61,7 +61,8 @@ final class FoodStore: @unchecked Sendable {
                                     requests: try Self.setting(db, "most_requests_to_the_model_for_one_meal"),
                                     timeout: try Self.setting(db, "seconds_to_wait_for_the_model"),
                                     answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"),
-                                    mostFoods: try Self.setting(db, "most_foods_in_one_answer"))
+                                    mostFoods: try Self.setting(db, "most_foods_in_one_answer"),
+                                    mostCharacters: try Self.setting(db, "most_characters_in_one_meal"))
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }

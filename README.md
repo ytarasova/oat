@@ -97,12 +97,38 @@ first if you want it gone.
 
 When you send a meal, the words you typed go to OpenRouter with your key,
 and OpenRouter passes them to a model from a provider that keeps none of
-it and trains on none of it. Nothing else goes: no name, account or device
-id, no logged meal, no photo. The foods and every number you see come from
-the food table on the phone, never from the model.
+it and trains on none of it. Nothing else of yours goes: no name, account or
+device id, no logged meal, no photo. The foods and every number you see come
+from the food table on the phone, never from the model.
+
+What goes, over https to `openrouter.ai`, in one request and one more each
+time the model looks a food up:
+
+- The words you typed. A meal waiting for your approval and what you taught
+  Oat are sent too once Oat keeps them; today both go empty.
+- Oat's own fixed parts: its instructions to the model, the model's name, the
+  food lookup the model may call, the shape the answer must take, and the
+  request to use only providers that keep nothing. After a lookup, the foods
+  it found in the food table and the model's own earlier answer in that
+  reading.
+- The headers Oat sets: `Authorization` (the word `Bearer` and your key),
+  `Content-Type: application/json`, and a fixed `User-Agent: Oat` and
+  `Accept-Language: en`, the same on every phone: iOS would otherwise send the
+  app's build, the iOS version and your languages.
+- The headers iOS adds itself, which carry only how the request travels. Over
+  plain HTTP to a test server on a Mac (127.0.0.1) they were `Host`,
+  `Content-Length`, `Accept: */*`, `Accept-Encoding: gzip, deflate` and
+  `Connection: keep-alive`. That was measured on the Mac, not against
+  OpenRouter: over https the connection may carry the address and these
+  differently, but none of them names you or your phone.
+
+Like any connection, the request also shows OpenRouter the internet address
+your phone is connecting from.
 
 When Oat cannot read a meal it says why under the bar and keeps what you
-typed: no key ("Add it in Settings"), a key OpenRouter refused, no credit
+typed: a text far longer than any meal, which is not sent (shorten it or send
+it in parts), no key ("Add it in Settings"), a key the iPhone's Keychain would not
+give back ("Paste it again in Settings"), a key OpenRouter refused, no credit
 left, too many requests just now, no connection, an answer that came too
 slowly or broken, or an answer Oat's checks refused, such as a food that is
 not in its food table. Send again when the cause is fixed. Nothing is
@@ -137,7 +163,8 @@ make shots        # walk the day screen, the overview, settings and the trackers
 The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
 127.0.0.1 (`OatUITests/RecordedReader.swift`, the answers in `OatUITests/Answers/`, foods by their database ids)
 and launches the app with `OAT_READER_URL` pointing at it, along with the failures: 401, 402, 429, a closed
-connection and an unknown food id. Only a debug build reads `OAT_READER_URL`; a release build always asks
+connection and an unknown food id. Only a debug build reads `OAT_READER_URL`, and one with no scheme or no host
+(`localhost:8080/...`) stops the app at launch with "OAT_READER_URL is not an address"; a release build always asks
 OpenRouter, and the key goes only to an address beginning `https://openrouter.ai/`. To try a model served on this
 Mac by hand, run the app from Xcode with `OAT_READER_URL` set in the scheme's environment to its chat-completions
 address.

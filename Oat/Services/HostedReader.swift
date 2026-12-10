@@ -34,10 +34,13 @@ struct HostedReader: Sendable {
                         newRequest request: URLRequest) async -> URLRequest? { nil }
     }
 
-    /// A session that keeps no cookie, cache or credential, follows no redirect, and gives up on any one request after
-    /// `seconds` in all, not only between its bytes.
+    /// A session that keeps no cookie, cache or credential, follows no redirect, gives up on any one request after
+    /// `seconds` in all, not only between its bytes, and says nothing of the person or the phone in its headers.
     static func session(waiting seconds: Double) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
+        // The system would send the app's build, its own version and the iOS version as the user agent, and the person's
+        // languages; these fixed values replace both, the same on every phone.
+        configuration.httpAdditionalHeaders = ["User-Agent": "Oat", "Accept-Language": "en"]  // nodata: "Oat" is the app's name as its user agent, not the food Oats
         configuration.timeoutIntervalForRequest = seconds
         configuration.timeoutIntervalForResource = seconds
         configuration.httpCookieStorage = nil
@@ -58,12 +61,16 @@ struct HostedReader: Sendable {
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
-    /// `taught` is what the person taught Oat, most useful first. Throws when the food store or the Keychain fails, never for the model.
+    /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
     func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
+        // A pasted page would be sent whole and paid for; no meal is that long.
+        guard text.count <= settings.mostCharacters else { return .failed(.tooLong) }
         // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
         var key: String?
         if Self.isOpenRouter(endpoint) {
-            guard let given = try self.key()?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty else { return .failed(.noKey) }
+            let kept: String?
+            do { kept = try self.key() } catch { return .failed(.keyUnreadable) }
+            guard let given = kept?.trimmingCharacters(in: .whitespacesAndNewlines), !given.isEmpty else { return .failed(.noKey) }
             key = given
         }
         do {

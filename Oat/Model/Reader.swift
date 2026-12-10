@@ -36,13 +36,19 @@ struct ReaderSettings: Equatable, Sendable {
     var answerTokens: Int
     /// The most foods one answer may hold.
     var mostFoods: Int
+    /// The most characters one typed meal may have; a longer one is not sent.
+    var mostCharacters: Int
 }
 
 /// Why the hosted reader gives no meal. None carries the key, the sentence or the model's words, so any of them may
 /// be shown or logged.
 enum ReadFailure: Error, CaseIterable, Sendable {
+    /// The typed meal is longer than the setting allows; nothing was sent.
+    case tooLong
     /// No OpenRouter key is set.
     case noKey
+    /// The Keychain would not give the key kept in it.
+    case keyUnreadable
     /// OpenRouter refused the key.
     case keyRefused
     /// The account has no credit left.
