@@ -41,6 +41,9 @@ import Speech
     private(set) var words = ""
     /// Why listening did not start or stopped early.
     private(set) var message: String?
+    /// Whether the message is a refusal the person can change in the Settings app (the microphone or speech
+    /// recognition not allowed), not one of the phone's own rules or limits.
+    private(set) var settingsCanAllow = false
     var isListening: Bool { state == .listening }
     /// After a stop, while the recogniser's last words are awaited (at most `lastWordsWait`): a start does nothing yet.
     var isFinishing: Bool { state == .finishing }
@@ -90,12 +93,17 @@ import Speech
         state = .asking
         words = ""
         message = nil
+        settingsCanAllow = false
         session += 1
-        let refusal = await refusal()
-        // The person may have stopped while a prompt was open.
-        guard state == .asking else { return }
-        if let refusal { return end(refusal) }
         let current = session
+        let refusal = await refusal()
+        // The person may have stopped while a prompt was open, or stopped and started again: then the newer start's
+        // answers count, not these.
+        guard state == .asking, current == session else { return }
+        if let refusal {
+            settingsCanAllow = refusal.inSettings
+            return end(refusal.message)
+        }
         do {
             recording = try record { [weak self] heard in
                 guard let self, current == session else { return }
@@ -142,14 +150,15 @@ import Speech
         }
     }
 
-    private func refusal() async -> String? {
-        guard await microphone() else { return "Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone." }
+    /// Why listening cannot start, and whether the person can allow it in the Settings app; nil when it can.
+    private func refusal() async -> (message: String, inSettings: Bool)? {
+        guard await microphone() else { return ("Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.", true) }
         switch await speech() {
         case .authorized: break
-        case .restricted: return "This phone's rules do not allow speech recognition. You can still type the meal."
-        default: return "Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition."
+        case .restricted: return ("This phone's rules do not allow speech recognition. You can still type the meal.", false)
+        default: return ("Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition.", true)
         }
-        return onDevice() ? nil : Self.message(for: .notOnDevice)
+        return onDevice() ? nil : (Self.message(for: .notOnDevice), false)
     }
 
     private static func message(for failure: Failure) -> String {

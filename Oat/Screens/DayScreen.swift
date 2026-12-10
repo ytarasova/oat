@@ -32,10 +32,12 @@ struct Exchange: Identifiable, Equatable {
     private var shownDate: DateComponents
     private(set) var dayMeals: [LoggedMeal] = []
     /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
-    /// is typing: it ends listening at once and the field holds what it showed, heard words and all.
+    /// is typing: it ends listening at once and the field holds what it showed, heard words and all. The return key
+    /// while Oat listens or awaits the last words does nothing: send is off until they are in.
     var draft: String {
         get { heardAfter.map { Self.joined($0, heard: listener.words) } ?? typed }
         set {
+            if isHearing, newValue.last?.isNewline == true, String(newValue.dropLast()) == draft { return }
             if newValue != draft { endListening() }
             typed = newValue
             problem = nil
@@ -45,6 +47,8 @@ struct Exchange: Identifiable, Equatable {
     /// What Oat could not do, or why it could not listen. Cleared when the person types again.
     var notice: String? { problem ?? (heardAfter == nil ? nil : listener.message) }
     private var problem: String?
+    /// The message shown is a refusal the person can change in the Settings app, so the screen offers to open it.
+    var canOpenSettings: Bool { problem == nil && heardAfter != nil && listener.message != nil && listener.settingsCanAllow }
     /// The chat about the meal waiting to be logged, oldest first, whatever day is shown. Never stored: a relaunch
     /// starts with none.
     private var chat: [Exchange] = []
@@ -83,8 +87,9 @@ struct Exchange: Identifiable, Equatable {
     var day: Date { calendar.date(from: shownDate)! }
     var isToday: Bool { shownDate == todayDate }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
-    /// Off while the last words are awaited after a stop, so a send never goes without them.
-    var canSend: Bool { !reading && !listener.isFinishing && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// Off while Oat listens and while the last words are awaited after a stop: the person stops first, and a send
+    /// never goes without the last words.
+    var canSend: Bool { !reading && !isHearing && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var isListening: Bool { listener.isListening }
     /// After a stop, while the last words are awaited.
@@ -181,7 +186,8 @@ struct Exchange: Identifiable, Equatable {
     /// leaves the chat as it was and the text in the field.
     func send() async {
         guard canSend else { return }
-        // What the field shows is sent; the microphone is off until the reply is in.
+        // Send is off while listening, but a permission question may still be open: that start must not begin
+        // listening while the meal is read.
         endListening()
         let text = draft.trimmingCharacters(in: .whitespaces)
         reading = true

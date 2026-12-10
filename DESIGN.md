@@ -250,12 +250,16 @@ nutrient, say "at least".
   ("Stop listening"), the field gets a one-point ink outline, and a `label`
   line in ink where the reading line goes says "Listening. Your words
   appear in the field." The words heard appear in the field as they come,
-  after the text already in it and one space. After stop, while the last
+  after the text already in it and one space. Send, and the return key, are
+  off while Oat listens: the person stops first. After stop, while the last
   words are awaited, the line says "Getting your last words…" in muted ink
-  and send is off. Nothing moves, so Reduce Motion changes nothing.
+  and send stays off. Nothing moves, so Reduce Motion changes nothing.
   VoiceOver hears "Listening" once at the start and "Stopped listening"
   once at the end, never the words as they arrive. A refusal (microphone or
-  speech recognition not allowed, not on this phone) is the message line.
+  speech recognition not allowed, not on this phone) is the message line;
+  when the person can allow it in Settings, an "Open Settings" text button
+  in ink, at least 44 points tall, sits under it and opens Oat's page in
+  the Settings app.
 - **Strip edge**: the material strip behind the day's bottom controls
   (the reply buttons, the messages, the input bar) fades in over a band above
   it, twice `card-gap` tall at the default text size and scaled with the text, so

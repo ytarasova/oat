@@ -7,6 +7,7 @@ struct DayView: View {
     @State private var openingSettings = false
     @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pickingDay = false
     /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
@@ -36,7 +37,7 @@ struct DayView: View {
                 NutritionView(trackers: screen.trackers, nutrition: screen.nutrition)
                 Text("Meals").font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
                 if screen.dayMeals.isEmpty {
-                    Text(screen.isToday ? "Nothing logged yet. Type what you ate below." : "Nothing logged that day.")
+                    Text(screen.isToday ? "Nothing logged yet. Type or say what you ate below." : "Nothing logged that day.")
                         .font(.subheadline).foregroundStyle(Theme.onSurface)
                 }
                 ForEach(screen.dayMeals) { meal in
@@ -191,6 +192,15 @@ struct DayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
+                if screen.canOpenSettings {
+                    // A text button in ink, as Undo is; it opens Oat's own page in the Settings app.
+                    Button(screen.openSettingsLabel) { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurface)
+                        .frame(minHeight: Theme.buttonHeight)
+                        .padding(.horizontal, Theme.cardPadding)
+                        .contentShape(.rect)
+                        .accessibilityIdentifier("openSettings")
+                }
             }
             if screen.reading {
                 // A reading can take seconds; the spinner alone was small and said nothing.

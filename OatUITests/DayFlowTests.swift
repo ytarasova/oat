@@ -26,7 +26,7 @@ final class DayFlowTests: XCTestCase {
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type what you ate below."].exists, "the day is not empty; run through `make shots`")
+        XCTAssertTrue(app.staticTexts["Nothing logged yet. Type or say what you ate below."].exists, "the day is not empty; run through `make shots`")
         shot("1-empty-day")
 
         // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
@@ -278,7 +278,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["undoText"].label, "Meal removed")
         XCTAssertFalse(app.buttons["remove"].exists)
         // The day is empty again: its line shows under "Meals", above the undo bar and the input bar, once the scroll settles.
-        let empty = app.staticTexts["Nothing logged yet. Type what you ate below."]
+        let empty = app.staticTexts["Nothing logged yet. Type or say what you ate below."]
         XCTAssertTrue(empty.waitForExistence(timeout: 5), "no empty-day line after removing the last meal")
         sleep(1)
         XCTAssertLessThanOrEqual(empty.frame.maxY, app.buttons["undo"].frame.minY, "the empty-day line is under the bars")
@@ -367,6 +367,7 @@ final class DayFlowTests: XCTestCase {
         expectField(app, "a bowl")
         XCTAssertEqual(app.staticTexts["listening"].label, "Listening. Your words appear in the field.")
         XCTAssertEqual(listen.label, "Stop listening")
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "send is on while listening")
         shot("9b-listening")
         expectField(app, "a bowl of oats with")
         shot("9c-more-words")
@@ -416,6 +417,22 @@ final class DayFlowTests: XCTestCase {
         expectField(app, "a bowl of oats with mild")
         XCUIDevice.shared.appearance = .light
 
+        // Opening settings while listening ends it and keeps the words heard so far.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        listen.tap()
+        expectField(app, "a bowl")
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 10))
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        sleep(4)  // past the next scripted piece: a listener still running would have added it
+        XCTAssertEqual(field(app).value as? String, "a bowl", "the words heard were lost, or listening went on")
+        XCTAssertEqual(listen.label, "Start listening")
+        XCTAssertFalse(app.staticTexts["listening"].exists)
+        shot("9o-after-settings")
+
         // The microphone refused: the listener's message where the day's messages show, the text kept, typing works.
         app.terminate()
         app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
@@ -427,6 +444,8 @@ final class DayFlowTests: XCTestCase {
         expectMessage(app, microphoneRefused)
         XCTAssertEqual(field(app).value as? String, "a bowl of oats", "the text was lost")
         XCTAssertFalse(app.staticTexts["listening"].exists, "a refused microphone says it listens")
+        // Only that it is there: a tap would leave the app for the Settings app.
+        expectOpenSettings(app)
         shot("9i-microphone-refused")
         field(app).typeText(" with milk")
         XCTAssertEqual(field(app).value as? String, meal, "typing does not work after a refusal")
@@ -438,6 +457,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
         listen.tap()
         expectMessage(app, speechRefused)
+        expectOpenSettings(app)
         shot("9k-speech-refused")
 
         // The largest text: listening, and a refusal, whole.
@@ -463,6 +483,8 @@ final class DayFlowTests: XCTestCase {
         expectMessage(app, microphoneRefused)
         let message = app.staticTexts["message"]
         XCTAssertTrue(message.frame.minY >= 0 && message.frame.maxY <= field(app).frame.minY, "the message is cut or covered: \(message.frame)")
+        expectOpenSettings(app)
+        XCTAssertLessThanOrEqual(app.buttons["openSettings"].frame.maxY, field(app).frame.minY, "Open Settings is under the field")
         sleep(1)
         shot("9n-refused-largest-text")
         XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
@@ -472,6 +494,14 @@ final class DayFlowTests: XCTestCase {
     @MainActor private func expectField(_ app: XCUIApplication, _ text: String) {
         let found = expectation(for: NSPredicate(format: "value == %@", text), evaluatedWith: field(app))
         XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 20), .completed, "the field holds \"\(field(app).value as? String ?? "")\", not \"\(text)\"")
+    }
+
+    /// The "Open Settings" button under a refusal is there, at least 44 points tall. It is not tapped.
+    @MainActor private func expectOpenSettings(_ app: XCUIApplication) {
+        let button = app.buttons["openSettings"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no Open Settings under the refusal")
+        XCTAssertEqual(button.label, "Open Settings")
+        XCTAssertGreaterThanOrEqual(button.frame.height, 44)
     }
 
     /// Waits for the line above the bar to say `text`.

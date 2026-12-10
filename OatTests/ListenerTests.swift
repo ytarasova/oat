@@ -119,6 +119,9 @@ private struct Broken: Error {}
 }
 
 @MainActor @Test func eachRefusalGivesItsMessageAndListensToNothing() async {
+    // Only the two the person can allow in Settings say so.
+    let inSettings = ["Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.",
+                      "Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition."]
     let refusals: [(String, (Phone) -> Void)] = [
         ("Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.", { $0.microphone = false }),
         ("Oat may not turn speech into words. To speak a meal, allow it in Settings, Oat, Speech Recognition.", { $0.speech = .denied }),
@@ -138,6 +141,7 @@ private struct Broken: Error {}
         let listener = phone.listener()
         await listener.start()
         #expect(listener.message == message)
+        #expect(listener.settingsCanAllow == inSettings.contains(message), "\(message)")
         #expect(!listener.isListening, "\(message)")
         #expect(phone.started == 0, "\(message)")
     }
@@ -262,6 +266,29 @@ private struct Broken: Error {}
     await third.start()
     #expect(asking.started == 0)
     #expect(!third.isListening)
+}
+
+/// A cancel while the permission question is open, then a new start: only the new start's answers count. The first
+/// start, resuming after the second began, must not record on the answers it was given.
+@MainActor @Test(.timeLimit(.minutes(1))) func aStartCancelledDuringItsQuestionDoesNotRecordForTheNextStart() async {
+    final class Box { var second: Task<Void, Never>? }
+    let phone = Phone(), listener = phone.listener(), gate = Gate(), box = Box()
+    phone.whileAsking = {
+        // The second start's question stays open until the gate opens.
+        phone.whileAsking = { await gate.passed() }
+        listener.cancel()
+        box.second = Task { await listener.start() }
+        while phone.asked < 2 { await Task.yield() }
+    }
+    await listener.start()
+    #expect(phone.started == 0, "the cancelled start recorded")
+    // The second start's answer is no.
+    phone.microphone = false
+    await gate.open()
+    await box.second?.value
+    #expect(phone.started == 0)
+    #expect(!listener.isListening)
+    #expect(listener.message == "Oat may not use the microphone. To speak a meal, allow it in Settings, Oat, Microphone.")
 }
 
 @MainActor @Test func aListenerThatGoesAwayLetsGo() async {

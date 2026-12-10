@@ -20,16 +20,20 @@ under. Photos, suggestions and Apple Health are not built yet.
    the phone asks to allow the microphone and speech recognition. While Oat
    listens, "Listening. Your words appear in the field." shows above the
    bar, the field has an outline, and your words appear in it as you speak,
-   after anything you had typed. Tap the stop button (where the microphone
-   was) when you are done: "Getting your last words…" shows for a moment
-   and send is off until they are in. Then the words are ordinary text:
-   fix a misheard word, send it, or clear it. Nothing is sent by itself.
-   Typing, sending, moving to another day, opening Settings or leaving the
-   app ends listening and keeps the words heard. Your speech is turned into
-   words on the phone; only the words are sent, as typed ones are. If the
-   microphone or speech recognition is not allowed, a message says where to
-   allow it (Settings, Oat), and you can still type. The microphone works
-   the same while a meal waits: what you say is sent as a change.
+   after anything you had typed. Send is off while Oat listens. Tap the
+   stop button (where the microphone was) when you are done: "Getting your
+   last words…" shows for a moment and send stays off until they are in.
+   Then the words are ordinary text: fix a misheard word, send it, or clear
+   it. Nothing is sent by itself. Typing, moving to another day, opening
+   Settings or leaving the app ends listening and keeps the words heard.
+   Your speech is turned into words on the phone; only the words are sent,
+   as typed ones are. If the microphone or speech recognition is not
+   allowed, a message says where to allow it, with an "Open Settings"
+   button under it that opens Oat's page in the Settings app; you can
+   still type. Some phones cannot turn speech into words on the phone for
+   their language; Oat then says so and does not listen, and you type the
+   meal. The microphone works the same while a meal waits: what you say is
+   sent as a change.
 3. Your words show at the foot of the day, and Oat's reply under them: a
    line saying what it understood, each food by its name in the food table
    with an amount, and what this meal alone adds to the trackers. "This is

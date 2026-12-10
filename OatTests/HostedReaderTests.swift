@@ -819,20 +819,6 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
-/// Holds whoever passes until it is opened.
-private actor Gate {
-    private var isOpen = false
-    private var held: [CheckedContinuation<Void, Never>] = []
-    func passed() async {
-        if !isOpen { await withCheckedContinuation { held.append($0) } }
-    }
-    func open() {
-        isOpen = true
-        held.forEach { $0.resume() }
-        held = []
-    }
-}
-
 // A second send that did start a reading would wait at the gate for good; the limit turns that into a failure.
 @MainActor @Test(.timeLimit(.minutes(1))) func whileTheReaderTakesSecondsTheScreenIsReadingAndASecondSendIsIgnored() async throws {
     try await withTestKeyStore { keys in

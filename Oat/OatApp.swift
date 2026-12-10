@@ -55,10 +55,10 @@ struct OatApp: App {
     /// A screen that listens gets its listener here, so none can forget that signal.
     /// In a debug build only, `OAT_SPEECH` in the environment puts the walk's scripted words in place of the microphone
     /// and the recogniser (`Listener.scripted`); a release build has no such way in.
-    @MainActor static func listener(environment: [String: String] = ProcessInfo.processInfo.environment) -> Listener {
+    @MainActor static func listener() -> Listener {
         let leaves: (_ call: @escaping @MainActor () -> Void) -> @MainActor () -> Void = { watch(UIApplication.didEnterBackgroundNotification, call: $0) }
         #if DEBUG
-        if let script = environment["OAT_SPEECH"] { return .scripted(script, leavesForeground: leaves) }
+        if let script = ProcessInfo.processInfo.environment["OAT_SPEECH"] { return .scripted(script, leavesForeground: leaves) }
         #endif
         return Listener(leavesForeground: leaves)
     }
