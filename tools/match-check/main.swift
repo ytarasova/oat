@@ -12,7 +12,11 @@ func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
-let endpoint = environment["OAT_READER_URL"].map { URL(string: $0) ?? fail("OAT_READER_URL is not an address") } ?? HostedReader.openRouter
+var endpoint = HostedReader.openRouter
+if let address = environment["OAT_READER_URL"] {
+    guard let url = URL(string: address), url.scheme != nil, url.host != nil else { fail("OAT_READER_URL is not an address: \(address)") }
+    endpoint = url
+}
 let key = environment["OPENROUTER_API_KEY"].flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 if key == nil && HostedReader.isOpenRouter(endpoint) { fail("no key: set OPENROUTER_API_KEY in .env") }
 
