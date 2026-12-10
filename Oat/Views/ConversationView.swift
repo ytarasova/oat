@@ -77,7 +77,7 @@ private struct NewestReply: View {
                         .accessibilityIdentifier("reply")
                 }
                 ForEach(meal.items) { item in
-                    FoodRow(item: item, unit: screen.foodUnit, hint: meal.hint(for: item),
+                    FoodRow(item: item, unit: screen.foodUnit, hint: meal.hint(for: item), editable: screen.canEdit,
                             amount: { screen.setAmount($0, of: item.id) }, remove: { screen.removeFood(item.id) })
                 }
                 if meal.items.isEmpty {
@@ -101,6 +101,8 @@ private struct FoodRow: View {
     let item: ProposedItem
     let unit: String
     let hint: String?
+    /// False while a change is read: the field and the remove control are off, and look it.
+    let editable: Bool
     let amount: (String) -> Void
     let remove: () -> Void
 
@@ -119,6 +121,8 @@ private struct FoodRow: View {
                     .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
                     .contentShape(.rect)
                     .padding(.vertical, -Theme.unit * 1.5)
+                    .disabled(!editable)
+                    .opacity(editable ? 1 : Theme.disabledOpacity)
                     .accessibilityLabel("Remove \(item.phrase)")
                     .accessibilityIdentifier("removeFood")
             }
@@ -133,6 +137,8 @@ private struct FoodRow: View {
                     // A tinted box: bare digits did not look like something to tap and change.
                     .padding(Theme.unit)
                     .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
+                    .disabled(!editable)
+                    .opacity(editable ? 1 : Theme.disabledOpacity)
                     .accessibilityLabel("Amount of \(item.phrase)")
                     .accessibilityIdentifier("amount")
                 Text(unit).font(.subheadline)

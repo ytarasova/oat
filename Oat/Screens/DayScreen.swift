@@ -71,6 +71,9 @@ struct Exchange: Identifiable, Equatable {
     /// While a change is read, the meal it changes is neither logged nor dropped: its answer replaces it.
     var canLog: Bool { !reading && pending?.canLog == true }
     var canCancel: Bool { !reading && pending != nil }
+    /// An amount or a food of the waiting meal can be changed by hand, except while a change is read: its answer
+    /// replaces the meal sent with it, so an edit made then would be lost.
+    var canEdit: Bool { !reading && pending != nil }
 
     /// "Today", "Yesterday", or the weekday and date, with the year when it is not this year.
     var title: String {
@@ -151,13 +154,13 @@ struct Exchange: Identifiable, Equatable {
 
     /// The amount of one food of the waiting meal, as the person typed it. A typed number needs no reading.
     func setAmount(_ text: String, of item: ProposedItem.ID) {
-        guard isToday, let newest = chat.indices.last, let index = chat[newest].reply.items.firstIndex(where: { $0.id == item }) else { return }
+        guard canEdit, let newest = chat.indices.last, let index = chat[newest].reply.items.firstIndex(where: { $0.id == item }) else { return }
         chat[newest].reply.items[index].amountText = text
     }
 
     /// Takes one food out of the waiting meal.
     func removeFood(_ item: ProposedItem.ID) {
-        guard isToday, let newest = chat.indices.last else { return }
+        guard canEdit, let newest = chat.indices.last else { return }
         chat[newest].reply.remove(item)
     }
 

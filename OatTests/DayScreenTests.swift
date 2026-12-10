@@ -196,6 +196,33 @@ private actor Gate {
     #expect(day.canLog && day.canCancel)
 }
 
+/// The answer to a change replaces the waiting meal, so an edit made while it is read would be lost or, worse, logged
+/// as the old amount: no edit is taken then, and one made before the send goes with it.
+@MainActor @Test func noEditIsTakenWhileAChangeIsReadAndOneMadeBeforeIsSent() async throws {
+    let gate = Gate()
+    let reads = Reads()
+    let reader = Reader(.meal(two), .meal(changed))
+    let day = try screen { text, waiting in
+        await reads.start()
+        if await reads.count > 1 { await gate.passed() }
+        return reader.read(text, waiting)
+    }
+    await day.send()
+    let meal = try #require(day.pending)
+    #expect(day.canEdit)
+    day.setAmount("45", of: meal.items[1].id)
+    day.draft = "no a"
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(!day.canEdit)
+    day.setAmount("70", of: meal.items[1].id)
+    day.removeFood(meal.items[0].id)
+    #expect(day.pending?.items.map(\.amountText) == ["100", "45"], "the waiting meal was edited while its change was read")
+    await gate.open()
+    await sending.value
+    #expect(reader.asked[1].waiting?.items.map(\.amountText) == ["100", "45"], "the amount typed before the send was not sent")
+}
+
 @MainActor @Test func theAmountSetByHandIsTheAmountLogged() async throws {
     let reader = Reader(.meal(two))
     let day = try screen { reader.read($0, $1) }
