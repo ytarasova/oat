@@ -1,0 +1,21 @@
+OatUITests/DayFlowTests.swift
+  s_9e4eeb7e24fbdd::t_a09b60d4574498 158-160,162-163,902-1057
+OatUITests/Scrolling.swift
+  s_9e4eeb7e24fbdd::t_f30e8a87c6aa8e 79-82,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ace377a716eba568530f4ea506efa499b2a99d0e",
+  "prompts": {},
+  "sessions": {
+    "s_9e4eeb7e24fbdd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9e4eeb7e24fbdd",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
