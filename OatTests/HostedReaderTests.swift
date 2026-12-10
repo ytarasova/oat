@@ -551,6 +551,135 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
 }
 
+// MARK: the day screen reads with it
+
+/// The day screen as the app opens it, over a store of its own, reading with the app's own hosted reader sending to `send`.
+@MainActor private func appDay(_ send: @escaping HostedReader.Transport, keys: KeyStore, _ use: (DayScreen) async throws -> Void) async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let foods = try fixtureFoods()
+    let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: send)
+    guard case .success(let day) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+        Issue.record("the day did not open"); return
+    }
+    day.draft = "a bowl of oats"
+    try await use(day)
+}
+
+@MainActor @Test func theDayScreenReadsWithTheAppsHostedReader() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        try await appDay(replay.send, keys: keys) { day in
+            await day.send()
+            let request = try #require(replay.sent.first)
+            #expect(replay.sent.count == 1)
+            #expect(request.url == HostedReader.openRouter)
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(fakeKey)")
+            // The sentence goes; no meal is waiting and nothing is taught yet: the chat that passes them is a later change.
+            let input = try input(request)
+            #expect(input["sentence"] as? String == "a bowl of oats")
+            #expect(input["waiting_meal"] == nil)
+            #expect((input["taught_food_choices"] as? [Any])?.isEmpty == true)
+            #expect((input["taught_dishes"] as? [Any])?.isEmpty == true)
+            let meal = try #require(day.proposal)
+            #expect(meal.items.map(\.food) == [try food(3)])
+            #expect(meal.items.map(\.grams) == [40])
+            #expect(day.notice == nil)
+        }
+    }
+}
+
+@MainActor @Test func everyRefusalReachesTheDayScreenAsItsMessageAndKeepsTheText() async throws {
+    let refused: [(String, Result<(Data, Int), any Error>, ReadFailure)] = [
+        ("key refused (401)", .success((try openRouter("error"), 401)), .keyRefused),
+        ("no credit (402)", .success((try openRouter("error"), 402)), .noCredit),
+        ("too many requests (429)", .success((try openRouter("error"), 429)), .busy),
+        ("not connected", .failure(URLError(.notConnectedToInternet)), .offline),
+        ("connection closed", .failure(URLError(.networkConnectionLost)), .offline),
+        ("no answer in time", .failure(URLError(.timedOut)), .timedOut),
+        ("the service failed (500)", .success((try openRouter("error"), 500)), .serviceFailed),
+        ("an answer that does not parse", ok(Data("not an answer".utf8)), .malformed),
+        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood),
+        ("an amount no one could eat", ok(try answer([(3, 1e300, false, "a bowl of oats")])), .impossibleAmount),
+    ]
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        for (cause, result, failure) in refused {
+            let replay = Replay([result])
+            try await appDay(replay.send, keys: keys) { day in
+                await day.send()
+                print("\(cause): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
+                #expect(day.notice == failure.message, "\(cause)")
+                #expect(day.draft == "a bowl of oats", "\(cause)")
+                #expect(day.proposal == nil, "\(cause)")
+                #expect(day.dayMeals.isEmpty, "\(cause)")
+                // Asked once and nothing else read it: no other reader to fall back on.
+                #expect(replay.sent.count == 1, "\(cause)")
+            }
+        }
+        try keys.remove()
+        let replay = Replay([])
+        try await appDay(replay.send, keys: keys) { day in
+            await day.send()
+            print("no key: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
+            #expect(day.notice == ReadFailure.noKey.message)
+            #expect(day.notice?.contains("Add it in \(SettingsScreen.title).") == true)
+            #expect(day.draft == "a bowl of oats")
+            #expect(replay.sent.isEmpty)
+        }
+    }
+}
+
+@MainActor @Test func whileTheReaderTakesSecondsTheScreenIsReadingAndASecondSendIsIgnored() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        // An answer that takes seconds, as a hosted model's does.
+        try await appDay({ request in
+            try await Task.sleep(for: .seconds(2))
+            return try await replay.send(request)
+        }, keys: keys) { day in
+            let first = Task { await day.send() }
+            while !day.reading { await Task.yield() }
+            #expect(!day.canSend)
+            await day.send()
+            try await Task.sleep(for: .seconds(1))
+            #expect(day.reading, "the screen stopped saying it is reading before the answer came")
+            #expect(day.proposal == nil)
+            await first.value
+            #expect(!day.reading)
+            #expect(day.proposal != nil)
+            #expect(replay.sent.count == 1, "a second send while reading asked again")
+        }
+    }
+}
+
+@MainActor @Test func aDebugBuildsReaderAddressReplacesOpenRouterAndIsSentNoKey() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let foods = try fixtureFoods()
+        let addresses = ["http://127.0.0.1:8123/api/v1/chat/completions", "https://openrouter.ai.example/api/v1/chat/completions"]
+        for address in addresses {
+            let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+            let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: ["OAT_READER_URL": address], send: replay.send)
+            #expect(reader.endpoint.absoluteString == address)
+            _ = try meal(try await reader.read("a bowl of oats", waiting: nil, taught: []))
+            let request = try #require(replay.sent.first)
+            #expect(request.url?.absoluteString == address)
+            #expect(request.value(forHTTPHeaderField: "Authorization") == nil, "\(address) was sent the key")
+            print("OAT_READER_URL=\(address) -> sent there with no Authorization header")
+        }
+        // Unset, it is OpenRouter's address, and only there does the key go.
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: ["OAT_KEYCHAIN_SERVICE": "another"], send: replay.send)
+        #expect(reader.endpoint == HostedReader.openRouter)
+        _ = try meal(try await reader.read("a bowl of oats", waiting: nil, taught: []))
+        #expect(replay.sent.first?.url == HostedReader.openRouter)
+        #expect(replay.sent.first?.value(forHTTPHeaderField: "Authorization") == "Bearer \(fakeKey)")
+    }
+}
+
 // MARK: the food store's additions
 
 @Test func findWithPortionsGivesEachFoodItsMeasuresInTheDatasOrder() throws {
