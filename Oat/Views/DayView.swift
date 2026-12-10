@@ -5,6 +5,7 @@ import SwiftUI
 struct DayView: View {
     @Bindable var screen: DayScreen
     let settings: SettingsScreen
+    let targets: TargetsScreen
     @State private var openingSettings = false
     @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
@@ -63,7 +64,11 @@ struct DayView: View {
         .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
         }
         .background(Theme.sky)
-        .sheet(isPresented: $openingSettings) { SettingsView(screen: settings) }
+        // On closing, however it closes: what is still typed in a target is kept, then the day and the overview follow.
+        .sheet(isPresented: $openingSettings, onDismiss: {
+            targets.closed()
+            screen.load()
+        }) { SettingsView(screen: settings, targets: targets) }
         .sheet(item: $screen.proposal) { proposal in
             ProposalView(meal: proposal, trackers: screen.trackers, unit: screen.foodUnit, message: screen.notice) { screen.log($0) }
         }

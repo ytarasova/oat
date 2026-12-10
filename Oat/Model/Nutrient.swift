@@ -74,6 +74,6 @@ struct Tracker: Equatable, Sendable {
     /// A value as the card shows it: one decimal under ten, none above. `isMet` and `over` judge this, and the
     /// card's text (`text(for:)`, in the screens) writes this, so the two cannot round apart.
     static func shown(_ value: Double) -> Double {
-        value < 10 ? (value * 10).rounded() / 10 : value.rounded()
+        value < 10 ? (value * 10).rounded() / 10 : value.rounded()  // nodata: how the card writes a number, one decimal under ten, not a limit
     }
 }

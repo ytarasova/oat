@@ -19,6 +19,8 @@ final class FoodStore: @unchecked Sendable {
     let foodsPerSearch: Int
     /// The most words one search reads.
     let wordsPerSearch: Int
+    /// The largest daily target a person may set, as a multiple of the tracker's default.
+    let mostTimesTheDefault: Double
     /// The label shown beside a food's amount.
     let foodUnit: String
     /// The grams of food each food's nutrient values are for.
@@ -51,6 +53,7 @@ final class FoodStore: @unchecked Sendable {
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
+            mostTimesTheDefault = try Self.setting(db, "most_times_its_default_a_target_may_be")
             foodUnit = try Self.setting(db, "food_amount_unit")
             valuesPer = try Self.setting(db, "grams_the_nutrient_values_are_for")
             valuesPerOfEarlierMeals = try Self.setting(db, "grams_the_values_of_earlier_meals_are_for")

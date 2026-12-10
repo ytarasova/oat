@@ -5,7 +5,9 @@ import Observation
 /// overview of the week, month or year that holds that day. One date says what is shown, whatever the kind, so
 /// switching between Day, Week, Month and Year keeps the day looked at.
 @MainActor @Observable final class DayScreen {
-    let trackers: [Tracker]
+    /// The trackers shown, as the person's settings leave them; read again with the day or period.
+    private(set) var trackers: [Tracker] = []
+    private let trackersNow: () -> [Tracker]
     /// The label shown beside a food's amount, from the database's settings.
     let foodUnit: String
     private let meals: MealStore
@@ -38,10 +40,10 @@ import Observation
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
 
-    init(meals: MealStore, trackers: [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
+    init(meals: MealStore, trackers: @escaping () -> [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
          calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String) async throws -> Reading) {
         self.meals = meals
-        self.trackers = trackers
+        trackersNow = trackers
         self.foodUnit = foodUnit
         self.now = now
         calendarNow = calendar
@@ -278,7 +280,10 @@ import Observation
         logged = nil
     }
 
-    private func load() {
+    /// Reads the day or period shown again, with the trackers as they are now. Settings calls it when it closes, so the
+    /// day and the overview follow a target changed or a tracker hidden there.
+    func load() {
+        trackers = trackersNow()
         let day = day
         summary = nil
         strip = []

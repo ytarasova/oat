@@ -564,9 +564,10 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     defer { try? FileManager.default.removeItem(at: folder) }
     let foods = try fixtureFoods()
     let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: send)
-    guard case .success(let day) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+    guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
         Issue.record("the day did not open"); return
     }
+    let day = opened.day
     day.draft = "a bowl of oats"
     try await use(day)
 }

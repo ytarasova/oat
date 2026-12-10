@@ -21,7 +21,7 @@ private final class Zone: @unchecked Sendable {
 
 @MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil,
                                _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
-    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: [Tracker(nutrient: reach, target: 50)], foodUnit: "g",
+    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, read: read)
     screen.draft = "both"
     return screen
@@ -31,9 +31,9 @@ private final class Zone: @unchecked Sendable {
 @MainActor private func readOnlyStore(holding meals: [LoggedMeal] = [], _ use: (ModelContainer) async throws -> Void) async throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let writer = mealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)))
+    let writer = mealStore(try .person(ModelConfiguration(url: url)))
     for meal in meals { try writer.log(meal) }
-    try await use(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url, allowsSave: false)))
+    try await use(try .person(ModelConfiguration(url: url, allowsSave: false)))
 }
 
 /// Reads the typed meal and logs what was read, as a person tapping "Log meal" does.
@@ -189,7 +189,7 @@ private final class Zone: @unchecked Sendable {
     let meal = LoggedMeal(eatenAt: clock.now, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)])
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
-    let container = try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url))
+    let container = try ModelContainer.person(ModelConfiguration(url: url))
     try mealStore(container).log(meal)
     let day = try screen(clock: clock, store: container)
     #expect(day.dayMeals == [meal])

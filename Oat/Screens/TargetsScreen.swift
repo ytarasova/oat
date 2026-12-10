@@ -1,0 +1,172 @@
+import Foundation
+import Observation
+
+/// The trackers section of settings: every tracker the data has, in its groups and order, with its daily target to
+/// change, a way to hide or show it, and a way back to the data's default. What the person sets is kept at once; the
+/// day and the overview take their trackers from `trackers` when settings closes.
+@MainActor @Observable final class TargetsScreen {
+    /// One tracker's row, as text.
+    struct Row: Identifiable, Equatable {
+        /// The nutrient's key.
+        let id: String
+        let name: String
+        let unit: String
+        /// False for a nutrient shown for reference, which has no target to change.
+        let hasTarget: Bool
+        let isYours: Bool
+        let hidden: Bool
+        /// Under the name: "Default", "Yours. Default 50 g", "For reference, no target", or that it is hidden.
+        let note: String
+        /// What VoiceOver reads for the row: "Protein, target 60 g a day, yours; default 50".
+        let sentence: String
+    }
+
+    /// One card of rows, named as the day names it.
+    struct RowGroup: Identifiable, Equatable {
+        let name: String
+        let rows: [Row]
+        var id: String { name }
+    }
+
+    private let nutrients: [Nutrient]
+    private let store: TargetStore
+    /// A target more than this many times its default is refused: the data's setting.
+    private let mostTimesTheDefault: Double
+    /// The person's language and region, asked each time: they can change while the app is open.
+    private let locale: () -> Locale
+    /// What the person set, as the store holds it, read again after each change.
+    private var choices: [TargetChoice]
+    /// The text of each field being typed in, by nutrient; a field not typed in shows its target.
+    private var typed: [String: String] = [:]
+    /// Why the last entry in a field was refused, by nutrient.
+    private var refusals: [String: String] = [:]
+    /// What went wrong reading the targets the person set, if it did.
+    private(set) var failure: String?
+
+    init(nutrients: [Nutrient], store: TargetStore, mostTimesTheDefault: Double, locale: @escaping () -> Locale = { .current }) {
+        self.nutrients = nutrients
+        self.store = store
+        self.mostTimesTheDefault = mostTimesTheDefault
+        self.locale = locale
+        do { choices = try store.all() } catch {
+            choices = []
+            failure = "Oat could not read the targets you set, so the day shows the usual ones."
+        }
+    }
+
+    /// The trackers the day and the overview show.
+    var trackers: [Tracker] { Tracker.shown(nutrients, choices: choices) }
+
+    var groups: [RowGroup] {
+        nutrients.reduce(into: []) { groups, nutrient in
+            let row = row(nutrient)
+            if groups.last?.name == nutrient.group {
+                groups[groups.count - 1] = RowGroup(name: nutrient.group, rows: groups[groups.count - 1].rows + [row])
+            } else {
+                groups.append(RowGroup(name: nutrient.group, rows: [row]))
+            }
+        }
+    }
+
+    /// What the target field of `key` shows: what is being typed, or the target.
+    func text(_ key: String) -> String {
+        typed[key] ?? nutrient(key).map { field.string(from: Tracker.shown(target(of: $0)) as NSNumber) ?? "" } ?? ""
+    }
+
+    /// The person typed in the field of `key`. Typing again clears the refusal.
+    func type(_ text: String, for key: String) {
+        typed[key] = text
+        refusals[key] = nil
+    }
+
+    func message(_ key: String) -> String? { refusals[key] }
+
+    /// Keeps what was typed in the field of `key` as its target, or says in plain words why not and keeps nothing.
+    /// It is kept as the day's cards write it (`Tracker.shown`), so the field, the card and whether it is met agree.
+    /// The data's default typed in is not the person's own: the tracker then follows the data again.
+    func commit(_ key: String) {
+        guard let text = typed[key], let nutrient = nutrient(key) else { return }
+        let old = "The target stays \(words(target(of: nutrient), nutrient))."
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        let most = nutrient.defaultTarget * mostTimesTheDefault
+        guard !trimmed.isEmpty else { refusals[key] = "Type a number. \(old)"; return }
+        guard let read = field.number(from: trimmed)?.doubleValue, read.isFinite else { refusals[key] = "That is not a number. \(old)"; return }
+        let amount = Tracker.shown(read)
+        guard amount > 0 else { refusals[key] = "A target must be more than 0. \(old)"; return }
+        guard amount <= most else {
+            refusals[key] = "That is more than \(words(most, nutrient)), \(number(mostTimesTheDefault)) times the default. \(old)"
+            return
+        }
+        if save(TargetChoice(nutrient: key, target: amount == nutrient.defaultTarget ? nil : amount, hidden: hidden(key))) { typed[key] = nil }
+    }
+
+    func hide(_ key: String) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: true)) }
+    func show(_ key: String) { save(TargetChoice(nutrient: key, target: choice(key)?.target, hidden: false)) }
+
+    /// Back to the data's default target.
+    func reset(_ key: String) {
+        typed[key] = nil
+        save(TargetChoice(nutrient: key, target: nil, hidden: hidden(key)))
+    }
+
+    /// Settings closed: what is still being typed is kept if it can be, and what was refused is forgotten.
+    func closed() {
+        for key in typed.keys { commit(key) }
+        typed = [:]
+        refusals = [:]
+    }
+
+    /// Keeps `choice`, then reads every choice back, so the screen shows what the store holds. True when it was kept.
+    @discardableResult private func save(_ choice: TargetChoice) -> Bool {
+        do {
+            if choice.setsNothing { try store.clear(choice.nutrient) } else { try store.set(choice) }
+            choices = try store.all()
+            refusals[choice.nutrient] = nil
+            return true
+        } catch {
+            refusals[choice.nutrient] = "Oat could not save that. Try again."
+            return false
+        }
+    }
+
+    private func row(_ nutrient: Nutrient) -> Row {
+        let key = nutrient.key, hasTarget = nutrient.kind != .reference, isYours = choice(key)?.target != nil, hidden = hidden(key)
+        let note: String, sentence: String
+        if hidden {
+            note = "Hidden from the day and the overview"
+            sentence = "\(nutrient.name), hidden from the day and the overview"
+        } else if !hasTarget {
+            note = "For reference, no target"
+            sentence = "\(nutrient.name), for reference, no target"
+        } else {
+            let target = "\(nutrient.name), target \(words(target(of: nutrient), nutrient)) a day"
+            note = isYours ? "Yours. Default \(words(nutrient.defaultTarget, nutrient))" : "Default"
+            sentence = isYours ? "\(target), yours; default \(number(nutrient.defaultTarget))" : "\(target), the default"
+        }
+        return Row(id: key, name: nutrient.name, unit: nutrient.unit, hasTarget: hasTarget, isYours: isYours && hasTarget, hidden: hidden,
+                   note: note, sentence: sentence)
+    }
+
+    private func nutrient(_ key: String) -> Nutrient? { nutrients.first { $0.key == key } }
+    private func choice(_ key: String) -> TargetChoice? { choices.first { $0.nutrient == key } }
+    private func hidden(_ key: String) -> Bool { choice(key)?.hidden ?? false }
+    private func target(of nutrient: Nutrient) -> Double { choice(nutrient.key)?.target ?? nutrient.defaultTarget }
+
+    /// "50 g", "2,300 mg": as the day's cards write an amount.
+    private func words(_ value: Double, _ nutrient: Nutrient) -> String { "\(number(value)) \(nutrient.unit)" }
+    private func number(_ value: Double) -> String {
+        Tracker.shown(value).formatted(.number.locale(locale()).precision(.fractionLength(0...1)))
+    }
+
+    /// Reads and writes a field's number in the phone's own decimal mark, and no other: "1,5" is not one and a half
+    /// on a phone that writes "1.5", and it is not refused for being fifteen. No grouping mark, which would not read back.
+    private var field: NumberFormatter {
+        let format = NumberFormatter()
+        format.locale = locale()
+        format.numberStyle = .decimal
+        format.usesGroupingSeparator = false
+        format.isLenient = false
+        format.maximumFractionDigits = 1
+        return format
+    }
+}

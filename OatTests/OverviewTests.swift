@@ -48,7 +48,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
 @MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
     let store = mealStore(try emptyPersonStore())
     for meal in meals { try store.log(meal) }
-    return DayScreen(meals: store, trackers: [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)], foodUnit: "g",
+    return DayScreen(meals: store, trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
                      now: { clock.now }, calendar: { calendar }, read: { _ in .meal(proposed) })
 }
 

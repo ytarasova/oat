@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Settings, opened from the day screen's title row. One section so far: how the OpenRouter key is kept.
+/// Settings, opened from the day screen's title row: how the OpenRouter key is kept, then the trackers.
 struct SettingsView: View {
     @Bindable var screen: SettingsScreen
+    let targets: TargetsScreen
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingRemove = false
     @State private var explaining = false
@@ -68,6 +69,8 @@ struct SettingsView: View {
                 }
                 .padding(Theme.cardPadding)
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+                // Under the key card, so the key stays on the first screen.
+                TargetsView(screen: targets)
             }
             .padding(Theme.screenPadding)
         }

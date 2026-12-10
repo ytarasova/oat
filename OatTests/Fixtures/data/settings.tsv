@@ -11,3 +11,4 @@ seconds_to_wait_for_the_model	20
 most_tokens_the_model_may_answer_with	1000
 most_foods_in_one_answer	5
 most_words_in_one_search	3
+most_times_its_default_a_target_may_be	10
