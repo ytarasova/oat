@@ -219,6 +219,20 @@ struct Exchange: Identifiable, Equatable {
         Date.FormatStyle(locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone)
     }
 
+    /// What VoiceOver says of the title, which opens the menu of views: "Today, change the view".
+    var titleLabel: String { "\(title), change the view" }
+
+    /// The pages of the nutrition card: the groups of the trackers shown, in the data's order. A group with every
+    /// tracker hidden has none shown, so it is no page.
+    var pages: [TrackerGroup] { TrackerGroup.of(trackers) }
+
+    /// Settings is open. Opening it ends listening: the sheet covers the field the words go to.
+    var settingsOpen = false
+    func openSettings() {
+        endListening()
+        settingsOpen = true
+    }
+
     /// What the arrows say to VoiceOver: "Week before", "Week after".
     var beforeLabel: String { "\(kind.name) before" }
     var afterLabel: String { "\(kind.name) after" }
@@ -601,7 +615,7 @@ struct StripRow {
 }
 
 extension PeriodKind {
-    /// What the switch says.
+    /// What the title's menu says.
     var name: String {
         switch self {
         case .day: "Day"

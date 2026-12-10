@@ -899,13 +899,15 @@ private actor Reads {
     #expect(day.draft == "both and a")
 }
 
-/// What the day view calls when settings open, and the app going to the background: each ends listening and keeps the words.
+/// Settings, from the title's menu, and the app going to the background: each ends listening and keeps the words.
 @MainActor @Test func settingsAndTheBackgroundEndListeningAndKeepTheWords() async throws {
     let phone = Phone()
     let day = try screen(phone: phone)
     await day.listen()
     phone.say(.words("and a"))
-    day.endListening()
+    #expect(!day.settingsOpen)
+    day.openSettings()
+    #expect(day.settingsOpen)
     #expect(!day.isListening)
     #expect(phone.released == 1)
     #expect(day.draft == "both and a")
