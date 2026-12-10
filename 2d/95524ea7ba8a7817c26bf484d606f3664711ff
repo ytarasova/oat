@@ -1,0 +1,19 @@
+tools/build_db.py
+  s_1f9fc972e73197::t_196fba67f3de1d 44-53,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d95524ea7ba8a7817c26bf484d606f3664711ff",
+  "prompts": {},
+  "sessions": {
+    "s_1f9fc972e73197": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1f9fc972e73197",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
