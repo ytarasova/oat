@@ -106,8 +106,11 @@ When you send a meal, the words you typed go to OpenRouter with your key,
 with a change also the meal waiting for it (each food, its amount and your
 words for it), and what Oat learned from the meals you logged, and OpenRouter
 passes them to a model from a provider that keeps none of
-it and trains on none of it. Nothing else of yours goes: no name, account or
-device id, no logged meal, no photo. The foods and every number you see come
+it and trains on none of it. What Oat learned is made from your logged meals:
+each dish is the sentence that began a meal you logged, with its foods and
+amounts, so those go too, up to the 50 used most recently. Nothing else of
+yours goes: no name, account or device id, no date or time of a meal, no
+photo. The foods and every number you see come
 from the food table on the phone, never from the model. The one line above
 the foods in Oat's reply is the model's own words: it is told to name what it
 understood and never to give an amount, a figure or a word on health, and Oat

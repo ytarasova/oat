@@ -220,7 +220,9 @@ nutrient, say "at least".
   sits two to a row with the amount under the bar.
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
-  "Undo", gone after five seconds.
+  "Undo", gone after five seconds. Cancel on a waiting meal shows the same
+  capsule saying "Not logged." with no button, for the same five seconds,
+  so the meal does not vanish without a word.
 - **Message line**: a `label` line in ink above the input bar, for what
   Oat could not do, wrapping to as many lines as it needs. No icon, no
   colour.
@@ -245,14 +247,17 @@ nutrient, say "at least".
   The day has the same strip at the top, under the status bar, its band
   fading downward, so nothing readable sits under the clock; that band is
   twice `card-gap` at every text size, not scaled, so at the largest sizes
-  the room goes to the field and its message.
+  the room goes to the field and its message. The settings sheet has the same
+  top strip, so a line scrolled to its top edge fades instead of being cut.
 - **Chat**: a meal typed is approved in a chat at the foot of the day, just
   above the input bar, never in a sheet. It belongs to today's input bar: a
   past day shows none of it. Sending moves the chat into view and keeps the
   keyboard up, so a change can be typed at once; at accessibility sizes the
   keyboard goes when the reply comes, so Oat's line and a food have room, and
   a tap in the field brings it back. While a meal waits the empty field is
-  one line and invites a change. Two kinds of turn, both
+  one line (two at accessibility sizes, so "Change it, or add a food" is
+  whole) and invites a change. Back on today with a meal waiting, the
+  waiting reply comes into view, as after sending. Two kinds of turn, both
   glass on the sky, no tails, no avatars, no colour:
   - **Said**: the person's words, `body` ink, right-aligned in a glass box
     with `rounded.control` corners, two `screen-padding`s in from the left.
