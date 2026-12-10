@@ -27,7 +27,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Outside this goal, on the owner's word ("I don't care for the old one", after choosing the frames): the new main screen (title menu, no gear, one paged nutrition card, rings under it): branch `home/paged-card`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s1`, opus, 1h 30m. Simulator "Oat walk" was recreated today as E8B82B29-B646-46F9-B127-649FF79EC229 (the old one was gone from the Mac).
+- Outside this goal, on the owner's word ("I don't care for the old one", after choosing the frames): the new main screen (title menu, no gear, one paged nutrition card, rings under it): branch `home/paged-card`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s1`, opus; simulator "Oat walk" was recreated today as E8B82B29-B646-46F9-B127-649FF79EC229 (the old one was gone from the Mac), 1h 30m
 
 ## What is left
 
