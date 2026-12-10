@@ -1,0 +1,39 @@
+Oat/Model/Reader.swift
+  s_ce89082347acbe::t_3430252ff0f151 39-40,46-47
+Oat/Persistence/FoodStore.swift
+  s_ce89082347acbe::t_d0476264c79e5a 61-62
+Oat/Screens/ReadingText.swift
+  s_ce89082347acbe::t_ed829a95b24582 8
+Oat/Services/HostedReader.swift
+  s_ce89082347acbe::t_04264b7d309a38 66-67
+OatTests/Fixtures/data/settings.tsv
+  s_ce89082347acbe::t_4f779c9382bb54 13
+OatTests/HostedReaderTests.swift
+  s_ce89082347acbe::t_2b288b4f4da877 390-401,729-739,853-854
+README.md
+  s_ce89082347acbe::t_f252801c213871 81-82
+data/README.md
+  s_ce89082347acbe::t_852ee6e2b430d6 54,62
+data/settings.tsv
+  s_ce89082347acbe::t_c1fe41e10da96e 13
+tools/build_db.py
+  s_ce89082347acbe::t_9cdb92e8cefe63 28-29
+tools/test_build_db.py
+  s_ce89082347acbe::t_b13ca3e7a66151 18,20-21,92,119-120,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ffdf81155fa5991bfbbfacf1befabd6b8d34aa6",
+  "prompts": {},
+  "sessions": {
+    "s_ce89082347acbe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_ce89082347acbe",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
