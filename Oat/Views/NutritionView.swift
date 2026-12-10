@@ -14,8 +14,6 @@ struct NutritionView: View {
     @State private var shown: String?
     /// Each page's own height, so the card takes the height of the one shown.
     @State private var heights: [String: CGFloat] = [:]
-    /// The width of the column the card stands in.
-    @State private var width: CGFloat = 0
     /// Where VoiceOver is after it turned the page: the new page's name.
     @AccessibilityFocusState private var focused: String?
 
@@ -25,8 +23,10 @@ struct NutritionView: View {
             HStack(alignment: .top, spacing: Theme.cardGap) {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { index, group in
                     page(group, index: index)
-                        // Narrower than the column by a card's padding, so the next page's edge shows.
-                        .frame(width: max(0, width - Theme.cardPadding))
+                        // Narrower than the column (the scroller less its margins) by a card's padding, so the next
+                        // page's edge shows. Known at the first layout: a width measured after it drew the pages 0 wide
+                        // and very tall first.
+                        .containerRelativeFrame(.horizontal) { column, _ in max(0, column - Theme.cardPadding) }
                         // Each page as tall as its rows, never squeezed: nothing inside the card scrolls up and down.
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[group.id] = $0 }
@@ -47,10 +47,10 @@ struct NutritionView: View {
         // The last page stops at the right margin, with the one before it peeking at the left (frame B4).
         .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
         .padding(.horizontal, -Theme.screenPadding)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it.
         .onChange(of: pages) { before, after in shown = TrackerGroup.shown(shown, before: before, after: after) }
-        .animation(reduceMotion ? nil : .default, value: height)
+        // Only a turn of the page moves the card's height: its pages measured as the card first draws do not.
+        .animation(reduceMotion ? nil : .default, value: shown)
         .accessibilityIdentifier("pages")
     }
 
