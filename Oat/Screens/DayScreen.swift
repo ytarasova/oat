@@ -91,7 +91,7 @@ import Observation
         do {
             switch try await read(text) {
             case .meal(let meal): proposal = meal
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate."
+            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
             case .failed(let failure): notice = failure.message
             }
         } catch {

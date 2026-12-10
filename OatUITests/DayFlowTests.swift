@@ -7,13 +7,13 @@ import XCTest
 /// names from `data/foods.tsv`.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
-    private let noFood = "Oat found no food in that. Try naming what you ate."
+    private let noFood = "Oat found no food in that. Try naming what you ate. Your text is still here."
     // The messages the person reads for each refusal, as the app words them.
     private let keyRefused = "OpenRouter did not accept your key. Check it in Settings. Your text is still here."
     private let noCredit = "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
-    private let busy = "The service that reads meals is taking too many requests just now. Wait a minute, then try again. Your text is still here."
+    private let busy = "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here."
     private let offline = "Oat needs a connection to read a meal. Your text is still here."
-    private let unknownFood = "Oat was given a food that is not in its food list. Try again, naming each food plainly. Your text is still here."
+    private let unknownFood = "Oat could not match one of the foods. Try again. Your text is still here."
     private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
 
     @MainActor func testTypeAMealThenRemoveIt() throws {
@@ -33,19 +33,23 @@ final class DayFlowTests: XCTestCase {
         app.textFields["meal"].tap()
         app.textFields["meal"].typeText(meal)
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "nothing says the meal is being read")
+        XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "no spinner while the meal is read")
+        XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal...", "no line says the meal is being read")
         XCTAssertFalse(app.buttons["sendMeal"].exists, "the send control can be pressed again while the meal is read")
         shot("2a-reading")
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
+        XCTAssertFalse(app.staticTexts["reading"].exists, "the reading line stays after the answer")
         XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer")
         XCTAssertTrue(String(decoding: reader.requests[1], as: UTF8.self).contains(#""role":"tool""#), "the lookup's foods were not sent back")
-        // Each food the answer names, by the database's name, at the answer's grams.
-        let cards = app.buttons.matching(identifier: "food")
+        // Each food the answer names, by the database's name, at the answer's grams. The reader gives one food for each,
+        // so the name is plain text, not a control that offers nothing else.
+        let cards = app.staticTexts.matching(identifier: "food")
         let amounts = app.textFields.matching(identifier: "amount")
         XCTAssertEqual(cards.count, foods.count)
+        XCTAssertEqual(app.buttons.matching(identifier: "food").count, 0, "a food's name is a control with nothing else to pick")
         for (index, food) in foods.enumerated() {
-            XCTAssertTrue(cards.element(boundBy: index).label.contains(food.name), "card \(index) shows \(cards.element(boundBy: index).label), not \(food.name)")
+            XCTAssertEqual(cards.element(boundBy: index).label, food.name)
             XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
         }
         shot("2-is-this-right")
@@ -112,8 +116,9 @@ final class DayFlowTests: XCTestCase {
         }
         XCTAssertTrue(reader.allGiven)
 
-        // With no reader address the app asks OpenRouter, and with no key kept it says so before anything is sent.
-        let served = reader.requests.count
+        // With no reader address the app would ask OpenRouter; with no key kept it shows the no-key message. That nothing
+        // is sent then is the reader's rule, returned before any request, and is proven by the unit tests
+        // (`everyRefusalReachesTheDayScreenAsItsMessageAndKeepsTheText`, `withNoKeyNothingIsSent`), not by this walk.
         app.terminate()
         app.launchEnvironment["OAT_READER_URL"] = nil
         app.launch()
@@ -129,7 +134,6 @@ final class DayFlowTests: XCTestCase {
         app.buttons["sendMeal"].tap()
         expectMessage(app, noKey)
         XCTAssertEqual(app.textFields["meal"].value as? String, meal, "the typed text was lost")
-        XCTAssertEqual(reader.requests.count, served)
         shot("4h-no-key")
         app.terminate()
         app.launchEnvironment["OAT_READER_URL"] = reader.address
@@ -196,19 +200,24 @@ final class DayFlowTests: XCTestCase {
         done.tap()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
-        proposalThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-proposal-largest-text", "7d-message-largest-text"))
+        proposalThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-proposal-largest-text", "7d-message-largest-text"),
+                            stacked: true)
         XCTAssertTrue(reader.allGiven)
     }
 
     /// Reads the meal and shows the proposal, closes it, then sends the same text to `refusal` and shows its message.
     @MainActor private func proposalThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
-                                                message: String, shots: (proposal: String, message: String)) {
+                                                message: String, shots: (proposal: String, message: String), stacked: Bool = false) {
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"), refusal)
         app.textFields["meal"].tap()
         app.textFields["meal"].typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         sleep(1)
+        if stacked {
+            // At the largest text "Log meal" beside Cancel broke onto two lines; stacked, each has the full width.
+            XCTAssertGreaterThanOrEqual(app.buttons["log"].frame.minY, app.buttons["cancel"].frame.maxY, "the buttons are side by side")
+        }
         shot(shots.proposal)
         app.buttons["cancel"].tap()
         XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 5))

@@ -153,6 +153,13 @@ struct DayView: View {
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
             }
+            if screen.reading {
+                // A reading can take seconds; the spinner alone was small and said nothing.
+                Text("Reading your meal...").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.cardPadding)
+                    .accessibilityIdentifier("reading")
+            }
             if !screen.isToday {
                 Button("Back to today", action: screen.showToday)
                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
@@ -161,10 +168,19 @@ struct DayView: View {
                     .accessibilityIdentifier("backToToday")
             } else {
             HStack(spacing: Theme.unit) {
-                TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted))
+                // It grows to a few lines, so a long meal, and the text kept after a refusal, can be read whole.
+                TextField("What did you eat?", text: $screen.draft, prompt: Text("What did you eat?").foregroundStyle(Theme.onSurfaceMuted),
+                          axis: .vertical)
+                    .lineLimit(1...Theme.inputBarLines)
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .submitLabel(.send)
-                    .onSubmit(send)
+                    // A field that grows takes the return key as a new line, not a submit: a line break sends instead.
+                    .onChange(of: screen.draft) {
+                        guard screen.draft.contains(where: \.isNewline) else { return }
+                        screen.draft = screen.draft.split(whereSeparator: \.isNewline).joined(separator: " ")
+                        send()
+                    }
+                    .padding(.vertical, Theme.unit)
                     .accessibilityIdentifier("meal")
                 if screen.reading {
                     ProgressView().accessibilityLabel("Reading your meal")
@@ -186,11 +202,31 @@ struct DayView: View {
         }
         .padding(.horizontal, Theme.screenPadding)
         .padding(.vertical, Theme.unit)
-        // Glass alone lets the cards scrolling underneath show through the message and the field.
-        .background(.regularMaterial)
+        .barBackground()
+        .onChange(of: screen.reading) {
+            // The line above appears away from where the person tapped; VoiceOver would not find it otherwise.
+            if screen.reading { AccessibilityNotification.Announcement("Reading your meal").post() }
+        }
     }
 
     private func send() { Task { await screen.send() } }
+}
+
+extension View {
+    /// The strip behind a screen's bottom controls. Glass alone lets the cards scrolling underneath show through the
+    /// message and the field; its top edge fades, so a row half under it is not cut off by a hard line.
+    func barBackground() -> some View {
+        background {
+            Rectangle().fill(.regularMaterial)
+                .padding(.top, -Theme.cardGap)
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Theme.cardGap)
+                        Color.black
+                    }
+                }
+        }
+    }
 }
 
 private struct MealCard: View {

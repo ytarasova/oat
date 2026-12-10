@@ -222,7 +222,8 @@ private final class Zone: @unchecked Sendable {
 @MainActor @Test func nothingFoundSaysSo() async throws {
     let day = try screen { _ in .nothingFound }
     await day.send()
-    #expect(day.notice == "Oat found no food in that. Try naming what you ate.")
+    #expect(day.notice == "Oat found no food in that. Try naming what you ate. Your text is still here.")
+    #expect(day.draft == "both")
     #expect(day.proposal == nil)
 }
 

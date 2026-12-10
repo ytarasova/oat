@@ -551,6 +551,12 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
 }
 
+@Test func theServiceIsCalledOpenRouterAndAnUnmatchedFoodIsNotThePersonsFault() {
+    // The other messages that name the service call it OpenRouter; a food the model named is not the person's doing.
+    #expect(ReadFailure.busy.message == "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here.")
+    #expect(ReadFailure.unknownFood.message == "Oat could not match one of the foods. Try again. Your text is still here.")
+}
+
 // MARK: the day screen reads with it
 
 /// The day screen as the app opens it, over a store of its own, reading with the app's own hosted reader sending to `send`.
@@ -631,22 +637,38 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
-@MainActor @Test func whileTheReaderTakesSecondsTheScreenIsReadingAndASecondSendIsIgnored() async throws {
+/// Holds whoever passes until it is opened.
+private actor Gate {
+    private var isOpen = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    func passed() async {
+        if !isOpen { await withCheckedContinuation { held.append($0) } }
+    }
+    func open() {
+        isOpen = true
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
+// A second send that did start a reading would wait at the gate for good; the limit turns that into a failure.
+@MainActor @Test(.timeLimit(.minutes(1))) func whileTheReaderTakesSecondsTheScreenIsReadingAndASecondSendIsIgnored() async throws {
     try await withTestKeyStore { keys in
         try keys.save(fakeKey)
         let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
-        // An answer that takes seconds, as a hosted model's does.
+        // The answer is held until the test lets it go, as a hosted model's answer can take seconds; no clock is involved.
+        let gate = Gate()
         try await appDay({ request in
-            try await Task.sleep(for: .seconds(2))
+            await gate.passed()
             return try await replay.send(request)
         }, keys: keys) { day in
             let first = Task { await day.send() }
             while !day.reading { await Task.yield() }
             #expect(!day.canSend)
             await day.send()
-            try await Task.sleep(for: .seconds(1))
             #expect(day.reading, "the screen stopped saying it is reading before the answer came")
             #expect(day.proposal == nil)
+            await gate.open()
             await first.value
             #expect(!day.reading)
             #expect(day.proposal != nil)
