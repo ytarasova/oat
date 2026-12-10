@@ -85,7 +85,7 @@ private func nothingLearned() -> (dishes: Int, choices: Int) { (0, 0) }
 
 @MainActor @Test func aFailedReadSaysSoAndShowsNoKey() {
     let screen = SettingsScreen(save: { _ in }, read: { throw Locked() }, remove: {}, learned: nothingLearned, forgetLearned: {})
-    #expect(screen.message == "Oat could not check for your key. Try again.")
+    #expect(screen.message == "Oat could not check for your key. Close Settings and open it again.")
     #expect(screen.kept == nil)
 }
 
