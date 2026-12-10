@@ -78,7 +78,8 @@ Like any connection, the request also shows OpenRouter the internet address
 your phone is connecting from.
 
 When Oat cannot read a meal it says why under the bar and keeps what you
-typed: no key ("Add it in Settings"), a key the iPhone's Keychain would not
+typed: a text far longer than any meal, which is not sent (shorten it or send
+it in parts), no key ("Add it in Settings"), a key the iPhone's Keychain would not
 give back ("Paste it again in Settings"), a key OpenRouter refused, no credit
 left, too many requests just now, no connection, an answer that came too
 slowly or broken, or an answer Oat's checks refused, such as a food that is

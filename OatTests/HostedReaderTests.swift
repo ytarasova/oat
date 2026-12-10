@@ -387,6 +387,18 @@ private final class Wire: @unchecked Sendable {
     #expect(names > 0)
 }
 
+@Test func aMealLongerThanTheSettingIsRefusedBeforeAnyRequest() async throws {
+    let most = try fixtureFoods().reader.mostCharacters
+    let said = "a bowl of oats"
+    let longest = said + String(repeating: ".", count: most - said.count)
+    let tooLong = Replay([])
+    #expect(try await reading("\(most + 1) characters with a most of \(most)", reader(tooLong), longest + ".") == .failed(.tooLong))
+    #expect(tooLong.sent.isEmpty, "a meal too long was sent")
+    let enough = Replay([ok(try openRouter("completion"))])
+    _ = try meal(try await reader(enough).read(longest, waiting: nil, taught: []))
+    #expect(enough.sent.count == 1, "the most allowed is sent")
+}
+
 @Test func withNoKeyNothingIsSent() async throws {
     for key in [nil, "", "  "] as [String?] {
         let replay = Replay([])
@@ -714,6 +726,17 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
                 #expect(replay.sent.count == 1, "\(cause)")
             }
         }
+        // A meal longer than the setting allows: its own message, the whole text kept, nothing sent.
+        let long = String(repeating: "oats ", count: try fixtureFoods().reader.mostCharacters)
+        let tooLong = Replay([])
+        try await appDay(tooLong.send, keys: keys) { day in
+            day.draft = long
+            await day.send()
+            print("a meal of \(long.count) characters: the day says \"\(day.notice ?? "")\"")
+            #expect(day.notice == ReadFailure.tooLong.message)
+            #expect(day.draft == long)
+            #expect(tooLong.sent.isEmpty)
+        }
         // A Keychain that will not give the key: its own message, the text kept, nothing sent.
         let unreadable = Replay([])
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -827,5 +850,6 @@ private actor Gate {
                                                          requests: Int(rows["most_requests_to_the_model_for_one_meal"]!)!,
                                                          timeout: Double(rows["seconds_to_wait_for_the_model"]!)!,
                                                          answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!,
-                                                         mostFoods: Int(rows["most_foods_in_one_answer"]!)!))
+                                                         mostFoods: Int(rows["most_foods_in_one_answer"]!)!,
+                                                         mostCharacters: Int(rows["most_characters_in_one_meal"]!)!))
 }

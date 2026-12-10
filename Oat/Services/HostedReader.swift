@@ -63,6 +63,8 @@ struct HostedReader: Sendable {
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
     /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
     func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
+        // A pasted page would be sent whole and paid for; no meal is that long.
+        guard text.count <= settings.mostCharacters else { return .failed(.tooLong) }
         // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
         var key: String?
         if Self.isOpenRouter(endpoint) {

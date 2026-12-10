@@ -5,6 +5,7 @@ extension ReadFailure {
     /// they typed stays in the field on every one of these, so each says so.
     var message: String {
         switch self {
+        case .tooLong: "That is more than Oat can read as one meal. Shorten it, or send it in parts. Your text is still here."
         case .noKey: "Oat needs your OpenRouter key to read a meal. Add it in \(SettingsScreen.title). Your text is still here."
         case .keyUnreadable: "Oat could not get your OpenRouter key from this iPhone. Paste it again in \(SettingsScreen.title), then try again. Your text is still here."
         case .keyRefused: "OpenRouter did not accept your key. Check it in \(SettingsScreen.title). Your text is still here."
