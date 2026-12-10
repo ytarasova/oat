@@ -95,7 +95,7 @@ Foods, nutrients, daily targets, units and limits are rows in `data/` (see
 only the ones above it in this list:
 
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
-- `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store. Every daily
+- `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store, and the key store, which keeps the OpenRouter key in the Keychain. Every daily
   target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
 - `Services`: the meal readers. The app still reads a meal with the on-device model. The hosted reader asks a
   model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
