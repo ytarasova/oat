@@ -23,9 +23,16 @@ struct NutritionView: View {
                                        text: "\"At least\" means one of these foods has no value for that nutrient in the USDA data, so the true amount may be higher.")
                         }
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: perRow), alignment: .leading, spacing: Theme.unit) {
-                        ForEach(group.trackers, id: \.nutrient.key) {
-                            NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
+                    // Not a lazy grid: one made its rows only near the screen, so a jump to the newest reply below
+                    // these cards landed on estimated heights, far off at the largest text (seen in the walk).
+                    Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: Theme.unit) {
+                        ForEach(Array(stride(from: 0, to: group.trackers.count, by: perRow)), id: \.self) { start in
+                            GridRow {
+                                ForEach(group.trackers[start..<min(start + perRow, group.trackers.count)], id: \.nutrient.key) {
+                                    NutrientRow(tracker: $0, nutrition: nutrition, stacked: perRow > 1 || typeSize.isAccessibilitySize)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
                         }
                     }
                 }

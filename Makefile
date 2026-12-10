@@ -49,7 +49,7 @@ test: data
 # OAT_READER_URL and OAT_READER_MODEL, in .env or the environment, point it at another server and model (data/README.md).
 match: data
 	mkdir -p build
-	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/HostedReader.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
 	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; ./build/match-check Oat/oat.sqlite data/match.tsv > build/match-answers
 	python3 tools/match.py data/match.tsv Oat/oat.sqlite < build/match-answers
 

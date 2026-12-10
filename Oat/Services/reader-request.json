@@ -63,9 +63,13 @@
           "reply": {
             "type": "string",
             "description": "One short line to the person saying what was read. No amount written in digits."
+          },
+          "new_meal": {
+            "type": "boolean",
+            "description": "True when a meal was waiting and the sentence began another meal instead of changing it; false when it changed the waiting meal or none was waiting."
           }
         },
-        "required": ["foods", "reply"],
+        "required": ["foods", "reply", "new_meal"],
         "additionalProperties": false
       }
     }

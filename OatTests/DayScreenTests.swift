@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 import Testing
 @testable import Oat
@@ -12,6 +13,15 @@ private final class Clock: @unchecked Sendable {
 }
 
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
+private let two = ProposedMeal(text: "both and a", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: true),
+                                                           ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false)],
+                               mostGrams: 5000, reply: "Both, with a.")
+private let changed = ProposedMeal(text: "no a", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: true)],
+                                   mostGrams: 5000, reply: "Both on its own.")
+
+/// What the reader answers when the model says the words began another meal rather than changing the one waiting.
+private let another = ProposedMeal(text: "a", items: [ProposedItem(phrase: "a", food: onlyA, grams: 30, amountIsGuess: false)],
+                                   mostGrams: 5000, reply: "Only a.", startsNewMeal: true)
 
 /// A calendar whose time zone a test can change, as travelling does.
 private final class Zone: @unchecked Sendable {
@@ -19,9 +29,38 @@ private final class Zone: @unchecked Sendable {
     func move(to identifier: String) { calendar.timeZone = TimeZone(identifier: identifier)! }
 }
 
-@MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil,
-                               _ read: @escaping @Sendable (String) async throws -> Reading = { _ in .meal(proposed) }) throws -> DayScreen {
-    let screen = DayScreen(meals: mealStore(try store ?? emptyPersonStore()), trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
+/// A reader that answers each reading with the next of its answers and keeps what it was asked: the text, the meal
+/// waiting when it was asked, and what the person had taught.
+private final class Reader: @unchecked Sendable {
+    private var answers: [Reading]
+    private(set) var asked: [(text: String, waiting: ProposedMeal?, taught: [Taught])] = []
+    init(_ answers: Reading...) { self.answers = answers }
+    func read(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) -> Reading {
+        asked.append((text, waiting, taught))
+        return answers.removeFirst()
+    }
+}
+
+/// Holds whoever passes until it is opened, so a test can act while a meal is read, with no clock involved.
+private actor Gate {
+    private var isOpen = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    func passed() async {
+        if !isOpen { await withCheckedContinuation { held.append($0) } }
+    }
+    func open() {
+        isOpen = true
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
+@MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, memory: ModelContainer? = nil,
+                               foods: FoodStore? = nil,
+                               _ read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading = { _, _, _ in .meal(proposed) }) throws -> DayScreen {
+    let store = try store ?? emptyPersonStore()
+    let learning = Learning(memory: MemoryStore(memory ?? store), foods: try foods ?? fixtureFoods())
+    let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, read: read)
     screen.draft = "both"
     return screen
@@ -40,80 +79,356 @@ private final class Zone: @unchecked Sendable {
 @MainActor private func readAndLog(_ day: DayScreen) async throws {
     day.draft = "both"
     await day.send()
-    day.log(try #require(day.proposal))
+    try #require(day.canLog)
+    day.log()
 }
 
-@MainActor @Test func sendingShowsWhatWasReadAndLogsNothing() async throws {
+// MARK: the conversation
+
+@MainActor @Test func aSendAddsThePersonsTurnAndTheReplyAndLogsNothing() async throws {
     let day = try screen()
     await day.send()
-    #expect(day.proposal == proposed)
-    #expect(day.dayMeals.isEmpty)
+    #expect(day.conversation.map(\.said) == ["both"])
+    #expect(day.conversation.map(\.reply) == [proposed])
+    #expect(day.pending == proposed)
+    #expect(day.draft == "", "the sentence stayed in the field after it became a turn")
+    #expect(day.dayMeals.isEmpty, "a meal was logged before Log meal")
+    #expect(day.logged == nil)
     #expect(!day.reading)
 }
 
-@MainActor @Test func loggingPutsTheMealInTodayAndClearsTheField() async throws {
+@MainActor @Test func logStoresTheMealAndClearsTheConversation() async throws {
     let day = try screen()
     try await readAndLog(day)
     #expect(day.dayMeals.map(\.text) == ["both"])
     #expect(day.nutrition == proposed.nutrition)
-    #expect(day.draft == "")
-    #expect(day.proposal == nil)
+    #expect(day.conversation.isEmpty)
+    #expect(day.pending == nil)
     #expect(day.logged == day.dayMeals.first)
 }
 
-@MainActor @Test func whatThePersonTypedWhileTheMealWasReadIsKeptWhenItIsLogged() async throws {
+@MainActor @Test func cancelClearsTheConversationAndStoresNothing() async throws {
     let day = try screen()
     await day.send()
-    // The field stays editable while a meal is read, so the person may have typed more by the time they log it.
-    day.draft = "both and eggs"
-    day.log(try #require(day.proposal))
+    day.cancel()
+    #expect(day.conversation.isEmpty)
+    #expect(day.pending == nil)
+    #expect(day.dayMeals.isEmpty)
+    #expect(day.logged == nil)
+    day.log()  // nothing waits now
+    #expect(day.dayMeals.isEmpty, "a cancelled meal was logged")
+}
+
+@MainActor @Test func aChangeSendsTheWaitingMealAndItsAnswerReplacesIt() async throws {
+    let reader = Reader(.meal(two), .meal(changed))
+    let day = try screen { reader.read($0, $1, $2) }
+    await day.send()
+    let waiting = try #require(day.pending)
+    day.draft = "no a"
+    await day.send()
+    #expect(reader.asked.map(\.text) == ["both", "no a"])
+    #expect(reader.asked[0].waiting == nil, "a first sentence was read with a meal waiting")
+    #expect(reader.asked[1].waiting == waiting, "the change was read without the meal it changes")
+    #expect(day.pending?.items == changed.items)
+    #expect(day.conversation.map(\.said) == ["both", "no a"])
+    #expect(day.conversation[0].reply.items == two.items, "the earlier reply changed")
+    #expect(day.draft == "")
+    day.log()
+    #expect(day.dayMeals.map { $0.items.map(\.name) } == [[both.name]])
+    // The words that began the meal, not its changes, which read as things eaten on the day's card.
     #expect(day.dayMeals.map(\.text) == ["both"])
-    #expect(day.draft == "both and eggs", "what was typed after the meal was read was cleared")
 }
 
-@MainActor @Test func aDoubleTapLogsOnce() async throws {
-    let day = try screen()
+/// The model, not the app, says the words began another meal: the chat starts again from them, the meal waiting is
+/// dropped as Cancel would drop it, and the new first turn says so.
+@MainActor @Test func aNewMealWhileOneWaitsStartsTheChatAgain() async throws {
+    let reader = Reader(.meal(two), .meal(another))
+    let day = try screen { reader.read($0, $1, $2) }
     await day.send()
-    let meal = try #require(day.proposal)
-    day.log(meal)
-    day.log(meal)
-    #expect(day.dayMeals.count == 1)
-    day.log(proposed)  // no proposal is open
-    #expect(day.dayMeals.count == 1)
+    #expect(day.conversation.first?.reply.startsNewMeal == false)
+    day.draft = "a"
+    await day.send()
+    #expect(reader.asked[1].waiting != nil, "the new sentence was not read against the meal waiting")
+    #expect(day.conversation.map(\.said) == ["a"], "the meal before stayed in the chat")
+    #expect(day.conversation.first?.reply.startsNewMeal == true)
+    #expect(day.pending?.items == another.items)
+    #expect(day.dayMeals.isEmpty, "the dropped meal was logged")
+    day.log()
+    #expect(day.dayMeals.map(\.text) == ["a"], "the logged meal carries the dropped meal's words")
 }
 
-@MainActor @Test func aMealWithAnAmountNoOneCouldEatOrNoAmountIsNotLogged() async throws {
-    let day = try screen()
-    await day.send()
-    var meal = try #require(day.proposal)
-    for text in ["0", ""] {
-        meal.items[0].amountText = text
-        day.log(meal)
-        #expect(day.dayMeals.isEmpty, "'\(text)' logged")
-        #expect(day.proposal != nil, "the sheet closed on a meal it did not log")
+@MainActor @Test func aRefusedChangeLeavesTheWaitingMealAndTheText() async throws {
+    let refusals: [(refuse: @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading, message: String)] = [
+        ({ _, _, _ in .failed(.busy) }, ReadFailure.busy.message),
+        ({ _, _, _ in .nothingFound }, "Oat found no food in that. Try naming what you ate."),
+        ({ _, _, _ in throw Offline() }, "Oat could not read that. Try again."),
+    ]
+    for (refuse, message) in refusals {
+        // The first reading is the meal; every one after it is refused.
+        let reads = Reads()
+        let day = try screen { text, waiting, taught in
+            await reads.start()
+            if await reads.count == 1 { return .meal(two) }
+            return try await refuse(text, waiting, taught)
+        }
+        await day.send()
+        let before = day.conversation
+        day.draft = "no a"
+        await day.send()
+        #expect(day.notice == message)
+        #expect(day.draft == "no a", "the change's text was lost")
+        #expect(day.conversation == before, "a refused change changed the conversation")
+        #expect(day.canLog)
+        #expect(day.dayMeals.isEmpty)
     }
 }
 
-@MainActor @Test func aMealLoggedAfterMidnightIsInTheDayShown() async throws {
+@MainActor @Test func whatThePersonTypesWhileAMealIsReadIsKept() async throws {
+    let gate = Gate()
+    let day = try screen { _, _, _ in
+        await gate.passed()
+        return .meal(proposed)
+    }
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    day.draft = "both and eggs"
+    await gate.open()
+    await sending.value
+    #expect(day.conversation.map(\.said) == ["both"])
+    #expect(day.draft == "both and eggs", "what was typed while the meal was read was cleared")
+}
+
+@MainActor @Test func whileAChangeIsReadTheMealCanBeNeitherLoggedNorCancelled() async throws {
+    let gate = Gate()
+    let reads = Reads()
+    let day = try screen { _, _, _ in
+        await reads.start()
+        if await reads.count > 1 { await gate.passed() }
+        return .meal(proposed)
+    }
+    await day.send()
+    day.draft = "no a"
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(!day.canLog)
+    #expect(!day.canEdit)
+    day.log()
+    day.cancel()
+    #expect(day.dayMeals.isEmpty, "a meal was logged while its change was read")
+    #expect(day.conversation.count == 1)
+    await gate.open()
+    await sending.value
+    #expect(day.conversation.count == 2)
+    #expect(day.canLog && day.canEdit)
+}
+
+/// The answer to a change replaces the waiting meal, so an edit made while it is read would be lost or, worse, logged
+/// as the old amount: no edit is taken then, and one made before the send goes with it.
+@MainActor @Test func noEditIsTakenWhileAChangeIsReadAndOneMadeBeforeIsSent() async throws {
+    let gate = Gate()
+    let reads = Reads()
+    let reader = Reader(.meal(two), .meal(changed))
+    let day = try screen { text, waiting, taught in
+        await reads.start()
+        if await reads.count > 1 { await gate.passed() }
+        return reader.read(text, waiting, taught)
+    }
+    await day.send()
+    let meal = try #require(day.pending)
+    #expect(day.canEdit)
+    day.setAmount("45", of: meal.items[1].id)
+    day.draft = "no a"
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(!day.canEdit)
+    day.setAmount("70", of: meal.items[1].id)
+    day.removeFood(meal.items[0].id)
+    #expect(day.pending?.items.map(\.amountText) == ["100", "45"], "the waiting meal was edited while its change was read")
+    await gate.open()
+    await sending.value
+    #expect(reader.asked[1].waiting?.items.map(\.amountText) == ["100", "45"], "the amount typed before the send was not sent")
+}
+
+@MainActor @Test func theAmountSetByHandIsTheAmountLogged() async throws {
+    let reader = Reader(.meal(two))
+    let day = try screen { reader.read($0, $1, $2) }
+    await day.send()
+    let meal = try #require(day.pending)
+    day.setAmount("45", of: meal.items[1].id)
+    #expect(day.pending?.items.map(\.amountText) == ["100", "45"])
+    // An amount the person typed is said, not a guess: no "This is a guess" under it, and it goes to the reader as said.
+    day.setAmount("120", of: meal.items[0].id)
+    #expect(day.pending?.items.map(\.amountIsGuess) == [false, false])
+    #expect(day.pending.map { meal in meal.items.map { meal.hint(for: $0) } } == [nil, nil])
+    day.removeFood(meal.items[0].id)
+    #expect(day.pending?.items.map(\.food) == [onlyA])
+    day.log()
+    #expect(day.dayMeals.first?.items.map(\.grams) == [45])
+    #expect(day.dayMeals.first?.items.map(\.name) == [onlyA.name])
+}
+
+/// Only an amount typed in is said: a cleared one is no amount, so the food stays a guess, and goes to the reader as one.
+@MainActor @Test func aClearedAmountStaysAGuessUntilAnAmountIsTyped() async throws {
+    let reader = Reader(.meal(two), .meal(two))
+    let day = try screen { reader.read($0, $1, $2) }
+    await day.send()
+    let guessed = try #require(day.pending?.items.first)
+    #expect(guessed.amountIsGuess)
+    day.setAmount("", of: guessed.id)
+    #expect(day.pending?.items.first?.amountIsGuess == true, "a cleared amount reads as said")
+    day.draft = "no a"
+    await day.send()
+    #expect(reader.asked[1].waiting?.items.first?.amountIsGuess == true, "a cleared amount went to the reader as said")
+    let next = try #require(day.pending?.items.first)
+    day.setAmount("70", of: next.id)
+    #expect(day.pending?.items.first?.amountIsGuess == false)
+}
+
+/// The model may take an addition for a new meal and drop the one waiting: "Bring it back" restores it, chat and typed
+/// amounts and all, and discards the new one, until the next send, Log meal or Cancel.
+@MainActor @Test func aDroppedMealCanBeBroughtBackUntilTheNextSendLogOrCancel() async throws {
+    let reader = Reader(.meal(two), .meal(another), .meal(two), .meal(another), .meal(two), .meal(another), .meal(changed))
+    let day = try screen { reader.read($0, $1, $2) }
+    await day.send()
+    #expect(!day.canBringBack, "nothing was dropped")
+    day.setAmount("45", of: try #require(day.pending?.items.last).id)
+    let before = day.conversation
+    day.draft = "a"
+    await day.send()
+    #expect(day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation == before, "the dropped meal did not come back as it was")
+    #expect(day.pending?.items.map(\.amountText) == ["100", "45"])
+    #expect(!day.canBringBack)
+    day.log()
+    #expect(day.dayMeals.map { $0.items.map(\.grams) } == [[100, 45]], "the meal brought back is not the one logged")
+    // Gone after Cancel. Not "both" again: Oat learned it, and would answer it from memory.
+    day.draft = "both again"
+    await day.send()
+    day.draft = "a"
+    await day.send()
+    day.cancel()
+    #expect(!day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation.isEmpty, "Cancel's dropped meal came back")
+    // Gone after the next send.
+    day.draft = "both again"
+    await day.send()
+    day.draft = "a"
+    await day.send()
+    day.draft = "no a"
+    await day.send()
+    #expect(!day.canBringBack)
+    day.bringBack()
+    #expect(day.conversation.map(\.said) == ["a", "no a"], "a meal dropped before the last send came back")
+}
+
+@MainActor @Test func aClearedAmountOrOneNoOneCouldEatBlocksLog() async throws {
+    let day = try screen()
+    await day.send()
+    let item = try #require(day.pending?.items.first)
+    for text in ["", "0", "5001"] {
+        day.setAmount(text, of: item.id)
+        #expect(!day.canLog, "'\(text)'")
+        day.log()
+        #expect(day.dayMeals.isEmpty, "'\(text)' logged")
+        #expect(day.pending != nil, "the meal went away though nothing was logged")
+    }
+    day.setAmount("80", of: item.id)
+    #expect(day.canLog)
+}
+
+@MainActor @Test func aMealWithEveryFoodRemovedCannotBeLogged() async throws {
+    let day = try screen()
+    await day.send()
+    day.removeFood(try #require(day.pending?.items.first).id)
+    #expect(day.pending?.items.isEmpty == true)
+    #expect(!day.canLog)
+    #expect(day.canEdit)
+}
+
+/// The conversation belongs to today's input bar: a past day shows none and cannot log it, today shows it again, and
+/// past midnight it follows today and is logged into the new day.
+@MainActor @Test func aWaitingMealBelongsToTodayAndFollowsItPastMidnight() async throws {
     let clock = Clock()
     let day = try screen(clock: clock)
     await day.send()
-    clock.move(days: 1)  // midnight passed with the sheet open
-    day.log(try #require(day.proposal))
+    day.showBefore()
+    #expect(day.conversation.isEmpty, "a past day shows today's conversation")
+    #expect(day.pending == nil)
+    #expect(!day.canLog)
+    day.log()
+    #expect(day.dayMeals.isEmpty)
+    day.showToday()
+    #expect(day.pending == proposed, "the waiting meal was lost on the way to another day")
+    clock.move(days: 1)
+    day.checkToday()
+    #expect(day.isToday)
+    #expect(day.today == Calendar.current.startOfDay(for: clock.now))
+    #expect(day.pending == proposed, "midnight dropped the waiting meal")
+    day.log()
+    #expect(day.dayMeals.map(\.text) == ["both"])
+    #expect(day.dayMeals.allSatisfy { Calendar.current.isDate($0.eatenAt, inSameDayAs: clock.now) })
+}
+
+/// Looking today up again moves the screen only when the date changed and it showed today or a period holding today;
+/// the meal waiting outlives each move, hidden away from today's Day and never logged from there, and is there again
+/// on today's Day, then logged into the day it is logged on.
+@MainActor @Test func checkingTodayMovesOnlyOnANewDateAndTheWaitingMealOutlivesEveryMove() async throws {
+    let clock = Clock()
+    let day = try screen(clock: clock)
+    await day.send()
+    day.checkToday()  // back to the front the same day, on today: the chat is as it was
+    #expect(day.isToday && day.pending == proposed)
+
+    day.showBefore()
+    let yesterday = day.day
+    day.checkToday()  // the same day, on a past day: nothing moves
+    #expect(day.day == yesterday && day.conversation.isEmpty && day.mealWaiting)
+    #expect(!day.canType && day.backToToday == "Back to today, a meal is waiting")
+    clock.move(days: 1)
+    day.checkToday()  // a new date, on a past day: it stays that day, and the meal still waits
+    #expect(day.day == yesterday && day.title != "Yesterday")
+    #expect(day.mealWaiting && !day.canLog)
+
+    day.showToday()
+    #expect(day.today == Calendar.current.startOfDay(for: clock.now))
+    #expect(day.pending == proposed, "the meal waiting did not outlive the day")
+    day.pick(.week)
+    #expect(day.conversation.isEmpty && !day.canLog && !day.canType, "the meal waiting can be logged or typed over behind the week")
+    clock.move(days: 1)
+    day.checkToday()  // a new date, on the week holding today: it follows today, and the meal still waits
+    #expect(day.holdsToday && day.kind == .week && day.mealWaiting)
+    day.log()
+    #expect(day.logged == nil, "a meal out of sight was logged")
+
+    day.showToday()
+    #expect(day.pending == proposed)
+    day.log()
+    #expect(day.dayMeals.map(\.text) == ["both"])
+    #expect(day.dayMeals.allSatisfy { Calendar.current.isDate($0.eatenAt, inSameDayAs: clock.now) })
+}
+
+@MainActor @Test func aMealLoggedAfterMidnightBeforeTheDayIsLookedUpIsInTheNewDay() async throws {
+    let clock = Clock()
+    let day = try screen(clock: clock)
+    await day.send()
+    clock.move(days: 1)  // midnight passed with the meal waiting, before the screen heard of it
+    day.log()
     #expect(day.today == Calendar.current.startOfDay(for: clock.now))
     #expect(day.isToday)
     #expect(day.dayMeals.map(\.text) == ["both"])
 }
 
-@MainActor @Test func aMealLoggedWhileAPastDayIsOpenIsShownInToday() async throws {
+@MainActor @Test func aDoubleTapLogsOnce() async throws {
     let day = try screen()
     await day.send()
-    day.showBefore()  // the arrows work while the meal is read
-    day.log(try #require(day.proposal))
-    #expect(day.isToday)
-    #expect(day.dayMeals.map(\.text) == ["both"])
-    #expect(day.logged != nil)
+    day.log()
+    day.log()
+    #expect(day.dayMeals.count == 1)
 }
+
+// MARK: the day
 
 @MainActor @Test func undoTakesBackAMealJustLogged() async throws {
     let day = try screen()
@@ -144,19 +459,18 @@ private final class Zone: @unchecked Sendable {
     #expect(day.removed == nil)
 }
 
-@MainActor @Test func aFailedSaveSaysSoAndKeepsTheCorrectedMealOpen() async throws {
+@MainActor @Test func aFailedSaveSaysSoAndKeepsTheCorrectedMealWaiting() async throws {
     try await readOnlyStore { store in
         let day = try screen(store: store)
         await day.send()
-        var corrected = try #require(day.proposal)
-        corrected.items[0].amountText = "40"
-        day.log(corrected)
+        let item = try #require(day.pending?.items.first)
+        day.setAmount("40", of: item.id)
+        day.log()
         #expect(day.notice == "Oat could not save that. Try again.")
         #expect(day.dayMeals.isEmpty)
         #expect(day.logged == nil)
-        #expect(day.proposal?.id == corrected.id, "the sheet closed and the corrections were lost")
-        #expect(day.draft == "both", "the typed meal was cleared though nothing was saved")
-        day.log(corrected)  // the sheet still holds the correction, so trying again sends it
+        #expect(day.pending?.items.map(\.amountText) == ["40"], "the conversation went and the corrections were lost")
+        day.log()  // the reply still holds the correction, so trying again sends it
         #expect(day.notice == "Oat could not save that. Try again.")
     }
 }
@@ -204,41 +518,41 @@ private final class Zone: @unchecked Sendable {
 }
 
 @MainActor @Test func aReadingThatFailsKeepsTheTextAndLogsNothing() async throws {
-    let day = try screen { _ in throw Offline() }
+    let day = try screen { _, _, _ in throw Offline() }
     await day.send()
-    #expect(day.notice == "Oat could not read that just now. Try again. Your text is still here.")
+    #expect(day.notice == "Oat could not read that. Try again.")
     #expect(day.draft == "both")
-    #expect(day.proposal == nil)
+    #expect(day.conversation.isEmpty)
     #expect(day.dayMeals.isEmpty)
     day.draft = "both and more"
     #expect(day.notice == nil)  // typing again clears what went wrong
 }
 
 @MainActor @Test func aReadingTheHostedReaderRefusedSaysWhyKeepsTheTextAndLogsNothing() async throws {
-    for failure in ReadFailure.allCases {
-        let day = try screen { _ in .failed(failure) }
+    for failure in everyReadFailure {
+        let day = try screen { _, _, _ in .failed(failure) }
         await day.send()
-        print("\(failure): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"; waiting meal: \(day.proposal == nil ? "none" : "shown"); meals logged: \(day.dayMeals.count)")
+        print("\(failure): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"; waiting meal: \(day.pending == nil ? "none" : "shown"); meals logged: \(day.dayMeals.count)")
         #expect(day.notice == failure.message)
         #expect(day.draft == "both")
-        #expect(day.proposal == nil)
+        #expect(day.conversation.isEmpty)
         #expect(day.dayMeals.isEmpty)
     }
-    let offline = try screen { _ in .failed(.offline) }
+    let offline = try screen { _, _, _ in .failed(.offline) }
     await offline.send()
-    #expect(offline.notice == "Oat needs a connection to read a meal. Your text is still here.")
+    #expect(offline.notice == "No connection. Try again.")
 }
 
 @MainActor @Test func nothingFoundSaysSo() async throws {
-    let day = try screen { _ in .nothingFound }
+    let day = try screen { _, _, _ in .nothingFound }
     await day.send()
-    #expect(day.notice == "Oat found no food in that. Try naming what you ate. Your text is still here.")
+    #expect(day.notice == "Oat found no food in that. Try naming what you ate.")
     #expect(day.draft == "both")
-    #expect(day.proposal == nil)
+    #expect(day.conversation.isEmpty)
 }
 
 @MainActor @Test func anEmptyFieldCannotBeSentAndReadsNothing() async throws {
-    let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
+    let day = try screen { _, _, _ in Issue.record("read an empty field"); return .nothingFound }
     #expect(day.canSend)
     day.draft = "  "
     #expect(!day.canSend)
@@ -263,7 +577,7 @@ private final class Zone: @unchecked Sendable {
 }
 
 @MainActor @Test func returnInAnEmptyFieldSendsNothing() async throws {
-    let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
+    let day = try screen { _, _, _ in Issue.record("read an empty field"); return .nothingFound }
     #expect(DayScreen.isReturn(from: "", to: "\n"))
     // The view joins the lines, which leaves nothing to send.
     day.draft = "\n".split(whereSeparator: \.isNewline).joined(separator: " ")
@@ -280,15 +594,17 @@ private actor Reads {
 
 @MainActor @Test func aSecondSendWhileReadingIsIgnored() async throws {
     let reads = Reads()
-    let day = try screen { _ in
+    let gate = Gate()
+    let day = try screen { _, _, _ in
         await reads.start()
-        try await Task.sleep(for: .milliseconds(300))
+        await gate.passed()
         return .nothingFound
     }
     let first = Task { await day.send() }
     while !day.reading { await Task.yield() }
     #expect(!day.canSend)
     await day.send()
+    await gate.open()
     await first.value
     #expect(await reads.count == 1)
 }
@@ -329,20 +645,18 @@ private actor Reads {
     }
 }
 
-/// Moving to today clears the screen's undo offers, so a save that fails must not move; that it stays is what keeps
-/// a "Meal removed" offer (a store that cannot save cannot first remove a meal, so the offer itself is not set up here).
-@MainActor @Test func aFailedSaveOnAPastDayStaysThere() async throws {
+/// Logging after midnight moves the screen to the new today, which clears its undo offers; a save that fails must not
+/// move it.
+@MainActor @Test func aFailedSaveAfterMidnightStaysOnTheDayShown() async throws {
     let clock = Clock()
-    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: clock.now)!
     try await readOnlyStore { store in
         let day = try screen(clock: clock, store: store)
         await day.send()
-        day.showBefore()
         let shown = day.day
-        day.log(try #require(day.proposal))
+        clock.move(days: 1)
+        day.log()
         #expect(day.notice == "Oat could not save that. Try again.")
-        #expect(day.day == shown, "the screen moved to today though nothing was logged")
-        #expect(Calendar.current.isDate(day.day, inSameDayAs: yesterday))
+        #expect(day.day == shown, "the screen moved to the new day though nothing was logged")
     }
 }
 
@@ -383,4 +697,377 @@ private actor Reads {
     #expect(day.title.contains("7") && !day.title.contains("2026"), "a day this year names no year: \(day.title)")
     day.showToday()
     #expect(day.isToday)
+}
+
+// MARK: what the reply says
+
+@MainActor @Test func theFieldInvitesAChangeWhileAMealWaitsAndAPastDaySaysOneWaits() async throws {
+    let day = try screen()
+    #expect(day.placeholder == "What did you eat?")
+    #expect(day.backToToday == "Back to today")
+    await day.send()
+    #expect(day.placeholder == "Change it, or add a food")
+    day.showBefore()
+    #expect(day.backToToday == "Back to today, a meal is waiting")
+    day.showToday()
+    day.cancel()
+    #expect(day.placeholder == "What did you eat?")
+    day.showBefore()
+    #expect(day.backToToday == "Back to today")
+}
+
+@Test func aReplySaysEachFoodWithItsAmountAndAGuessInWords() {
+    #expect(two.items[0].line(unit: "g") == "Both, 100 g, a guess")
+    #expect(two.items[1].line(unit: "g") == "Only a, 30 g")
+    var cleared = two.items[1]
+    cleared.amountText = ""
+    #expect(cleared.line(unit: "g") == "Only a, no amount")
+    #expect(two.spoken(unit: "g") == "Oat replied: Both, with a. Both, 100 g, a guess; Only a, 30 g.")
+    #expect(two.hint(for: two.items[0]) == "How much was it? This is a guess.")
+    #expect(two.hint(for: two.items[1]) == nil)
+    #expect(two.hint(for: cleared) == "Enter how much it was.")
+}
+
+// MARK: what Oat learns
+
+/// A food of the test database, by id: 1 is whole milk, 2 skim milk, 3 oats.
+private func fixtureFood(_ id: Int) throws -> Food { try #require(try fixtureFoods().food(id: id)) }
+
+/// The meal a reader gives for `text`: each food as the person's words, a food id of the test database and grams.
+private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: Double)]) throws -> ProposedMeal {
+    ProposedMeal(text: text, items: try foods.map { ProposedItem(phrase: $0.words, food: try fixtureFood($0.id), grams: $0.grams, amountIsGuess: true) },
+                 mostGrams: 5000, reply: "The model's line.")
+}
+
+/// Each food choice kept, as "words id", in order of the words.
+@MainActor private func choices(_ memory: MemoryStore) throws -> [String] {
+    try memory.recent(100).choices.map { "\($0.words) \($0.foodID)" }.sorted()
+}
+
+/// Types `text`, sends it and logs the reply.
+@MainActor private func sendAndLog(_ day: DayScreen, _ text: String) async throws {
+    day.draft = text
+    await day.send()
+    try #require(day.canLog)
+    day.log()
+}
+
+@MainActor @Test func logTeachesTheDishAndEachFoodChoice() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    let read = try readMeal("Oats with milk", [("oats", 3, 40), ("milk", 1, 200)])
+    let day = try screen(store: store) { _, _, _ in .meal(read) }
+    day.draft = "Oats with milk"
+    await day.send()
+    #expect(try memory.count() == (0, 0), "a meal was learned before Log meal")
+    day.setAmount("250", of: try #require(day.pending?.items.last).id)
+    day.log()
+    let dish = try #require(try memory.dish("oats with milk"), "the dish was not kept under its tidied words")
+    #expect(dish.items == [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "milk", foodID: 1, grams: 250)], "not the foods and grams approved")
+    #expect(dish.lastUsed == noon)
+    #expect(try choices(memory) == ["milk 1", "oats 3"])
+    #expect(day.notice == nil)
+}
+
+@MainActor @Test func cancelTeachesNothing() async throws {
+    let store = try emptyPersonStore()
+    let reader = Reader(.meal(try readMeal("oats", [("oats", 3, 40)])), .meal(try readMeal("oats", [("oats", 3, 40)])))
+    let day = try screen(store: store) { reader.read($0, $1, $2) }
+    day.draft = "oats"
+    await day.send()
+    day.cancel()
+    #expect(try MemoryStore(store).count() == (0, 0), "a cancelled meal taught Oat")
+    day.draft = "oats"
+    await day.send()
+    #expect(reader.asked.count == 2, "a cancelled meal was recalled")
+    #expect(reader.asked[1].taught.isEmpty)
+}
+
+@MainActor @Test func undoTakesBackWhatTheLogTaught() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store), clock = Clock()
+    let oats = try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])
+    let reader = Reader(.meal(oats), .meal(oats), .meal(try readMeal("a glass of milk", [("milk", 2, 250)])))
+    let day = try screen(clock: clock, store: store) { reader.read($0, $1, $2) }
+    // A first lesson taken back leaves nothing learned.
+    try await sendAndLog(day, "oats with milk")
+    day.undo()
+    #expect(day.dayMeals.isEmpty)
+    #expect(try memory.count() == (0, 0), "undo left what the meal taught")
+    // A lesson that replaced an earlier one, taken back, leaves the earlier one as it was.
+    try await sendAndLog(day, "oats with milk")
+    day.dismissUndo()
+    let dish = try memory.dish("oats with milk"), learned = try choices(memory)
+    clock.now += 60
+    day.draft = "oats with milk"
+    await day.send()
+    day.setAmount("300", of: try #require(day.pending?.items.last).id)
+    day.log()
+    #expect(try memory.dish("oats with milk")?.items.last?.grams == 300)
+    day.undo()
+    #expect(try memory.dish("oats with milk") == dish, "undo did not put the dish back as it was")
+    clock.now += 60
+    try await sendAndLog(day, "a glass of milk")
+    #expect(try choices(memory) == ["milk 2", "oats 3"])
+    day.undo()
+    #expect(try memory.dish("a glass of milk") == nil, "undo left the dish")
+    #expect(try choices(memory) == learned, "undo did not put the earlier food choice back")
+    #expect(try memory.recent(100).choices.allSatisfy { $0.lastUsed == noon }, "undo left a choice's later use")
+    #expect(reader.asked.count == 3)
+}
+
+@MainActor @Test func theSameWordsAgainAreTheDishFromMemoryWithNoReaderCall() async throws {
+    let reader = Reader(.meal(try readMeal("Oats with milk", [("oats", 3, 40), ("milk", 1, 200)])))
+    let day = try screen { reader.read($0, $1, $2) }
+    day.draft = "Oats with milk"
+    await day.send()
+    day.setAmount("250", of: try #require(day.pending?.items.last).id)
+    day.log()
+    // Only case, spaces at the ends and runs of spaces are tidied.
+    day.draft = "  oats   WITH milk "
+    await day.send()
+    #expect(reader.asked.count == 1, "a dish said again went to the reader")
+    let recalled = try #require(day.pending)
+    #expect(recalled.items.map { "\($0.phrase) \($0.food.id) \($0.amountText)" } == ["oats 3 40", "milk 1 250"], "not the amounts approved")
+    #expect(recalled.items.allSatisfy { !$0.amountIsGuess && recalled.hint(for: $0) == nil }, "an approved amount is marked as a guess")
+    #expect(recalled.reply == "From what Oat learned.")
+    #expect(day.notice == nil && day.draft == "")
+    day.log()
+    #expect(day.dayMeals.count == 2, "a meal from memory could not be logged")
+}
+
+@MainActor @Test func aNewSentenceGoesToTheReaderWithWhatWasTaughtNewestFirstUpToTheSetting() async throws {
+    try await withSetting("learned_items_sent_to_the_model", "3") { foods in
+        let clock = Clock()
+        let reader = Reader(.meal(try readMeal("oats", [("oats", 3, 40)])), .meal(try readMeal("skim milk", [("skim milk", 2, 250)])), .meal(proposed))
+        let day = try screen(clock: clock, foods: foods) { reader.read($0, $1, $2) }
+        try await sendAndLog(day, "oats")
+        clock.now += 60
+        try await sendAndLog(day, "skim milk")
+        clock.now += 60
+        day.draft = "oats with skim milk"
+        await day.send()
+        #expect(reader.asked.count == 3, "a sentence never logged was answered from memory")
+        #expect(reader.asked[0].taught.isEmpty)
+        let oats = try fixtureFood(3), skim = try fixtureFood(2)
+        #expect(reader.asked[2].taught == [.dish(words: "skim milk", foods: [FoodAmount(food: skim, grams: 250)]), .choice(words: "skim milk", food: skim),
+                                           .dish(words: "oats", foods: [FoodAmount(food: oats, grams: 40)])])
+    }
+}
+
+@MainActor @Test func aChangeTypedOnARecalledMealGoesToTheReaderWithIt() async throws {
+    let reader = Reader(.meal(try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])), .meal(try readMeal("no milk", [("oats", 3, 40)])))
+    let day = try screen { reader.read($0, $1, $2) }
+    try await sendAndLog(day, "oats with milk")
+    day.draft = "oats with milk"
+    await day.send()
+    let recalled = try #require(day.pending)
+    day.draft = "no milk"
+    await day.send()
+    #expect(reader.asked.map(\.text) == ["oats with milk", "no milk"])
+    #expect(reader.asked[1].waiting == recalled, "the change was read without the recalled meal")
+    #expect(!reader.asked[1].taught.isEmpty)
+    #expect(day.pending?.items.map(\.food.id) == [3])
+}
+
+@MainActor @Test func approvingTheSameSentenceAgainReplacesTheDishsFoods() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store), clock = Clock()
+    let day = try screen(clock: clock, store: store) { _, _, _ in .meal(try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])) }
+    try await sendAndLog(day, "oats with milk")
+    clock.now += 60
+    day.draft = "Oats with milk"
+    await day.send()
+    let recalled = try #require(day.pending)
+    day.removeFood(recalled.items[1].id)
+    day.setAmount("60", of: recalled.items[0].id)
+    day.log()
+    let dish = try #require(try memory.dish("oats with milk"))
+    #expect(dish.items == [DishItem(words: "oats", foodID: 3, grams: 60)], "the dish kept its earlier foods")
+    #expect(dish.lastUsed == clock.now)
+    #expect(try memory.count() == (1, 2))
+}
+
+@MainActor @Test func aLaterChoiceForTheSameWordsReplacesTheEarlier() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store), clock = Clock()
+    let reader = Reader(.meal(try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])), .meal(try readMeal("a glass of Milk", [("Milk", 2, 250)])))
+    let day = try screen(clock: clock, store: store) { reader.read($0, $1, $2) }
+    try await sendAndLog(day, "oats with milk")
+    clock.now += 60
+    try await sendAndLog(day, "a glass of Milk")
+    #expect(try choices(memory) == ["milk 2", "oats 3"], "the earlier choice for the same words stayed")
+}
+
+@MainActor @Test func aMealThatCannotBeLearnedStaysLoggedAndSaysSo() async throws {
+    try await readOnlyStore { memory in
+        let day = try screen(memory: memory)
+        try await readAndLog(day)
+        #expect(day.dayMeals.count == 1, "the meal was not logged")
+        #expect(day.notice == "Your meal is logged, but Oat could not learn from it.")
+        day.undo()
+        #expect(day.dayMeals.isEmpty)
+        #expect(day.notice == nil)
+    }
+}
+
+/// Recall is for a first sentence only: the exact words of a dish typed while a meal waits are a change for the reader.
+@MainActor @Test func aLearnedDishTypedWhileAMealWaitsGoesToTheReaderAsAChange() async throws {
+    let reader = Reader(.meal(try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])), .meal(proposed),
+                        .meal(try readMeal("oats with milk", [("oats", 3, 40)])))
+    let day = try screen { reader.read($0, $1, $2) }
+    try await sendAndLog(day, "oats with milk")
+    day.draft = "both"
+    await day.send()
+    let waiting = try #require(day.pending)
+    day.draft = "oats with milk"
+    await day.send()
+    #expect(reader.asked.map(\.text) == ["oats with milk", "both", "oats with milk"], "a dish's words typed while a meal waits were answered from memory")
+    #expect(reader.asked[2].waiting == waiting)
+}
+
+/// Forgetting in settings while "Meal logged" still offers Undo: the undo takes the meal back and brings nothing
+/// forgotten back.
+@MainActor @Test func undoAfterForgettingBringsNothingBack() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    let day = try screen(store: store) { _, _, _ in .meal(try readMeal("oats", [("oats", 3, 40)])) }
+    // Learned once, then logged again from memory: the second lesson's undo would put the first one back.
+    try await sendAndLog(day, "oats")
+    day.dismissUndo()
+    try await sendAndLog(day, "oats")
+    try day.forgetLearned()
+    day.undo()
+    #expect(day.dayMeals.count == 1, "undo did not take the meal back")
+    #expect(try memory.count() == (0, 0), "undo brought back what was forgotten")
+}
+
+/// Forgetting while a meal from memory waits: its line no longer says it comes from what Oat learned; the meal stays.
+@MainActor @Test func forgettingDropsTheLineOfAMealFromMemory() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
+    day.draft = "oats"
+    await day.send()
+    #expect(day.pending?.reply == day.fromMemory)
+    try day.forgetLearned()
+    #expect(day.pending?.reply == nil, "the waiting meal still says it is from what Oat learned")
+    #expect(day.pending?.items.map(\.food.id) == [3], "forgetting dropped the waiting meal")
+    #expect(try memory.count() == (0, 0))
+}
+
+/// Forgetting while a meal from memory sits in the chat a new meal just dropped: brought back, it no longer says it is
+/// from what Oat learned.
+@MainActor @Test func forgettingDropsTheLineOfAMealFromMemoryInADroppedChat() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    let reader = Reader(.meal(another))
+    let day = try screen(store: store) { reader.read($0, $1, $2) }
+    day.draft = "oats"
+    await day.send()
+    #expect(day.pending?.reply == day.fromMemory)
+    day.draft = "a"
+    await day.send()
+    #expect(day.canBringBack)
+    try day.forgetLearned()
+    day.bringBack()
+    #expect(day.pending?.items.map(\.food.id) == [3], "the dropped meal did not come back")
+    #expect(day.pending?.reply == nil, "a meal brought back after forgetting still says it is from what Oat learned")
+}
+
+/// The newest action owns the capsule: Cancel within the five seconds of "Meal logged" replaces it with "Not logged.",
+/// and the logged meal's Undo is no longer offered, so that meal stays logged and what it taught stays learned.
+@MainActor @Test func cancelAfterLogTakesTheCapsuleAndTheLoggedMealStaysLoggedAndLearned() async throws {
+    let store = try emptyPersonStore(), memory = MemoryStore(store)
+    let day = try screen(store: store) { _, _, _ in .meal(try readMeal("oats", [("oats", 3, 40)])) }
+    try await sendAndLog(day, "oats")
+    #expect(day.logged != nil)
+    day.draft = "oats"
+    await day.send()
+    day.cancel()
+    #expect(day.logged == nil, "\"Meal logged\" still owns the capsule after Cancel")
+    #expect(day.cancelledNote == "Not logged.")
+    day.undo()
+    #expect(day.dayMeals.count == 1, "Undo after Cancel took back the meal logged before")
+    #expect(try memory.count() == (1, 1), "Undo after Cancel took back what the logged meal taught")
+}
+
+/// Cancel says so for a while, as Log meal and a removal do, with no button: nothing is offered back.
+@MainActor @Test func cancelSaysNotLoggedForAWhile() async throws {
+    let day = try screen()
+    await day.send()
+    #expect(day.cancelledNote == nil)
+    day.cancel()
+    #expect(day.cancelledNote == "Not logged.", "Cancel made the meal vanish with no word")
+    day.dismissUndo()
+    #expect(day.cancelledNote == nil)
+}
+
+/// What Oat learned is a help, not a need: when its store cannot be read, the sentence still goes to the model, with
+/// nothing taught.
+@MainActor @Test func aSentenceStillGoesToTheReaderWhenWhatWasLearnedCannotBeRead() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+    defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+    let memory = try ModelContainer.person(ModelConfiguration(url: url))
+    _ = try MemoryStore(memory).learn(dish: "both", items: [DishItem(words: "both", foodID: 3, grams: 40)], choices: ["both": 3], at: noon)
+    for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
+        try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
+    }
+    let reader = Reader(.meal(proposed))
+    let day = try screen(memory: memory) { reader.read($0, $1, $2) }
+    await day.send()
+    #expect(day.notice == nil, "a store that cannot be read stopped the meal")
+    #expect(reader.asked.map(\.text) == ["both"])
+    #expect(reader.asked.first?.taught == [])
+    #expect(day.pending == proposed)
+}
+
+/// A dish whose food the database no longer has comes back without it, and its line says so.
+@MainActor @Test func aRecalledDishMissingAFoodSaysSo() async throws {
+    let store = try emptyPersonStore()
+    _ = try MemoryStore(store).learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
+                                     choices: [:], at: noon)
+    let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
+    day.draft = "oats and a gone food"
+    await day.send()
+    #expect(day.pending?.items.map(\.food.id) == [3])
+    // The line stays short, so the first amount stays in sight at the largest text; the note comes after the foods.
+    #expect(day.pending?.reply == "From what Oat learned.")
+    #expect(day.pending?.note == "A food you logged before is no longer in Oat.")
+    #expect(day.pending?.spoken(unit: "g") == "Oat replied: From what Oat learned. Oats, 40 g. A food you logged before is no longer in Oat.")
+}
+
+/// What a person ate is theirs: learning it, recalling it and taking it back write no line holding it to the log.
+@MainActor @Test func nothingLearnedIsLogged() async throws {
+    let marker = "porridge-\(UUID().uuidString.prefix(8))"
+    let day = try screen { _, _, _ in .meal(try readMeal(marker, [(marker, 3, 40)])) }
+    try await sendAndLog(day, marker)
+    day.draft = marker
+    await day.send()
+    try #require(day.pending?.reply == day.fromMemory)
+    day.cancel()
+    day.undo()
+    let lines = try OSLogStore(scope: .currentProcessIdentifier).getEntries().map(\.composedMessage)
+    #expect(!lines.contains { $0.contains(marker) }, "a learned sentence is in the log")
+}
+
+/// Things learned at the same moment, more of them than the setting sends: the cut falls in a fixed order, by their
+/// words, not in whatever order the store hands back ties. Kept in the order c, b, a, so the store's own order is not
+/// the words' order.
+@MainActor @Test func tiesPastTheSettingAreCutInTheOrderOfTheirWords() async throws {
+    let memory = MemoryStore(try emptyPersonStore())
+    for words in ["c", "b", "a"] {
+        _ = try memory.learn(dish: "dish \(words)", items: [], choices: [words: 3], at: noon)
+    }
+    let oats = try fixtureFood(3)
+    let sent = try await withSetting("learned_items_sent_to_the_model", "2") { try Learning(memory: memory, foods: $0).taught() }
+    #expect(sent == [.choice(words: "a", food: oats), .choice(words: "b", food: oats)])
+}
+
+@MainActor @Test func aFoodTheDatabaseNoLongerHasIsSkipped() throws {
+    let memory = MemoryStore(try emptyPersonStore())
+    let learning = Learning(memory: memory, foods: try fixtureFoods())
+    _ = try memory.learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
+                         choices: ["oats": 3, "gone": 999_999], at: noon)
+    _ = try memory.learn(dish: "only gone", items: [DishItem(words: "gone", foodID: 999_999, grams: 10)], choices: [:], at: noon + 60)
+    #expect(try learning.recall("oats and a gone food")?.meal.items.map(\.food.id) == [3])
+    #expect(try learning.recall("oats and a gone food")?.lostFood == true)
+    #expect(try learning.recall("only gone") == nil)
+    let oats = try fixtureFood(3)
+    #expect(try learning.taught() == [.dish(words: "oats and a gone food", foods: [FoodAmount(food: oats, grams: 40)]), .choice(words: "oats", food: oats)])
 }

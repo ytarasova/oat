@@ -86,7 +86,8 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(try meals.meals(on: start) == [kept])
 }
 
-/// The store the version on `main` at c4b1289 wrote (`Fixtures/meal-days.store`, two meals, no -shm or -wal file), opened with today's classes.
+/// The store the version on `main` at c4b1289 wrote (`Fixtures/meal-days.store`, two meals, no -shm or -wal file), opened
+/// as the app opens it today, with the dishes and food choices it did not have.
 @MainActor @Test func mealsLoggedBeforeThisVersionStillOpen() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -95,8 +96,10 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
 
     func open() throws -> [LoggedMeal] {
-        // Opened as the app opens it, with the targets a person sets beside the meals, which that version did not have.
+        // Opened as the app opens it, with the targets a person sets and what Oat learned beside the meals, which that
+        // version did not have.
         let container = try ModelContainer.person(ModelConfiguration(url: copy))
+        #expect(try MemoryStore(container).count() == (0, 0))
         let meals = mealStore(container)
         return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)) + meals.meals(on: Date(timeIntervalSince1970: 1_796_100_000))
     }
@@ -121,6 +124,57 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try TargetStore(try .person(ModelConfiguration(url: copy))).set(TargetChoice(nutrient: "protein", target: 60, hidden: false))
     #expect(try open() == opened)
     #expect(try TargetStore(try .person(ModelConfiguration(url: copy))).all() == [TargetChoice(nutrient: "protein", target: 60, hidden: false)])
+}
+
+/// A store written with the schema every version before this one used, meals only, opens as the app opens it now: its
+/// meals are there, and dishes and food choices can be kept in it.
+@MainActor @Test func aStoreOfMealsOnlyOpensWithRoomForWhatOatLearns() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("default.store")
+    let before = meal("before", at: noon)
+    do { try mealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url))).log(before) }
+    let opened = try ModelContainer.person(ModelConfiguration(url: url))
+    #expect(try mealStore(opened).meals(on: noon) == [before], "the meals of the earlier store are gone")
+    let memory = MemoryStore(opened)
+    _ = try memory.learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: ["both": both.id], at: noon)
+    #expect(try memory.count() == (1, 1))
+}
+
+/// A store written by either side before they were joined, meals with targets or meals with what Oat learned, opens as
+/// the app opens it now with what it held, and takes the kind it lacked.
+@MainActor @Test func aStoreWithTargetsOrWithWhatOatLearnedOpensWithBoth() throws {
+    let target = TargetChoice(nutrient: "protein", target: 60, hidden: false)
+    for written in ["targets", "learned"] {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("default.store")
+        let before = meal("before", at: noon)
+        do {
+            if written == "targets" {
+                let old = try ModelContainer(for: Meal.self, PersonTarget.self, configurations: ModelConfiguration(url: url))
+                try mealStore(old).log(before)
+                try TargetStore(old).set(target)
+            } else {
+                let old = try ModelContainer(for: Meal.self, Dish.self, FoodChoice.self, configurations: ModelConfiguration(url: url))
+                try mealStore(old).log(before)
+                _ = try MemoryStore(old).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: ["both": both.id], at: noon)
+            }
+        }
+        let opened = try ModelContainer.person(ModelConfiguration(url: url))
+        #expect(try mealStore(opened).meals(on: noon) == [before], "\(written): the meals of the earlier store are gone")
+        if written == "targets" {
+            #expect(try TargetStore(opened).all() == [target], "targets: the target set before is gone")
+            _ = try MemoryStore(opened).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: [:], at: noon)
+            #expect(try MemoryStore(opened).count() == (1, 0))
+        } else {
+            #expect(try MemoryStore(opened).count() == (1, 1), "learned: what Oat learned before is gone")
+            try TargetStore(opened).set(target)
+            #expect(try TargetStore(opened).all() == [target])
+        }
+    }
 }
 
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.

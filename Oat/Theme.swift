@@ -26,6 +26,8 @@ enum Theme {
     static let inputBarHeight: CGFloat = 48
     /// The most lines the meal field grows to before it scrolls.
     static let inputBarLines = 4
+    /// The lines of the empty field's prompt while a meal waits, at accessibility sizes, so it is whole; one otherwise.
+    static let waitingPromptLinesLarge = 2
     static let buttonHeight: CGFloat = 44
     static let barHeight: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.

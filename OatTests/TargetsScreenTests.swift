@@ -69,7 +69,7 @@ private struct ReadFailed: Error {}
     flag.on = true
     screen.commit("a")
     #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
-    #expect(screen.failure == "Oat kept that but could not read your targets again, so some may show an older value.")
+    #expect(screen.failure == "Saved, but some targets may show an older value.")
     flag.on = false
     screen.hide("a")
     #expect(try store.all() == [TargetChoice(nutrient: "a", target: 60, hidden: true)])
@@ -306,9 +306,11 @@ private struct ReadFailed: Error {}
 
 @MainActor @Test func theDayAndTheOverviewFollowAHiddenTrackerAndAChangedTarget() throws {
     let (screen, _) = try targets()
-    let meals = mealStore(try emptyPersonStore())
+    let container = try emptyPersonStore()
+    let meals = mealStore(container)
     try meals.log(LoggedMeal(eatenAt: noon, text: "both", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)]))
-    let day = DayScreen(meals: meals, trackers: { screen.trackers }, foodUnit: "g", now: { noon }, read: { _ in .nothingFound })
+    let day = DayScreen(meals: meals, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()), trackers: { screen.trackers },
+                        foodUnit: "g", now: { noon }, read: { _, _, _ in .nothingFound })
     day.pick(.week)
     #expect(try #require(day.summary).targetsShown == 2)
     #expect(try #require(day.summary).averageMet == 1, "200 mg is under the 2300 mg limit; 10 g is short of 50 g")

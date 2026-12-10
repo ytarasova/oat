@@ -214,7 +214,9 @@ nutrient, say "at least".
 - **Big number**: `display` numeral with a `label` unit beside it.
 - **Day arrows**: two chevrons beside the title step back or forward by the
   day, week, month or year shown; the forward one is faint on the one that
-  holds today. A past day or period has no input bar, only "Back to today".
+  holds today. A past day or period has no input bar, only "Back to today";
+  so has a week, month or year holding today while a meal waits ("Back to
+  today, a meal is waiting"), since the chat shows on today's Day only.
 - **Calendar**: the system calendar for picking a day, tinted `primary` so
   its arrows and chosen day are ink, never system blue. A popover at the
   default text sizes; at accessibility sizes a sheet on the sky, the
@@ -236,7 +238,9 @@ nutrient, say "at least".
   sits two to a row with the amount under the bar.
 - **Bar track**: the bar's own colour at 18% opacity, full width.
 - **Undo bar**: a glass capsule above the input bar, "Meal removed" and
-  "Undo", gone after five seconds.
+  "Undo", gone after five seconds. Cancel on a waiting meal shows the same
+  capsule saying "Not logged." with no button, for the same five seconds,
+  so the meal does not vanish without a word.
 - **Message line**: a `label` line in ink above the input bar, for what
   Oat could not do, wrapping to as many lines as it needs. No icon, no
   colour.
@@ -253,12 +257,67 @@ nutrient, say "at least".
   long meal, and the text kept after a refusal, is read whole, and its
   placeholder wraps like typed text. A microphone and a camera button join
   it later.
-- **Strip edge**: the material strip behind a screen's bottom controls
-  (the day's input bar, the proposal's buttons) fades in over a band above
+- **Strip edge**: the material strip behind the day's bottom controls
+  (the reply buttons, the messages, the input bar) fades in over a band above
   it, twice `card-gap` tall at the default text size and scaled with the text, so
-  a row half under it fades out instead of being cut.
-- **Proposal buttons**: "Cancel" and "Log meal" side by side; at
-  accessibility sizes stacked, each the full width, so neither label wraps.
+  a row half under it fades out instead of being cut. The band is part of
+  the strip's height, so the end of the day rests above it, never in it.
+  The day has the same strip at the top, under the status bar, its band
+  fading downward, so nothing readable sits under the clock; that band is
+  twice `card-gap` at every text size, not scaled, so at the largest sizes
+  the room goes to the field and its message. The settings sheet has the same
+  top strip, so a line scrolled to its top edge fades instead of being cut.
+- **Chat**: a meal typed is approved in a chat at the foot of the day, just
+  above the input bar, never in a sheet. It belongs to today's input bar: a
+  past day shows none of it. Sending moves the chat into view and keeps the
+  keyboard up, so a change can be typed at once; at accessibility sizes the
+  keyboard goes when the reply comes, so Oat's line and a food have room, and
+  a tap in the field brings it back. While a meal waits the empty field is
+  one line (two at accessibility sizes, so "Change it, or add a food" is
+  whole) and invites a change. Back on today with a meal waiting, the
+  waiting reply comes into view, as after sending. Two kinds of turn, both
+  glass on the sky, no tails, no avatars, no colour:
+  - **Said**: the person's words, `body` ink, right-aligned in a glass box
+    with `rounded.control` corners, two `screen-padding`s in from the left.
+  - **Reply**: a glass card: Oat's one line in `body` ink, then each food:
+    the person's words in `label` muted, the food's name, its amount field
+    and unit, and a hint under a guessed or missing amount ("How much was
+    it? This is a guess."). Under the card, "This meal alone" and the
+    tracker cards for the meal. Only the newest reply has fields and its
+    remove controls; an earlier one is the same card in muted ink, each food
+    as one line, "a guess" in words.
+- **Dropped note**: when the model takes the words for a new meal, the one
+  waiting is dropped and a glass box with `rounded.control` corners over the
+  new reply says so in `label` ink, with "Bring it back" beside it (under it
+  at accessibility sizes), at least 44 points tall, until the next send,
+  Log meal or Cancel, as the undo bar offers Undo.
+- **Reply from memory**: a first sentence in the same words as a meal logged
+  before comes back at once as the same reply card, its line Oat's own in
+  plain words ("From what Oat learned.") where the model's line goes, short
+  so the first food's amount stays in sight at the largest text, and its
+  amounts as approved, so with no guess hint. No badge, no icon, no colour:
+  the line says it. When a food of that meal is no longer in the food table,
+  a note in `label` ink after the foods says "A food you logged before is no
+  longer in Oat.", so it is never left out silently; after the foods, not in
+  the line, so the first amount keeps its place.
+- **Learned card**: in settings, under "What Oat learned" in `title3`, a
+  glass card: one `body` line (SwiftUI's `.subheadline`, 15 points at the
+  default size, as for every `body` text in the app), "Oat remembers the
+  meals you log.", a medium line with how many dishes and food
+  choices it holds, and a full-width glass pill "Forget what Oat learned".
+  With nothing learned the pill reads "Nothing learned yet" and is off, at
+  the faded opacity. Forgetting asks first in the card, as "Remove key"
+  does: the question says what goes and what stays, then "Keep" and
+  "Forget" side by side (stacked, each the full width, at accessibility
+  sizes), both glass pills, so "Save" stays the screen's one filled pill.
+- **Reply buttons**: "Cancel" and "Log meal", in the strip above the field
+  while a meal waits, under a `label` line "Not logged yet.", so the keyboard
+  never covers them; side by side, and
+  at accessibility sizes stacked, each the full width, so neither label
+  wraps. "Log meal" is the screen's one filled pill. While it cannot be used
+  (an amount missing) it is a faint tinted pill, `on-surface-muted` at the bar
+  track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
+  grey.
 - **Primary button**: the single filled pill on a screen.
 - **Period switch**: Day, Week, Month, Year under the title, four pills in
   one glass capsule; the one shown is filled `primary` with `on-primary`
@@ -297,11 +356,19 @@ nutrient, say "at least".
   ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
   December, 9 of 16 targets met", "nothing logged", "still to come"). No
   colour but ink.
+- **Words**: the app says only what a person does, never how Oat reads a
+  meal, which service or model reads it, who pays, where the key is kept
+  or what is sent where (owner, 2026-12-10). A refusal is what to do, in
+  the fewest words ("Add your key in Settings.", "Try again in a
+  minute.").
+- **Key card**: under "Key" in `title3`: the link "Get a key", the paste
+  field, "Save", and once a key is kept, which key and "Remove key". No
+  explaining line and no info button.
 - **Settings order**: the key card first, so it is on the first screen;
-  then "Trackers", a `title3` heading like "Meal reading" with an info
+  then "Trackers", a `title3` heading like "Key" with an info
   button ("Daily targets. Hide a tracker to take it off the day and the
   overview."), and one glass card per group, named and ordered as on the
-  day.
+  day; then "What Oat learned" and its card, last.
 - **Tracker row**: the name in `body` and under it a `label` note in muted
   ink: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not
   a target." (the amount the day measures it against, from the data), or

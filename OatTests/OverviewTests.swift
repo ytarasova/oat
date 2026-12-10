@@ -46,10 +46,12 @@ private let someMeals = [meal(date(2026, 12, 7), grams: 600), meal(date(2026, 12
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
 @MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
-    let store = mealStore(try emptyPersonStore())
+    let container = try emptyPersonStore()
+    let store = mealStore(container)
     for meal in meals { try store.log(meal) }
-    return DayScreen(meals: store, trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
-                     now: { clock.now }, calendar: { calendar }, read: { _ in .meal(proposed) })
+    return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
+                     trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
+                     now: { clock.now }, calendar: { calendar }, read: { _, _, _ in .meal(proposed) })
 }
 
 @MainActor private func marks(_ screen: DayScreen) -> [StripMark] { screen.strip.flatMap(\.marks).compactMap { $0 } }
@@ -277,17 +279,26 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.draft = "both"
     await overview.send()
     #expect(overview.kind == .day && overview.isToday, "the meal is read away from today's day")
-    overview.log(try #require(overview.proposal))
+    #expect(overview.pending != nil, "the meal read is not waiting on today's day")
+    overview.log()
     #expect(overview.dayMeals.count == 2)
     #expect(overview.logged != nil)
 }
 
-@MainActor @Test func aMealLoggedAfterTheScreenMovedToAWeekStillLandsInToday() async throws {
+/// The switch works while a meal waits, but the meal is not logged out of sight behind a week: it waits on today's Day,
+/// "Back to today" says so, and logged from there it lands in today.
+@MainActor @Test func aMealWaitingWhenTheScreenMovesToAWeekIsLoggedOnlyBackOnToday() async throws {
     let overview = try screen()
     overview.draft = "both"
     await overview.send()
-    overview.pick(.week)  // the switch works while the meal is read
-    overview.log(try #require(overview.proposal))
+    overview.pick(.week)
+    #expect(overview.conversation.isEmpty && !overview.canLog, "the meal waiting can be logged behind the week")
+    #expect(!overview.canType && overview.backToToday == "Back to today, a meal is waiting")
+    overview.log()
+    #expect(overview.logged == nil, "a meal out of sight was logged")
+    overview.showToday()
+    #expect(overview.canLog && overview.canType)
+    overview.log()
     #expect(overview.kind == .day && overview.isToday)
     #expect(overview.dayMeals.count == 2)
 }

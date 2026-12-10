@@ -40,7 +40,7 @@ final class TrackersFlowTests: XCTestCase {
 
         // Settings: the key card first, the trackers under it.
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let field = app.textFields["target-\(changed.key)"]
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
         XCTAssertFalse(app.buttons["targetDone"].exists, "the keyboard's Done shows with no target being typed")
@@ -58,8 +58,9 @@ final class TrackersFlowTests: XCTestCase {
 
         // A wrong entry is refused beside the field, and the target stays. The tap is near the tinted box's top edge,
         // 8 points above the line of digits: the whole box takes the tap, not only that line.
-        XCTAssertLessThan(field.frame.height, 44, "the digits' line is as tall as the box, so the tap above it proves nothing")
-        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: -0.4))
+        // The field reports the line of digits on some runs and the whole box on others: the tap is 18 points above
+        // the field's middle either way, inside the 44-point box and off the 20-point line.
+        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: 0.5 - 18 / field.frame.height))
         tapDone(app)
         let refusal = app.staticTexts["targetMessage-\(changed.key)"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")
@@ -117,7 +118,7 @@ final class TrackersFlowTests: XCTestCase {
 
         // Back to the default.
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let reset = app.buttons["reset-\(changed.key)"]
         reveal(app, reset)
         reset.tap()
@@ -135,7 +136,7 @@ final class TrackersFlowTests: XCTestCase {
         // Dark, then the largest text, with the hidden tracker still hidden.
         XCUIDevice.shared.appearance = .dark
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         reveal(app, app.buttons["show-\(hidden.key)"])
         sleep(2)
         shot("t9-trackers-dark")
@@ -148,9 +149,9 @@ final class TrackersFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
-        // From the section's heading, so the first row is whole.
-        reveal(app, app.staticTexts["Trackers"], above: 0.3)
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        // The first row whole: up from below until its button, the row's foot, is in sight; its name is then above it.
+        reveal(app, app.buttons["hide-\(changed.key)"], above: 0.9)
         shot("t10-trackers-largest-text")
         XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
         retype(app, field, "0")
@@ -160,11 +161,8 @@ final class TrackersFlowTests: XCTestCase {
         shot("t11-refused-largest-text")
         // What was hidden before the relaunch is still hidden: the choice was kept on the phone.
         XCTAssertTrue(app.buttons["show-\(hidden.key)"].exists, "the hidden tracker is shown again after a relaunch")
-        reveal(app, app.buttons["show-\(hidden.key)"], above: 0.75)
-        // A little back down, so the row's name is whole under the sheet's top edge.
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 100)))
-        sleep(1)
+        // The whole row, so its name is whole under the sheet's top edge.
+        reveal(app, app.descendants(matching: .any)["targetRow-\(hidden.key)"], above: 0.75)
         XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
         shot("t12-hidden-after-relaunch")
         app.terminate()
@@ -202,15 +200,11 @@ final class TrackersFlowTests: XCTestCase {
         app.descendants(matching: .any)[id].label
     }
 
-    /// Drags the settings sheet up, without a fling, until `element` is above that part of the screen's height: by
+    /// Scrolls the settings sheet until `element` is under its top edge and above that part of the screen's height: by
     /// default well above the keyboard's place.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
-        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * part {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
-        }
-        sleep(1)
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        app.scroll(element, into: 0.12...part, file: file, line: line)
     }
 
     /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it. The tap is at
@@ -228,7 +222,14 @@ final class TrackersFlowTests: XCTestCase {
             spot.tap()
         }
         XCTAssertTrue(typedIn(), "two taps on \(field.identifier) at \(point) did not make it the field typed in")
-        field.typeText(text)
+        // One key at a time, each waited for: on a slow machine a key sent while the field was still taking the one
+        // before it was lost ("50000" for "500000" on CI). The first key replaces the selected number.
+        var typed = ""
+        for key in text {
+            typed.append(key)
+            field.typeText(String(key))
+            for _ in 0..<50 where field.value as? String != typed { usleep(100_000) }
+        }
         XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
     }
 

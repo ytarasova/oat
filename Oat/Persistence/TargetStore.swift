@@ -17,10 +17,12 @@ import SwiftData
 }
 
 extension ModelContainer {
-    /// The person's store: their meals and the targets they set. A store an earlier version wrote, with meals only,
-    /// opens with it as it is; nothing is added to it until the person sets a target.
+    /// The person's store, the one place its kinds are named: their meals, the targets they set, and what Oat learned
+    /// from their logged meals (dishes and food choices). A store an earlier version wrote, with meals only, or with
+    /// meals and targets, or with meals and what was learned, opens with it as it is; SwiftData adds the kinds it lacks
+    /// and nothing is written to them until the person sets a target or logs a meal.
     static func person(_ configuration: ModelConfiguration) throws -> ModelContainer {
-        try ModelContainer(for: Meal.self, PersonTarget.self, configurations: configuration)
+        try ModelContainer(for: Meal.self, PersonTarget.self, Dish.self, FoodChoice.self, configurations: configuration)
     }
 }
 

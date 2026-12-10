@@ -26,7 +26,7 @@ enum Taught: Equatable, Sendable {
 struct ReaderSettings: Equatable, Sendable {
     /// The model's OpenRouter name.
     var model: String
-    /// How many things the person taught are sent with a sentence.
+    /// How many things the person taught are sent with a sentence; learning cuts what it hands the reader to this.
     var taughtSent: Int
     /// How many requests reading one meal may take.
     var requests: Int
@@ -38,11 +38,13 @@ struct ReaderSettings: Equatable, Sendable {
     var mostFoods: Int
     /// The most characters one typed meal may have; a longer one is not sent.
     var mostCharacters: Int
+    /// The most characters the model's one line to the person may have; a longer one is not shown at all.
+    var mostReplyCharacters: Int
 }
 
-/// Why the hosted reader gives no meal. None carries the key, the sentence or the model's words, so any of them may
-/// be shown or logged.
-enum ReadFailure: Error, CaseIterable, Sendable {
+/// Why the hosted reader gives no meal. None carries the key, the sentence or the model's line. One carries the
+/// person's own words for a food (`unknownFood`), checked to be theirs, so it is shown to them and never logged.
+enum ReadFailure: Error, Equatable, Sendable {
     /// The typed meal is longer than the setting allows; nothing was sent.
     case tooLong
     /// No OpenRouter key is set.
@@ -72,8 +74,8 @@ enum ReadFailure: Error, CaseIterable, Sendable {
     case cutShort
     /// The answer does not parse or does not fit the shape asked for.
     case malformed
-    /// The answer names a food that is not in the food database.
-    case unknownFood
+    /// The answer names a food that is not in the food database, for these words of the person's.
+    case unknownFood(words: String)
     /// The answer holds an amount no one could eat.
     case impossibleAmount
     /// The model was still looking foods up after the most requests allowed.

@@ -15,10 +15,11 @@ SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_
             "grams_the_nutrient_values_are_for\t100\ngrams_the_values_of_earlier_meals_are_for\t100\n"
             "learned_items_sent_to_the_model\t50\nreader_model\tsome/model\nmost_requests_to_the_model_for_one_meal\t6\n"
             "seconds_to_wait_for_the_model\t30\nmost_tokens_the_model_may_answer_with\t2000\nmost_foods_in_one_answer\t40\n"
-            "most_characters_in_one_meal\t2000\nmost_words_in_one_search\t8\nmost_times_its_default_a_target_may_be\t10\n")
+            "most_characters_in_one_meal\t2000\nmost_words_in_one_search\t8\nmost_characters_in_one_reply\t160\n"
+            "most_times_its_default_a_target_may_be\t10\n")
 READER = ("learned_items_sent_to_the_model", "reader_model", "most_requests_to_the_model_for_one_meal",
           "seconds_to_wait_for_the_model", "most_tokens_the_model_may_answer_with", "most_foods_in_one_answer",
-          "most_characters_in_one_meal")
+          "most_characters_in_one_meal", "most_characters_in_one_reply")
 APP_SETTINGS = ("most_grams_of_one_food_in_a_meal", "foods_returned_per_search", "food_amount_unit",
                 "grams_the_nutrient_values_are_for", "grams_the_values_of_earlier_meals_are_for", "most_words_in_one_search",
                 "most_times_its_default_a_target_may_be")
@@ -90,7 +91,7 @@ class BuildDb(unittest.TestCase):
         self.assertEqual(query({}, "select key, value from setting order by key"),
                          [("food_amount_unit", "g"), ("foods_returned_per_search", "12"), ("grams_the_nutrient_values_are_for", "100"),
                           ("grams_the_values_of_earlier_meals_are_for", "100"), ("learned_items_sent_to_the_model", "50"),
-                          ("most_characters_in_one_meal", "2000"), ("most_foods_in_one_answer", "40"), ("most_grams_of_one_food_in_a_meal", "5000"), ("most_requests_to_the_model_for_one_meal", "6"),
+                          ("most_characters_in_one_meal", "2000"), ("most_characters_in_one_reply", "160"), ("most_foods_in_one_answer", "40"), ("most_grams_of_one_food_in_a_meal", "5000"), ("most_requests_to_the_model_for_one_meal", "6"),
                           ("most_times_its_default_a_target_may_be", "10"),
                           ("most_tokens_the_model_may_answer_with", "2000"), ("most_words_in_one_search", "8"), ("reader_model", "some/model"),
                           ("seconds_to_wait_for_the_model", "30")])
@@ -207,7 +208,7 @@ class BuildDb(unittest.TestCase):
                 self.assert_names({name: text}, f"{name} line 1", column)
 
     def test_a_row_cut_short_names_file_line_and_cell(self):
-        self.assert_names({"settings.tsv": SETTINGS + "extra_key\n"}, "settings.tsv line 16", "value")
+        self.assert_names({"settings.tsv": SETTINGS + "extra_key\n"}, "settings.tsv line 17", "value")
         self.assert_names({"foods.tsv": FOODS + "3\n"}, "foods.tsv line 4", "name")
         self.assert_names({"portions.tsv": PORTIONS + "1\t1 cup\n"}, "portions.tsv line 3", "grams")
         self.assert_names({"nutrients.tsv": NUTRIENTS + "iron\t1089\tIron\tmg\n"}, "nutrients.tsv line 4", "group")

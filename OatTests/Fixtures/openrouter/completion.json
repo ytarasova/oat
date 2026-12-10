@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":3,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\",\"name\":\"Golden flakes\"}],\"reply\":\"A usual bowl of oats.\"}"
+        "content": "{\"foods\":[{\"id\":3,\"grams\":40,\"amount_stated\":false,\"words\":\"a bowl of oats\",\"name\":\"Golden flakes\"}],\"reply\":\"A usual bowl of oats.\",\"new_meal\":false}"
       }
     }
   ],

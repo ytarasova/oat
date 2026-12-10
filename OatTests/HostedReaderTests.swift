@@ -47,9 +47,10 @@ private func answer(_ content: String) throws -> Data {
 }
 
 /// An answer holding these foods, each `[id, grams, stated, words]`.
-private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.") throws -> Data {
+private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.",
+                    newMeal: Bool = false) throws -> Data {
     let items = foods.map { ["id": $0.id, "grams": $0.grams, "amount_stated": $0.stated, "words": $0.words] as [String: Any] }
-    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply]), as: UTF8.self))
+    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply, "new_meal": newMeal]), as: UTF8.self))
 }
 
 /// The hand-made lookup with the model asking find_foods for `words`.
@@ -180,7 +181,7 @@ private func show(_ meal: ProposedMeal) throws {
 @Test func aWaitingMealIsSentAndTheChangedMealComesBack() async throws {
     let milk = try food(1), oats = try food(3)
     let waiting = ProposedMeal(text: "porridge oats with milk", items: [ProposedItem(phrase: "porridge oats", food: oats, grams: 40, amountIsGuess: true),
-                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: true)],
+                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)],
                                mostGrams: 5000)
     // The kept food's words are the waiting item's, not the new sentence's.
     let replay = Replay([ok(try answer([(3, 40, false, "porridge oats")]))])
@@ -197,6 +198,33 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(meal.map { $0["name"] as? String } == ["Oats", "Milk, whole"])
     #expect(meal.map { $0["grams"] as? Double } == [40, 200])
     #expect(meal.map { $0["words"] as? String } == ["porridge oats", "milk"])
+    // Whether each amount was said, so the model keeps a said one said across the change.
+    #expect(meal.map { $0["amount_stated"] as? Bool } == [false, true])
+}
+
+/// Typing over a guess makes it said; clearing the field after that leaves no amount, so nothing was said.
+@Test func aClearedAmountIsSentAsNotSaid() async throws {
+    var item = ProposedItem(phrase: "milk", food: try food(1), grams: 200, amountIsGuess: false)
+    item.amountText = ""
+    let replay = Replay([ok(try answer([(1, 200, false, "milk")]))])
+    _ = try await reader(replay).read("more", waiting: ProposedMeal(text: "milk", items: [item], mostGrams: 5000), taught: [])
+    let meal = try #require(try input(replay.sent[0])["waiting_meal"] as? [[String: Any]])
+    #expect(meal.map { $0["amount_stated"] as? Bool } == [false])
+}
+
+/// Whether the words changed the waiting meal or began another is the model's to say, never the app's to work out from
+/// the words; with no meal waiting there is nothing to begin again from.
+@Test func theModelSaysWhetherTheWordsBeganANewMeal() async throws {
+    let oats = try food(3)
+    let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true)], mostGrams: 5000)
+    for (newMeal, waitingMeal, expected) in [(true, waiting, true), (false, waiting, false), (true, nil, false)] as [(Bool, ProposedMeal?, Bool)] {
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")], newMeal: newMeal))])
+        let read = try meal(try await reader(replay).read("a bowl of oats", waiting: waitingMeal, taught: []))
+        #expect(read.startsNewMeal == expected, "new_meal \(newMeal), \(waitingMeal == nil ? "nothing" : "a meal") waiting")
+    }
+    // An answer without the field does not fit its shape.
+    let missing = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#
+    #expect(try await reader(Replay([ok(try answer(missing))])).read("oats", waiting: nil, taught: []) == .failed(.malformed))
 }
 
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {
@@ -234,16 +262,6 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(foods.map { $0["id"] as? Int } == [3, 2, 6])
     #expect(foods.map { $0["name"] as? String } == ["Oats", "Milk, skim", "Honey"])
     #expect(foods.map { $0["grams"] as? Double } == [50, 200, 10])
-}
-
-@Test func onlyTheSettingsCountOfTaughtThingsIsSent() async throws {
-    let skim = try food(2), oats = try food(3)
-    let taught: [Taught] = [.choice(words: "milk", food: skim), .choice(words: "porridge", food: oats), .dish(words: "my bowl", foods: [FoodAmount(food: oats, grams: 50)])]
-    let replay = Replay([ok(try answer([(2, 250, false, "milk")]))])
-    _ = try await reader(replay) { $0.taughtSent = 2 }.read("milk", waiting: nil, taught: taught)
-    let sent = try input(replay.sent[0])
-    #expect((sent["taught_food_choices"] as? [[String: Any]])?.map { $0["words"] as? String } == ["milk", "porridge"])
-    #expect((sent["taught_dishes"] as? [[String: Any]])?.isEmpty == true)
 }
 
 @Test func anEmptyListIsNothingFound() async throws {
@@ -544,7 +562,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 
 @Test func freeTextAroundTheAnswerIsRefusedNotSearchedForJSON() async throws {
     // A server that ignores the answer's shape may wrap good JSON in words or a code fence: the read fails cleanly.
-    let json = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats."}"#
+    let json = #"{"foods": [{"id": 3, "grams": 40, "amount_stated": false, "words": "oats"}], "reply": "Oats.", "new_meal": false}"#
     for content in ["Here is the meal: \(json)", "```json\n\(json)\n```", "\(json)\nI hope that helps."] {
         #expect(try await reading("the model's text \(content.debugDescription)", reader(Replay([ok(try answer(content))]))) == .failed(.malformed))
     }
@@ -561,6 +579,22 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     // A number in words is the model's way of speaking, not a figure, and stays.
     let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: "Two spoons of oats, as you said."))])
     #expect(try meal(try await reader(replay).read("a bowl of oats", waiting: nil, taught: [])).reply == "Two spoons of oats, as you said.")
+}
+
+/// The model's line is shown whole or not at all: one longer than the setting is hidden, never cut mid-word, and a line
+/// break in it becomes a space, so it stays one line of text.
+@Test func aReplyLongerThanTheSettingIsHiddenWholeAndItsLineBreaksBecomeSpaces() async throws {
+    let most = try fixtureFoods().reader.mostReplyCharacters
+    let words = String(repeating: "Oats ", count: most / 5 + 1)
+    let atMost: String = String(words.prefix(most)).trimmingCharacters(in: .whitespaces)
+    let tooLong: String = atMost + " and milk"
+    let cases: [(reply: String, shown: String?)] = [(atMost, atMost), (tooLong, nil), ("Oats\nwith milk.\r\n", "Oats with milk.")]
+    for (reply, shown) in cases {
+        let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: reply))])
+        let read = try meal(try await reading("reply of \(reply.count) characters", reader(replay)))
+        #expect(read.reply == shown, "\(reply.debugDescription)")
+        #expect(read.items.map(\.food.id) == [3], "the meal went with its line")
+    }
 }
 
 @Test func anAnswerWithMoreFoodsThanTheSettingIsRefused() async throws {
@@ -587,7 +621,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 @Test func anUnknownFoodShowsNothingOfTheMeal() async throws {
     // The first food is real; the second is not in the database, so the whole meal is refused.
     let replay = Replay([ok(try answer([(3, 40, false, "oats"), (999_999, 100, false, "golden flakes")]))])
-    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood))
+    #expect(try await reading("foods 3 (40 g) and 999999 (100 g)", reader(replay), "oats and golden flakes") == .failed(.unknownFood(words: "golden flakes")))
 }
 
 @Test func anAmountNoOneCouldEatShowsNothingOfTheMeal() async throws {
@@ -627,8 +661,13 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// Every way a reading can fail, one of each.
+let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRefused, .noCredit, .refused, .modelUnavailable, .requestFailed,
+                                       .busy, .serviceFailed, .offline, .timedOut, .cutShort, .malformed, .unknownFood(words: "golden flakes"),
+                                       .impossibleAmount, .tooManyRequests]
+
 @Test func theKeyIsInNoMessageAndNoFailure() async throws {
-    for failure in ReadFailure.allCases {
+    for failure in everyReadFailure {
         #expect(!failure.message.contains(fakeKey))
         #expect(!String(describing: failure).contains(fakeKey))
         #expect(!String(reflecting: failure).contains(fakeKey))
@@ -641,22 +680,28 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
-@Test func everyMessageIsPlainAndSaysTheTextStays() {
-    for failure in ReadFailure.allCases {
-        #expect(failure.message.hasSuffix("Your text is still here."), "\(failure)")
+/// The person reads only what to do: no code, no jargon, and nothing of how a meal is read, who reads it or who pays
+/// (owner, 2026-12-10).
+@Test func everyMessageSaysOnlyWhatToDo() {
+    for failure in everyReadFailure {
         let number = failure.message.first { $0.isNumber }
         #expect(number == nil, "\(failure): no codes")
-        for jargon in ["HTTP", "API", "error", "JSON", "token", "status"] {
+        for jargon in ["HTTP", "API", "error", "JSON", "token", "status", "OpenRouter", "service", "model", "provider", "account",
+                       "still here"] {
             #expect(!failure.message.localizedCaseInsensitiveContains(jargon), "\(failure): \(jargon)")
         }
     }
-    #expect(Set(ReadFailure.allCases.map(\.message)).count == ReadFailure.allCases.count, "each failure says its own thing")
 }
 
-@Test func theServiceIsCalledOpenRouterAndAnUnmatchedFoodIsNotThePersonsFault() {
-    // The other messages that name the service call it OpenRouter; a food the model named is not the person's doing.
-    #expect(ReadFailure.busy.message == "OpenRouter is taking too many requests just now. Wait a minute, then try again. Your text is still here.")
-    #expect(ReadFailure.unknownFood.message == "Oat could not match one of the foods. Try again. Your text is still here.")
+@Test func theOwnersWordsForTheKeyAndTheConnection() {
+    #expect(ReadFailure.keyUnreadable.message == "Paste your key again in \(SettingsScreen.title).")
+    #expect(ReadFailure.keyRefused.message == "Your key was not accepted. Check it in \(SettingsScreen.title).")
+    #expect(ReadFailure.noCredit.message == "Your key has no credit left.")
+    #expect(ReadFailure.busy.message == "Try again in a minute.")
+    #expect(ReadFailure.offline.message == "No connection. Try again.")
+    #expect(ReadFailure.serviceFailed.message == "Oat could not read that. Try again.")
+    // A food that could not be matched is named by the person's own words for it, so they know which to say another way.
+    #expect(ReadFailure.unknownFood(words: "golden flakes").message == "Oat could not match \"golden flakes\". Try naming it another way.")
 }
 
 // MARK: the day screen reads with it
@@ -678,24 +723,68 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 @MainActor @Test func theDayScreenReadsWithTheAppsHostedReader() async throws {
     try await withTestKeyStore { keys in
         try keys.save(fakeKey)
-        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")])), ok(try answer([(3, 60, true, "a bowl of oats")]))])
         try await appDay(replay.send, keys: keys) { day in
             await day.send()
             let request = try #require(replay.sent.first)
             #expect(replay.sent.count == 1)
             #expect(request.url == HostedReader.openRouter)
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(fakeKey)")
-            // The sentence goes; no meal is waiting and nothing is taught yet: the chat that passes them is a later change.
-            let input = try input(request)
-            #expect(input["sentence"] as? String == "a bowl of oats")
-            #expect(input["waiting_meal"] == nil)
-            #expect((input["taught_food_choices"] as? [Any])?.isEmpty == true)
-            #expect((input["taught_dishes"] as? [Any])?.isEmpty == true)
-            let meal = try #require(day.proposal)
+            // The sentence goes; no meal is waiting yet and nothing is taught yet: learning passes that.
+            let first = try input(request)
+            #expect(first["sentence"] as? String == "a bowl of oats")
+            #expect(first["waiting_meal"] == nil)
+            #expect((first["taught_food_choices"] as? [Any])?.isEmpty == true)
+            #expect((first["taught_dishes"] as? [Any])?.isEmpty == true)
+            let meal = try #require(day.pending)
             #expect(meal.items.map(\.food) == [try food(3)])
             #expect(meal.items.map(\.grams) == [40])
             #expect(day.notice == nil)
+
+            // A change is the same call, with the meal waiting in it; its answer is the whole meal again.
+            day.draft = "make it sixty grams"
+            await day.send()
+            #expect(replay.sent.count == 2)
+            let change = try input(replay.sent[1])
+            #expect(change["sentence"] as? String == "make it sixty grams")
+            let waiting = try #require(change["waiting_meal"] as? [[String: Any]], "the change was sent without the meal it changes")
+            #expect(waiting.map { $0["id"] as? Int } == [3])
+            #expect(waiting.map { $0["grams"] as? Double } == [40])
+            #expect(waiting.map { $0["words"] as? String } == ["a bowl of oats"])
+            #expect(day.pending?.items.map(\.grams) == [60])
+            #expect(day.conversation.count == 2)
         }
+    }
+}
+
+/// As the app wires its screens: forgetting in settings while "Meal logged" still offers Undo, then Undo, takes the meal
+/// back and brings nothing forgotten back.
+@MainActor @Test func forgettingInTheAppsSettingsLeavesNothingForUndoToBringBack() async throws {
+    try await withTestKeyStore { keys in
+        try keys.save(fakeKey)
+        let replay = Replay([ok(try answer([(3, 40, false, "a bowl of oats")]))])
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let foods = try fixtureFoods()
+        let reader = OatApp.hostedReader(foods: foods, keys: keys, environment: [:], send: replay.send)
+        guard case .success(let opened) = OatApp.openDay(foods: foods, store: folder.appendingPathComponent("default.store"), reader: reader) else {
+            Issue.record("the day did not open"); return
+        }
+        let day = opened.day, settings = opened.settings
+        // Learned once, then logged again from memory, with no request: that lesson's undo would put the first one back.
+        for _ in 0..<2 {
+            day.draft = "a bowl of oats"
+            await day.send()
+            day.log()
+        }
+        #expect(replay.sent.count == 1)
+        settings.appeared()
+        #expect(settings.learned == "Oat has learned 1 dish and 1 food choice.")
+        settings.forgetAll()
+        day.undo()
+        #expect(day.dayMeals.count == 1, "undo did not take the meal back")
+        settings.appeared()
+        #expect(settings.learned == nil, "undo brought back what was forgotten")
     }
 }
 
@@ -709,7 +798,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         ("no answer in time", .failure(URLError(.timedOut)), .timedOut),
         ("the service failed (500)", .success((try openRouter("error"), 500)), .serviceFailed),
         ("an answer that does not parse", ok(Data("not an answer".utf8)), .malformed),
-        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood),
+        ("an unknown food", ok(try answer([(999_999, 40, false, "a bowl of oats")])), .unknownFood(words: "a bowl of oats")),
         ("an amount no one could eat", ok(try answer([(3, 1e300, false, "a bowl of oats")])), .impossibleAmount),
     ]
     try await withTestKeyStore { keys in
@@ -721,7 +810,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
                 print("\(cause): the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
                 #expect(day.notice == failure.message, "\(cause)")
                 #expect(day.draft == "a bowl of oats", "\(cause)")
-                #expect(day.proposal == nil, "\(cause)")
+                #expect(day.pending == nil, "\(cause)")
                 #expect(day.dayMeals.isEmpty, "\(cause)")
                 // Asked once and nothing else read it: no other reader to fall back on.
                 #expect(replay.sent.count == 1, "\(cause)")
@@ -757,7 +846,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
             await day.send()
             print("no key: the day says \"\(day.notice ?? "")\"; the field holds \"\(day.draft)\"")
             #expect(day.notice == ReadFailure.noKey.message)
-            #expect(day.notice?.contains("Add it in \(SettingsScreen.title).") == true)
+            #expect(day.notice == "Add your key in \(SettingsScreen.title).")
             #expect(day.draft == "a bowl of oats")
             #expect(replay.sent.isEmpty)
         }
@@ -794,11 +883,11 @@ private actor Gate {
             #expect(!day.canSend)
             await day.send()
             #expect(day.reading, "the screen stopped saying it is reading before the answer came")
-            #expect(day.proposal == nil)
+            #expect(day.pending == nil)
             await gate.open()
             await first.value
             #expect(!day.reading)
-            #expect(day.proposal != nil)
+            #expect(day.pending != nil)
             #expect(replay.sent.count == 1, "a second send while reading asked again")
         }
     }
@@ -864,5 +953,6 @@ private actor Gate {
                                                          timeout: Double(rows["seconds_to_wait_for_the_model"]!)!,
                                                          answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!,
                                                          mostFoods: Int(rows["most_foods_in_one_answer"]!)!,
-                                                         mostCharacters: Int(rows["most_characters_in_one_meal"]!)!))
+                                                         mostCharacters: Int(rows["most_characters_in_one_meal"]!)!,
+                                                         mostReplyCharacters: Int(rows["most_characters_in_one_reply"]!)!))
 }
