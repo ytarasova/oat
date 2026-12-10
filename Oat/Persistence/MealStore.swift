@@ -53,6 +53,8 @@ import os
         }
         // Kept so the same meal has the same id next time. If the store cannot be written the meals still read and
         // the id lasts until the app closes, so this is logged, never shown: the error kind only, never a meal.
+        // Removing such a meal then fails as not found, which reads the same to the person: a store that cannot
+        // be written cannot remove it either.
         if gaveAnId {
             do { try context.save() } catch {
                 Self.log.error("Giving earlier meals an id was not saved: \((error as NSError).domain) \((error as NSError).code)")
