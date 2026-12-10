@@ -94,7 +94,7 @@ class Command(unittest.TestCase):
         self.rows = os.path.join(folder, "match.tsv")
         with open(self.rows, "w", encoding="utf-8") as f:
             f.write("sentence\ttaught\twaiting\texpect\twhy\n"
-                    "tea with milk\t\t\ttea black brewed 150-350; milk -dry 10-60\t\n"
+                    "tea with milk\tmilk = 171265; my tea = 173227 250 + 171265 30\t\ttea black brewed 150-350; milk -dry 10-60\t\n"
                     "no sugar\t\t173227 250; 169655 8\t#173227 250\t\n")
 
     def run_check(self, *args, answers=""):
@@ -125,6 +125,8 @@ class Command(unittest.TestCase):
         self.assertIn("1  tea black brewed 150-350", result.stdout)
         self.assertIn("1  milk -dry 10-60", result.stdout)
         self.assertIn("waiting 169655: Sugars, granulated", result.stdout)
+        self.assertEqual(result.stdout.count("taught 171265: Milk, whole"), 2)
+        self.assertIn("taught 173227: Beverages, tea", result.stdout)
 
     def test_foods_refuses_an_id_not_in_the_database(self):
         with open(self.rows, "a", encoding="utf-8") as f:
