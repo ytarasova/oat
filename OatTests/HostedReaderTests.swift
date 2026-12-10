@@ -122,7 +122,6 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(read.items.map(\.grams) == [40])
     #expect(read.items.map(\.amountIsGuess) == [true])
     #expect(read.items.map(\.phrase) == ["a bowl of oats"])
-    #expect(read.items[0].choices == [oats])
     #expect(read.nutrition == oats.nutrition(grams: 40))
     #expect(read.reply == "A usual bowl of oats.")
     #expect(read.mostGrams == (try fixtureFoods()).mostGrams)
@@ -178,8 +177,8 @@ private func show(_ meal: ProposedMeal) throws {
 
 @Test func aWaitingMealIsSentAndTheChangedMealComesBack() async throws {
     let milk = try food(1), oats = try food(3)
-    let waiting = ProposedMeal(text: "porridge oats with milk", items: [ProposedItem(phrase: "porridge oats", food: oats, grams: 40, amountIsGuess: true, choices: [oats]),
-                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: true, choices: [milk])],
+    let waiting = ProposedMeal(text: "porridge oats with milk", items: [ProposedItem(phrase: "porridge oats", food: oats, grams: 40, amountIsGuess: true),
+                                                                        ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: true)],
                                mostGrams: 5000)
     // The kept food's words are the waiting item's, not the new sentence's.
     let replay = Replay([ok(try answer([(3, 40, false, "porridge oats")]))])
@@ -200,7 +199,7 @@ private func show(_ meal: ProposedMeal) throws {
 
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {
     let oats = try food(3)
-    let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true, choices: [oats])], mostGrams: 5000)
+    let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true)], mostGrams: 5000)
     // Words the person never said, words empty, and words from neither the sentence nor the waiting meal.
     for (words, sentence, meal) in [("golden flakes", "a bowl of oats", nil), ("", "a bowl of oats", nil), ("granola", "no milk", waiting)] as [(String, String, ProposedMeal?)] {
         let replay = Replay([ok(try answer([(3, 40, false, words)]))])

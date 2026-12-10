@@ -73,10 +73,6 @@ private struct ItemCard: View {
     /// Room for four digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
 
-    private var chosen: Binding<Int> {
-        Binding(get: { item.food.id }, set: { item.choose($0) })
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
             HStack(alignment: .center) {
@@ -89,24 +85,10 @@ private struct ItemCard: View {
                     .contentShape(.rect)
                     .accessibilityLabel("Remove \(item.phrase)")
             }
-            Menu {
-                // A picker, not buttons: the menu marks the food chosen.
-                Picker("Food", selection: chosen) {
-                    ForEach(item.choices) { Text($0.name).tag($0.id) }
-                }
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    // The menu cuts a long name to a few lines and offers no way to show more; the card shows it whole.
-                    Text(item.food.name).font(.subheadline).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if item.choices.count > 1 { Image(systemName: "chevron.up.chevron.down").font(.caption) }
-                }
-                .foregroundStyle(Theme.onSurface)
-                .frame(minHeight: Theme.buttonHeight)
-            }
-            .disabled(item.choices.count < 2)
-            .accessibilityHint("Pick a different food")
-            .accessibilityIdentifier("food")
+            // The reader settles on one food for the words, so its name is text, shown whole, not a control.
+            Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
                 TextField("Amount", text: $item.amountText)
                     .keyboardType(.decimalPad)

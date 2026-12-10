@@ -75,7 +75,7 @@ for line in lines.dropFirst() {
         .map { Substring($0.replacing(name, with: "")) }))
     let waiting = cells["waiting"].flatMap { cell in
         cell.isEmpty ? nil : ProposedMeal(text: "", items: amounts(cell, separator: ";").map {
-            ProposedItem(phrase: $0.food.name, food: $0.food, grams: $0.grams, amountIsGuess: false, choices: [$0.food])
+            ProposedItem(phrase: $0.food.name, food: $0.food, grams: $0.grams, amountIsGuess: false)
         }, mostGrams: store.mostGrams)
     }
     // A food choice is one id with no grams; a dish is foods with grams.

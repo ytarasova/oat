@@ -294,7 +294,7 @@ struct HostedReader: Sendable {
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply)
         meal.items = try answer.foods.map { item in
             guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood }
-            return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated, choices: [food])
+            return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }
         return meal.items.isEmpty ? .nothingFound : .meal(meal)

@@ -11,7 +11,7 @@ private final class Clock: @unchecked Sendable {
     func move(days: Int) { now = Calendar.current.date(byAdding: .day, value: days, to: now)! }
 }
 
-private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
+private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
 /// A calendar whose time zone a test can change, as travelling does.
 private final class Zone: @unchecked Sendable {
