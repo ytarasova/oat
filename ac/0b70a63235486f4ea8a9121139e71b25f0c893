@@ -1,0 +1,55 @@
+DESIGN.md
+  s_0ffb545b1bead4::t_fae6d31d5e5a1a 271-284
+Makefile
+  s_0ffb545b1bead4::t_65ec8b16bbcc9a 52
+Oat/OatApp.swift
+  s_0ffb545b1bead4::t_ce4aa41f5e1ff0 8,12-13,33-36,40-41,43-46
+Oat/Persistence/MealStore.swift
+  s_0ffb545b1bead4::t_60486662b2e139 23-30
+Oat/Persistence/MemoryStore.swift
+  s_0ffb545b1bead4::t_6ae5051415d0b4 1-151
+Oat/Screens/DayScreen.swift
+  s_0ffb545b1bead4::t_93c19c275b70af 20-24,48-49,51-52,54,126-129,137-144,166,174-179,214-222
+Oat/Screens/ReplyText.swift
+  s_0ffb545b1bead4::t_277a0810b5f09e 16-17
+Oat/Screens/SettingsScreen.swift
+  s_0ffb545b1bead4::t_4f53e9aded0730 4-6,17-18,27-30,32-33,37-60,93,100,102-109
+Oat/Services/Learning.swift
+  s_0ffb545b1bead4::t_f3531d6e979d44 1-49
+Oat/Views/SettingsView.swift
+  s_0ffb545b1bead4::t_1bcb4ccdd21339 3,8,72-88,109,146-177
+OatTests/DayScreenTests.swift
+  s_0ffb545b1bead4::t_563121c0ee917b 2,32-33,36,38-39,58-63,73,75,124,146,161-164,169,172,188,204,231,234,254,273,291,305-306,315,468,483,495,503,509,517,542,560,692-898
+OatTests/FoodStoreTests.swift
+  s_0ffb545b1bead4::t_03a931952ed84d 48-60,68
+OatTests/HostedReaderTests.swift
+  s_0ffb545b1bead4::t_65e70c44291cfd 714,801
+OatTests/KeyStoreTests.swift
+  s_0ffb545b1bead4::t_cd4f60132599ee 109
+OatTests/OpenTests.swift
+  s_0ffb545b1bead4::t_b3a7c5dca6047e 30,46
+OatTests/PersonStoreTests.swift
+  s_0ffb545b1bead4::t_21c98462e566ed 7,89-90,99-100,123-138,148
+OatTests/SettingsScreenTests.swift
+  s_0ffb545b1bead4::t_d0369703780fe1 9-11,14,28,40,53,61,69,80,87,96,109,116-154
+README.md
+  s_0ffb545b1bead4::t_b48bb59eec7775 8,51-78,105-106,120-124,215,217
+data/README.md
+  s_0ffb545b1bead4::t_3c1eb1ab27f7a8 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac0b70a63235486f4ea8a9121139e71b25f0c893",
+  "prompts": {},
+  "sessions": {
+    "s_0ffb545b1bead4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0ffb545b1bead4",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
