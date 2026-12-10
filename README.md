@@ -91,7 +91,7 @@ What `make nodata` catches: a food, nutrient key or name, unit, group, bar colou
 
 What it cannot see: a food or measure word inside a longer sentence, a name built from parts at run time, a bare measure size such as `let cup = 240.0`, a measure word that is not in the data or is used as an identifier (`case cup`), the one-letter unit `g` as an identifier, and layout arguments that continue on the next line.
 
-Its named exceptions, each printed by the check: the field name `grams` (the stored meal shape), the reader's prompt in `Oat/Services/MealReader.swift` (which goes with that file), Swift and SwiftUI names that equal a food (`Date`, `date`, `popover`) as identifiers only, and the bar colour names in `Oat/Theme.swift`.
+Its named exceptions, each printed by the check: the field name `grams` (the stored meal shape), Swift and SwiftUI names that equal a food (`Date`, `date`, `popover`) as identifiers only, and the bar colour names in `Oat/Theme.swift`.
 
 ## How the code is laid out
 
@@ -102,8 +102,7 @@ only the ones above it in this list:
 - `Model`: plain values (nutrients, trackers, foods, nutrition, proposed and logged meals).
 - `Persistence`: the food store over `oat.sqlite`, and the meal store over the person's own store, and the key store, which keeps the OpenRouter key in the Keychain. Every daily
   target is the default in `data/nutrients.tsv` until a later version lets a person set their own.
-- `Services`: the meal readers. The app still reads a meal with the on-device model. The hosted reader asks a
-  model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
+- `Services`: the meal reader. The hosted reader asks a model through OpenRouter, with the food store as the lookup it may call, and checks every answer before anything
   is shown; its instructions to the model and the fixed parts of its request are the files
   `reader-instructions.txt` and `reader-request.json` beside it, not Swift.
 - `Screens`: one observable screen model per screen, holding its state and actions.

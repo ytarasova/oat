@@ -1,5 +1,13 @@
 import Foundation
 
+/// What the reader made of what a person typed.
+enum Reading: Equatable, Sendable {
+    case meal(ProposedMeal)
+    case nothingFound
+    /// The reader gave no meal, for this reason; nothing of its answer is kept.
+    case failed(ReadFailure)
+}
+
 /// Some grams of one food, as a dish the person taught holds them.
 struct FoodAmount: Equatable, Sendable {
     let food: Food

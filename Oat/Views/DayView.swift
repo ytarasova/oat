@@ -147,8 +147,8 @@ struct DayView: View {
                 // The meals are below the trackers, so a meal just logged is out of sight; this says it went in.
                 undoPill("Meal logged", showing: logged)
             }
-            ForEach(screen.messages, id: \.self) { message in
-                Text(message).font(.caption).foregroundStyle(Theme.onSurface)
+            if let notice = screen.notice {
+                Text(notice).font(.caption).foregroundStyle(Theme.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("message")
@@ -181,7 +181,7 @@ struct DayView: View {
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
-            .disabled(screen.reading || screen.unavailable != nil)
+            .disabled(screen.reading)
             }
         }
         .padding(.horizontal, Theme.screenPadding)

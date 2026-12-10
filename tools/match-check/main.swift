@@ -43,7 +43,6 @@ func read(_ sentence: String, waiting: ProposedMeal?, taught: [Taught]) async ->
             if let item = meal.items.first(where: { $0.grams == nil }) { return .none("the reader gave no grams for \(item.food.name)") }
             return .foods(meal.items.map { ($0.food.id, $0.grams!) })
         case .nothingFound: return .foods([])
-        case .unavailable(let why): return .none(why)
         // The message a person would read; it never holds the key.
         case .failed(let failure): return .none(failure.message)
         }
