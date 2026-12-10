@@ -1,0 +1,21 @@
+tools/nodata.py
+  s_fa71c312711d01::t_743f501600fb3c 238
+tools/test_nodata.py
+  s_fa71c312711d01::t_e942fa07c735e5 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c420d6dbacc51c49e1b2cd0e77fe60fbd380482e",
+  "prompts": {},
+  "sessions": {
+    "s_fa71c312711d01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fa71c312711d01",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
