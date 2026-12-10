@@ -118,6 +118,9 @@ private let english = Locale(identifier: "en_GB"), german = Locale(identifier: "
 
 @MainActor @Test func typingTheDefaultKeepsNothing() throws {
     let (screen, store) = try targets()
+    // Over a target of the person's own: the field already shows 50 for an untouched tracker, and that is not typing.
+    screen.type("60", for: "a")
+    screen.commit("a")
     screen.type("50", for: "a")
     screen.commit("a")
     #expect(try store.all().isEmpty)
