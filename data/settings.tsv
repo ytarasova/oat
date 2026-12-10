@@ -9,3 +9,4 @@ reader_model	anthropic/claude-haiku-5.5
 most_requests_to_the_model_for_one_meal	8
 seconds_to_wait_for_the_model	30
 most_tokens_the_model_may_answer_with	2000
+most_foods_in_one_answer	40

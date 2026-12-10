@@ -49,10 +49,12 @@ struct OatApp: App {
     /// The hosted reader as the app builds it: its instructions and its request's fixed parts from the app's files,
     /// over the network. No key is kept yet, so it says one is needed. The day still reads with the on-device reader;
     /// the step that switches over changes `openDay`'s reader to
-    /// `{ try await hostedReader(foods: foods).read($0, waiting: nil, taught: []) }`.
+    /// `{ [reader = hostedReader(foods: foods)] in try await reader.read($0, waiting: nil, taught: []) }`, which builds
+    /// the reader, and its one network session, once.
     nonisolated static func hostedReader(foods: FoodStore) -> HostedReader {
         HostedReader(foods: foods, settings: foods.reader, instructions: String(decoding: bundled("reader-instructions", "txt"), as: UTF8.self),
-                     requestParts: bundled("reader-request", "json"), endpoint: HostedReader.openRouter, key: { nil }, send: HostedReader.overTheNetwork)
+                     requestParts: bundled("reader-request", "json"), endpoint: HostedReader.openRouter, key: { nil },
+                     send: HostedReader.overTheNetwork(waiting: foods.reader.timeout))
     }
 
     /// A file the app carries. One that is missing is a broken build, so it stops the app with the reason.

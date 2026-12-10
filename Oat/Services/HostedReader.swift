@@ -23,12 +23,38 @@ struct HostedReader: Sendable {
 
     static let openRouter = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
 
-    /// Whether `url` is OpenRouter's own, over https: the only place the key is ever sent.
-    static func isOpenRouter(_ url: URL) -> Bool { url.scheme == openRouter.scheme && url.host == openRouter.host }
+    /// Whether `url` is OpenRouter's own address, written exactly so: the only place the key is ever sent. Anything that
+    /// only looks like it (another scheme, a port, a user part, another case, a longer host) is another server.
+    static func isOpenRouter(_ url: URL) -> Bool { url.absoluteString.hasPrefix("https://openrouter.ai/") }
 
-    static let overTheNetwork: Transport = { request in
-        let (data, response) = try await URLSession.shared.data(for: request)
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    /// Says no to every redirect, so a request and its key go only to the address they were sent to; the 3xx itself
+    /// comes back as the answer, which is a failure.
+    final class RefuseRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest) async -> URLRequest? { nil }
+    }
+
+    /// A session that keeps no cookie, cache or credential, follows no redirect, and gives up on any one request after
+    /// `seconds` in all, not only between its bytes.
+    static func session(waiting seconds: Double) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = seconds
+        configuration.timeoutIntervalForResource = seconds
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.urlCache = nil
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration, delegate: RefuseRedirects(), delegateQueue: nil)
+    }
+
+    /// The transport over the network, through one such session.
+    static func overTheNetwork(waiting seconds: Double) -> Transport {
+        let session = session(waiting: seconds)
+        return { request in
+            let (data, response) = try await session.data(for: request)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
@@ -44,7 +70,9 @@ struct HostedReader: Sendable {
             var messages = [Message(role: "system", content: instructions), Message(role: "user", content: try input(text, waiting, taught))]
             for _ in 0..<settings.requests {
                 let reply = try await ask(messages, key: key)
-                guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text) }
+                guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
+                // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
+                guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
                 messages.append(reply)
                 for call in calls {
                     messages.append(Message(role: "tool", content: try lookup(call), toolCallId: call.id))
@@ -63,6 +91,8 @@ struct HostedReader: Sendable {
         var content: String?
         var toolCalls: [ToolCall]?
         var toolCallId: String?
+        /// A model's refusal given as its own answer; present only on one.
+        var refusal: String?
     }
 
     private struct ToolCall: Codable {
@@ -111,21 +141,35 @@ struct HostedReader: Sendable {
         let data: Data, status: Int
         do {
             (data, status) = try await send(request)
-        } catch let error as URLError where error.code == .timedOut {
-            throw ReadFailure.timedOut
         } catch {
-            throw ReadFailure.offline
+            throw Self.failure(error)
         }
         if let failure = Self.failure(status: status) { throw failure }
         guard let completion = try? Self.decoder.decode(Completion.self, from: data) else { throw ReadFailure.malformed }
         // OpenRouter reports a failure after the model started inside a 200, on the body or on the choice.
         guard completion.error == nil else { throw ReadFailure.serviceFailed }
         guard let choice = completion.choices?.first else { throw ReadFailure.malformed }
-        guard choice.error == nil else { throw ReadFailure.serviceFailed }
+        guard choice.error == nil, choice.finishReason != "error" else { throw ReadFailure.serviceFailed }
+        if let refusal = choice.message.refusal, !refusal.isEmpty { throw ReadFailure.refused }
         switch choice.finishReason {
         case "length": throw ReadFailure.cutShort
         case "content_filter": throw ReadFailure.refused
         default: return choice.message
+        }
+    }
+
+    /// What a transport that gave no answer comes to. Only a failure to connect is called no connection; a cancelled
+    /// reading stays cancelled; anything else, a failed secure connection among them, is the service's.
+    private static func failure(_ error: any Error) -> any Error {
+        if error is CancellationError { return error }
+        guard let error = error as? URLError else { return ReadFailure.serviceFailed }
+        switch error.code {
+        case .cancelled: return CancellationError()
+        case .timedOut: return ReadFailure.timedOut
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
+             .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+            return ReadFailure.offline
+        default: return ReadFailure.serviceFailed
         }
     }
 
@@ -136,8 +180,9 @@ struct HostedReader: Sendable {
         case 401: .keyRefused
         case 402: .noCredit
         case 403: .refused
-        // What OpenRouter answers when no provider can serve the model under the request's privacy routing.
-        case 404: .noPrivateProvider
+        // What OpenRouter answers when nothing can serve the request: no provider fits the privacy routing, or the model
+        // name is not served. The answer does not say which.
+        case 404: .modelUnavailable
         case 408: .timedOut
         case 429: .busy
         case 400..<500: .requestFailed
@@ -161,6 +206,8 @@ struct HostedReader: Sendable {
         let id: Int
         let name: String
         let grams: Double?
+        /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish.
+        var words: String? = nil
     }
 
     private struct SentChoice: Encodable {
@@ -185,7 +232,7 @@ struct HostedReader: Sendable {
     /// The person's message: the sentence, the waiting meal and what they taught, up to the setting's count, and nothing else.
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
         let sent = taught.prefix(settings.taughtSent)
-        let input = Input(sentence: text, waitingMeal: waiting?.items.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams) },
+        let input = Input(sentence: text, waitingMeal: waiting?.items.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase) },
                           taughtFoodChoices: sent.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
                               return SentChoice(words: words, id: food.id, name: food.name)
@@ -230,13 +277,20 @@ struct HostedReader: Sendable {
         let reply: String
     }
 
-    /// The model's answer, checked as input from outside: it parses and fits the shape, its line holds no number, every
-    /// food is in the database and every amount is one a person could eat. Any miss refuses the whole answer.
-    private func check(_ content: String?, said text: String) throws -> Reading {
-        guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)) else { throw ReadFailure.malformed }
-        // The line is shown as written, so a number in it would be the model's, not the database's.
-        guard !answer.reply.contains(where: \.isNumber) else { throw ReadFailure.malformed }
-        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: answer.reply)
+    /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
+    /// setting allows, each food's words are the person's own, every food is in the database and every amount is one a
+    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit.
+    private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
+        guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
+              answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
+        // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
+        let said = [text] + (waiting?.items.map(\.phrase) ?? [])
+        guard answer.foods.allSatisfy({ item in
+            !item.words.isEmpty && said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
+        }) else { throw ReadFailure.malformed }
+        // A figure in the line would be the model's, not the database's, so a line holding a digit is not shown.
+        let reply = answer.reply.contains(where: \.isNumber) ? nil : answer.reply
+        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply)
         meal.items = try answer.foods.map { item in
             guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood }
             return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated, choices: [food])

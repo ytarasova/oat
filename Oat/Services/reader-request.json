@@ -53,7 +53,7 @@
                 },
                 "words": {
                   "type": "string",
-                  "description": "The person's own words for this food."
+                  "description": "The person's own words for this food, copied from the sentence, or from the waiting meal for a food kept from it."
                 }
               },
               "required": ["id", "grams", "amount_stated", "words"],
@@ -62,7 +62,7 @@
           },
           "reply": {
             "type": "string",
-            "description": "One short line to the person saying what was read. No number of any kind."
+            "description": "One short line to the person saying what was read. No amount written in digits."
           }
         },
         "required": ["foods", "reply"],

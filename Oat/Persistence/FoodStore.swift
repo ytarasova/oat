@@ -54,7 +54,8 @@ final class FoodStore: @unchecked Sendable {
             reader = ReaderSettings(model: try Self.setting(db, "reader_model"), taughtSent: try Self.setting(db, "learned_items_sent_to_the_model"),
                                     requests: try Self.setting(db, "most_requests_to_the_model_for_one_meal"),
                                     timeout: try Self.setting(db, "seconds_to_wait_for_the_model"),
-                                    answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"))
+                                    answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"),
+                                    mostFoods: try Self.setting(db, "most_foods_in_one_answer"))
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }

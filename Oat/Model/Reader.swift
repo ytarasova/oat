@@ -26,6 +26,8 @@ struct ReaderSettings: Equatable, Sendable {
     var timeout: Double
     /// The most tokens one answer may use.
     var answerTokens: Int
+    /// The most foods one answer may hold.
+    var mostFoods: Int
 }
 
 /// Why the hosted reader gives no meal. None carries the key, the sentence or the model's words, so any of them may
@@ -39,8 +41,9 @@ enum ReadFailure: Error, CaseIterable, Sendable {
     case noCredit
     /// OpenRouter or the model declined the text.
     case refused
-    /// No provider that keeps no text can serve the model.
-    case noPrivateProvider
+    /// OpenRouter found nothing to serve the request: no provider fits the privacy routing, or the model's name is not
+    /// served. Its answer does not say which, so neither is named to the person.
+    case modelUnavailable
     /// OpenRouter refused the request itself: a fault in Oat, not in what was said.
     case requestFailed
     /// Too many requests for now.

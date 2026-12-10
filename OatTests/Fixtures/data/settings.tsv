@@ -9,3 +9,4 @@ reader_model	some/model
 most_requests_to_the_model_for_one_meal	4
 seconds_to_wait_for_the_model	20
 most_tokens_the_model_may_answer_with	1000
+most_foods_in_one_answer	5

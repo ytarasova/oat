@@ -32,7 +32,7 @@ settings.model = environment["OAT_READER_MODEL"] ?? settings.model
 let reader = HostedReader(foods: store, settings: settings,
                           instructions: try String(contentsOfFile: "Oat/Services/reader-instructions.txt", encoding: .utf8),
                           requestParts: try Data(contentsOf: URL(fileURLWithPath: "Oat/Services/reader-request.json")),
-                          endpoint: endpoint, key: { key }, send: HostedReader.overTheNetwork)
+                          endpoint: endpoint, key: { key }, send: HostedReader.overTheNetwork(waiting: settings.timeout))
 
 /// The reader under test: the sentence, the meal waiting for approval if there is one, and what the person
 /// taught Oat. Only this function changes when another reader is put in.
