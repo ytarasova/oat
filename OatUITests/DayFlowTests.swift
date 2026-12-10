@@ -11,7 +11,7 @@ final class DayFlowTests: XCTestCase {
     private let noFood = "Oat found no food in that. Try naming what you ate."
     // The messages the person reads for each refusal, as the app words them.
     private let keyRefused = "Your key was not accepted. Check it in Settings."
-    private let noCredit = "Your key has no credit left."
+    private let noCredit = "Your key has no credit left. Add credit where you got your key."
     private let busy = "Try again in a minute."
     private let offline = "No connection. Try again."
     // The recorded answer names its unknown food by the person's words "a bowl of oats".
