@@ -173,7 +173,9 @@ final class DayFlowTests: XCTestCase {
             let heading = app.descendants(matching: .any).matching(identifier: "pageName").element(boundBy: index)
             XCTAssertEqual(heading.value as? String, "Page \(index + 1) of \(pages.count)")
             shot("3f3-page-\(index + 1)")
-            guard !explained, let info = app.buttons.matching(identifier: "atLeastInfo").allElementsBoundByIndex.first(where: \.isHittable) else { continue }
+            // The info button of the page shown: one on a page out of sight has a frame past the screen's edges.
+            let onScreen = { (button: XCUIElement) in button.frame.minX >= 0 && button.frame.maxX <= app.frame.width }
+            guard !explained, let info = app.buttons.matching(identifier: "atLeastInfo").allElementsBoundByIndex.first(where: onScreen) else { continue }
             info.tap()
             let atLeast = "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher."
             XCTAssertTrue(app.staticTexts[atLeast].waitForExistence(timeout: 5), "no explanation of at least, or not in these words")
@@ -489,8 +491,12 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 10))
         app.buttons["settingsDone"].tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 10))
+        // Settings is two taps away in the title's menu, which can take longer than one scripted piece: the words kept
+        // are the pieces heard before it opened, one or both.
+        let kept = field(app).value as? String ?? ""
+        XCTAssertTrue(["a bowl", "a bowl of oats with"].contains(kept), "the words heard were lost: \(kept)")
         sleep(4)  // past the next scripted piece: a listener still running would have added it
-        XCTAssertEqual(field(app).value as? String, "a bowl", "the words heard were lost, or listening went on")
+        XCTAssertEqual(field(app).value as? String, kept, "listening went on after settings opened")
         XCTAssertEqual(listen.label, "Start listening")
         XCTAssertFalse(app.staticTexts["listening"].exists)
         shot("9o-after-settings")

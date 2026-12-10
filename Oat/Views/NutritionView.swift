@@ -30,12 +30,16 @@ struct NutritionView: View {
                         // Each page as tall as its rows, never squeezed: nothing inside the card scrolls up and down.
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[group.id] = $0 }
+                        .cut(to: height.flatMap { (heights[group.id] ?? 0) > $0 ? $0 : nil })
                 }
             }
             .scrollTargetLayout()
-            // The page shown sets the height; a taller page beside it is cut at its foot until it is shown.
+            // The page shown sets the height.
             .frame(height: height, alignment: .top)
         }
+        // Not clipped by the scroller: its clip cut the cards' shadows into a band across the screen (seen in the walk).
+        // A page taller than the one shown cuts itself instead.
+        .scrollClipDisabled()
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition(id: $shown)
         .scrollIndicators(.hidden)
@@ -102,6 +106,14 @@ struct NutritionView: View {
         guard pages.indices.contains(next) else { return }
         withAnimation(reduceMotion ? nil : .default) { shown = pages[next].id }
         focused = pages[next].id
+    }
+}
+
+private extension View {
+    /// Cut at `height` from the top when there is one: a page taller than the one shown stays within the card's height
+    /// and does not lie over what follows the card.
+    @ViewBuilder func cut(to height: CGFloat?) -> some View {
+        if let height { frame(height: height, alignment: .top).clipped() } else { self }
     }
 }
 
