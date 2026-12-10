@@ -15,19 +15,24 @@ private struct Busy: Error {}
     var whileAsking: () async -> Void = {}
     private(set) var started = 0
     private(set) var released = 0
-    private var hear: ((Listener.Heard) -> Void)?
+    /// One recogniser per start, oldest first.
+    private var recognisers: [(Listener.Heard) -> Void] = []
 
     func listener() -> Listener {
         Listener(microphone: { await self.whileAsking(); return self.microphone }, speech: { self.speech }, onDevice: { self.onDevice },
                  record: { hear in
                      if self.startFails { throw Busy() }
                      self.started += 1
-                     self.hear = hear
+                     self.recognisers.append(hear)
                      return { self.released += 1 }
                  })
     }
 
-    func say(_ heard: Listener.Heard) { hear?(heard) }
+    /// The newest recogniser says `heard`, or the one from start number `start`.
+    func say(_ heard: Listener.Heard, start: Int? = nil) {
+        guard !recognisers.isEmpty else { return }
+        recognisers[(start ?? recognisers.count) - 1](heard)
+    }
 }
 
 @MainActor @Test func wordsArriveInOrderAndTheLastStayAfterStop() async {
@@ -147,5 +152,8 @@ private struct Busy: Error {}
     await listener.start()  // listening again starts fresh
     #expect(phone.started == 2)
     #expect(listener.words == "")
+    #expect(listener.message == nil)
+    phone.say(.failed, start: 1)  // the first recogniser, cancelled, reports an error late
+    #expect(listener.isListening)
     #expect(listener.message == nil)
 }
