@@ -1,0 +1,29 @@
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.2.md
+  s_acc719e70e4313::t_1a2bd1aa24e6d5 5,7-14,22-24,28,30,32,120-132,134,138,142-144,149,152,156-160
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.3.md
+  s_acc719e70e4313::t_b8bd70c2d760d2 1-194
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.1.md
+  s_acc719e70e4313::t_caba528b1b2e50 193,195-197,276
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md
+  s_acc719e70e4313::t_731f08eb807136 39,54,141-154,160-161,163,169,194-195,198,202,213,216,223,227-229,246,252-270,291-295
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.3.md
+  s_acc719e70e4313::t_4bd6634fef9773 1-67
+docs/superpowers/plans/2026-12-09-model-and-data-progress.md
+  s_acc719e70e4313::t_39c595f22b2893 6,8,31,43,74-76,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3dc56a345ffd2a4a384a4380696cc2e4afbe1d53",
+  "prompts": {},
+  "sessions": {
+    "s_acc719e70e4313": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_acc719e70e4313",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
