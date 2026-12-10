@@ -98,6 +98,8 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 
 ## Rulings
 
+- Owner's decision, 2026-12-10 15:45 UTC, "keep it": asked whether what Oat learned (earlier meal sentences, their foods and amounts, up to the count in the data's settings) should be sent to OpenRouter with each typed meal as built, stay on the phone, or sit behind a switch, the owner chose as built. The chat PR merges when its checks pass. The constitution's line that logged meals stay on the phone (§IX.1) still needs rewording.
+
 - Ruling, from the owner's words on 2026-12-10 13:35 UTC, "why so long?" then "can you speed it up?", after being offered this cut: from here no owner-read rounds on evidence files, and a fresh code read only for changes that alter behaviour, once, with no second read of its fixes unless the first found a must-fix. Tests, the walk, the screenshot privacy read, check-pr and CI stay. Cost if wrong: an evidence file may carry a wording fault or a should-fix no fresh context saw; each PR body says which commits were not read. The lessons entry for the kit is owed in the wrap-up.
 
 Decisions the run made alone: `Ruling: <what>; <why>; <cost if wrong>`.
