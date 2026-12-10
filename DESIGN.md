@@ -243,7 +243,9 @@ nutrient, say "at least".
   a row half under it fades out instead of being cut. The band is part of
   the strip's height, so the end of the day rests above it, never in it.
   The day has the same strip at the top, under the status bar, its band
-  fading downward, so nothing readable sits under the clock.
+  fading downward, so nothing readable sits under the clock; that band is
+  twice `card-gap` at every text size, not scaled, so at the largest sizes
+  the room goes to the field and its message.
 - **Chat**: a meal typed is approved in a chat at the foot of the day, just
   above the input bar, never in a sheet. It belongs to today's input bar: a
   past day shows none of it. Sending moves the chat into view and keeps the

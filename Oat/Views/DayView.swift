@@ -239,6 +239,9 @@ struct DayView: View {
             }
             .padding(.leading, Theme.cardPadding)
             .frame(minHeight: Theme.inputBarHeight)
+            // Never squeezed below its lines: at the largest text a long message above it cut the kept text short. The
+            // day above gives up the room instead.
+            .fixedSize(horizontal: false, vertical: true)
             // The field stays editable while a meal is read: switching off a field that grows while it is being edited
             // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
             // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
@@ -321,7 +324,9 @@ private struct BarBackground: ViewModifier {
 /// The strip under the status bar: the plain material behind the clock, and a band below it that fades out, as tall as
 /// the bottom strip's, so nothing readable sits under the clock and a row half under the band fades instead of being cut.
 private struct TopStrip: View {
-    @ScaledMetric(relativeTo: .body) private var fade = Theme.cardGap * 2
+    /// Not scaled with the text, unlike the bottom band: at the largest sizes a scaled band took the room the field
+    /// needed to show the kept text whole (seen in the walk).
+    private let fade = Theme.cardGap * 2
 
     var body: some View {
         VStack(spacing: 0) {
