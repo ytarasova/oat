@@ -18,7 +18,10 @@ struct NutritionView: View {
                         Text(group.name).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                         Spacer()
                         // An "at least" amount under a limit reads as an instruction unless it can be explained.
-                        if group.hasAtLeast(in: nutrition) { AtLeastInfo() }
+                        if group.hasAtLeast(in: nutrition) {
+                            InfoButton(label: "What \"at least\" means", id: "atLeastInfo",
+                                       text: "\"At least\" means one of these foods has no value for that nutrient in the USDA data, so the true amount may be higher.")
+                        }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.cardPadding), count: perRow), alignment: .leading, spacing: Theme.unit) {
                         ForEach(group.trackers, id: \.nutrient.key) {
@@ -34,20 +37,24 @@ struct NutritionView: View {
     }
 }
 
-/// An info button on a card that holds an "at least" amount; the explanation opens beside it and stays off the screen otherwise.
-private struct AtLeastInfo: View {
+/// An info button in a card's header; the explanation opens beside it and stays off the screen otherwise.
+struct InfoButton: View {
+    /// What VoiceOver calls the button.
+    let label: String
+    let id: String
+    let text: String
     @State private var shown = false
 
     var body: some View {
-        Button("What \"at least\" means", systemImage: "info.circle") { shown = true }
+        Button(label, systemImage: "info.circle") { shown = true }
             .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
             // The card's header is one line tall; the negative padding keeps a 44-point target without making the header taller.
             .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
             .contentShape(.rect)
             .padding(.vertical, -Theme.unit * 1.5)
-            .accessibilityIdentifier("atLeastInfo")
+            .accessibilityIdentifier(id)
             .popover(isPresented: $shown) {
-                Text("\"At least\" means one of these foods has no value for that nutrient in the USDA data, so the true amount may be higher.")
+                Text(text)
                     .font(.subheadline).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: Theme.unit * 34)

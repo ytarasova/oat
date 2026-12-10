@@ -63,11 +63,9 @@ import Observation
     var isToday: Bool { shownDate == todayDate }
     /// The day, week, month or year shown.
     var period: Period { Period(kind, containing: day, in: calendar) }
-    /// True when the period shown holds today: there is nothing after it, and a meal can be typed.
-    var holdsToday: Bool {
-        let period = period
-        return period.start <= today && today < period.end
-    }
+    /// True when the period shown holds today: there is nothing after it, and a meal can be typed. The period shown never
+    /// starts after today (`show` stops there), so having no next period is holding today.
+    var holdsToday: Bool { period.after(in: calendar, today: today) == nil }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
     /// Asked each time the screen is drawn: the model can become ready while the screen is open.
     var unavailable: String? { unavailableReason() }
@@ -79,8 +77,8 @@ import Observation
     }
 
     /// The day: "Today", "Yesterday", or the weekday and date, with the year when it is not this year. A week: "This
-    /// week", "Last week", or its first and last days ("1 to 7 June"). A month: its name ("June"). A year: "2026".
-    /// Any other year is named.
+    /// week", "Last week", or its first and last days ("23 to 29 November", "November 22 to 28"). A month: "This month",
+    /// or its name ("June", "June 2025"). A year: "This year", or its number. Every date in the phone's own way.
     var title: String {
         let calendar = calendar
         switch kind {
@@ -88,46 +86,57 @@ import Observation
             switch calendar.dateComponents([.day], from: day, to: today).day {
             case 0: return "Today"
             case 1: return "Yesterday"
-            default:
-                let date = formats.weekday(.wide).day().month(.wide)
-                return shownDate.year == todayDate.year ? day.formatted(date) : day.formatted(date.year())
+            default: return day.formatted(formats.weekday(.wide).day().month(.wide).withYear(!isThisYear(day)))
             }
         case .week:
             let period = period, thisWeek = Period(.week, containing: today, in: calendar)
             if period == thisWeek { return "This week" }
             if period == thisWeek.before(in: calendar) { return "Last week" }
-            let first = period.start, last = calendar.date(byAdding: .day, value: -1, to: period.end)!
-            let anotherYear = !calendar.isDate(first, equalTo: today, toGranularity: .year) || !calendar.isDate(last, equalTo: today, toGranularity: .year)
-            let start = calendar.isDate(first, equalTo: last, toGranularity: .month) ? first.formatted(formats.day())
-                : calendar.isDate(first, equalTo: last, toGranularity: .year) ? dayAndMonth(first) : dayAndMonth(first, withYear: anotherYear)
-            return "\(start) to \(dayAndMonth(last, withYear: anotherYear))"
+            return weekSpan(period)
         case .month:
-            return day.formatted(calendar.isDate(day, equalTo: today, toGranularity: .year) ? formats.month(.wide) : formats.month(.wide).year())
+            return holdsToday ? "This month" : day.formatted(formats.month(.wide).withYear(!isThisYear(day)))
         case .year:
-            return day.formatted(formats.year())
+            return holdsToday ? "This year" : day.formatted(formats.year())
         }
     }
 
-    /// Dates in the person's calendar, language and time zone; a test sets all three.
-    private var formats: Date.FormatStyle {
-        Date.FormatStyle(locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone)
+    /// A week's first and last days in the phone's order: "23 to 29 November" or "November 22 to 28"; across months
+    /// "26 October to 1 November"; another year named once at the end, or on both ends when the week crosses years.
+    private func weekSpan(_ week: Period) -> String {
+        let calendar = calendar, first = week.start, last = calendar.date(byAdding: .day, value: -1, to: week.end)!
+        let sameMonth = calendar.isDate(first, equalTo: last, toGranularity: .month)
+        let sameYear = calendar.isDate(first, equalTo: last, toGranularity: .year), named = !isThisYear(first) || !isThisYear(last)
+        let dayMonth = formats.day().month(.wide)
+        // Whether this language writes the day before the month, read from how it writes one.
+        let dayFirst = first.formatted(dayMonth).first?.isNumber == true
+        if sameMonth && dayFirst { return "\(first.formatted(formats.day())) to \(last.formatted(dayMonth.withYear(named)))" }
+        if sameMonth && !named { return "\(first.formatted(dayMonth)) to \(last.formatted(formats.day()))" }
+        return "\(first.formatted(dayMonth.withYear(named && !sameYear))) to \(last.formatted(dayMonth.withYear(named)))"
     }
 
-    /// "7 June", or "7 June 2025": the day before the month, as the owner writes it.
-    private func dayAndMonth(_ date: Date, withYear: Bool = false) -> String {
-        "\(date.formatted(formats.day())) \(date.formatted(formats.month(.wide)))" + (withYear ? " \(date.formatted(formats.year()))" : "")
+    private func isThisYear(_ date: Date) -> Bool { calendar.isDate(date, equalTo: today, toGranularity: .year) }
+
+    /// Every date the screen writes or speaks, in the person's calendar, language and time zone; a test sets all three.
+    private var formats: Date.FormatStyle {
+        Date.FormatStyle(locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone)
     }
 
     /// What the arrows say to VoiceOver: "Week before", "Week after".
     var beforeLabel: String { "\(kind.name) before" }
     var afterLabel: String { "\(kind.name) after" }
 
-    /// Under the title of a week, month or year: what the cards average over, so a day with nothing logged is seen to
-    /// be left out. Nil on Day and when nothing is logged.
-    var averageLine: String? {
+    /// Under the switch of a week, month or year: how many of its days have meals, out of the days it has had.
+    /// Nil on Day and when nothing is logged.
+    var daysLine: String? {
         guard kind != .day, let summary, !summary.isEmpty else { return nil }
-        let days = summary.daysWithMeals == 1 ? "day" : "days"
-        return "Average of the \(summary.daysWithMeals) \(days) you logged" + (summary.holdsToday ? " so far" : "")
+        let period = period, had = calendar.dateComponents([.day], from: period.start, to: period.countedEnd(in: calendar, today: today)).day!
+        return "\(summary.daysWithMeals) of \(had) \(had == 1 ? "day" : "days") logged" + (summary.holdsToday ? " so far" : "")
+    }
+
+    /// Over the cards of a week, month or year: they are the average of the days logged, not a day's total.
+    var averageHeading: String? {
+        guard kind != .day, let summary, !summary.isEmpty else { return nil }
+        return summary.daysWithMeals == 1 ? "Daily average of that one day" : "Daily average of those \(summary.daysWithMeals) days"
     }
 
     /// What "targets met" means for a period: the targets the average day meets.
@@ -144,7 +153,14 @@ import Observation
     }
 
     /// Over the strip: what each mark counts.
-    var stripTitle: String { kind == .year ? "Each week: targets met on an average day" : "Each day: targets met" }
+    var stripTitle: String { kind == .year ? "Each week, by its first day: targets met on an average day" : "Each day: targets met" }
+
+    /// What the strip's info button says.
+    var stripExplanation: String {
+        let marks = kind == .year ? "Each ring is a week, named by its first day. It fills as more targets are met on an average day of that week."
+            : "A ring fills as more of the day's targets are met."
+        return marks + " Dashed: nothing logged. Faint: still to come. Filled centre: \(kind == .year ? "this week" : "today"), which is not over yet."
+    }
 
     /// Over a week's or a month's marks, the weekday initials, from the calendar's first weekday. None over a year's weeks.
     var stripHeadings: [String] {
@@ -156,7 +172,11 @@ import Observation
     /// One period back or on, keeping the place in it where the calendar can (the same weekday, the same date).
     func showBefore() { show(calendar.date(byAdding: kind.component, value: -1, to: day)!) }
     func showAfter() { show(calendar.date(byAdding: kind.component, value: 1, to: day)!) }
-    func showToday() { show(today) }
+    /// "Back to today": today's Day, from any day or period.
+    func showToday() {
+        kind = .day
+        show(today)
+    }
 
     /// Shows `kind` of period around the same day.
     func pick(_ kind: PeriodKind) {
@@ -165,12 +185,14 @@ import Observation
         load()
     }
 
-    /// Opens a mark of the strip: a day of a week or month as its Day, a week of a year as its Week. A mark not yet
-    /// here does not open.
+    /// Opens a mark of the strip: a day of a week or month as its Day, a week of a year as its Week. A mark still to
+    /// come does not open. A year's first week can start in the year before; it opens on its first day in this year,
+    /// so Year then shows this year again.
     func open(_ mark: StripMark) {
         guard !mark.isFuture else { return }
+        let start = max(mark.id, period.start)
         kind = kind == .year ? .week : .day
-        show(mark.id)
+        show(start)
     }
 
     /// Opens the day that holds `moment`, or the week, month or year shown that holds it. The future cannot be opened:
@@ -180,11 +202,12 @@ import Observation
         load()
     }
 
-    /// Looks today up again. A person on today follows it to the new day; a past day stays the date it was.
+    /// Looks today up again. A day or period that held today and no longer does follows it to the new day (the week
+    /// holding today stays that week until it ends); a past one stays the dates it was.
     func checkToday() {
-        let wasToday = isToday
+        let heldToday = holdsToday
         todayDate = dateOf(now())
-        if wasToday && shownDate != todayDate { go(to: todayDate) }
+        if heldToday && !holdsToday { go(to: todayDate) }
         load()
     }
 
@@ -300,12 +323,13 @@ import Observation
     private func mark(_ part: Period, meals: [LoggedMeal]) -> StripMark {
         let today = today, summary = PeriodSummary(part, meals: meals, trackers: trackers, today: today, in: calendar)
         let isFuture = part.start > today, met = summary.averageMet, ofAll = summary.targetsShown
-        let when = part.kind == .week ? "Week of \(dayAndMonth(part.start, withYear: !calendar.isDate(part.start, equalTo: today, toGranularity: .year)))"
-            : (summary.holdsToday ? "Today, " : "") + "\(part.start.formatted(formats.weekday(.wide))) \(dayAndMonth(part.start))"
-        let what = isFuture ? "not yet here"
-            : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + (summary.holdsToday ? " so far" : "") }
-            ?? "nothing logged"
-        return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: met.map { "\($0) of \(ofAll)" } ?? "",
+        // Today, or this week, is not over: its count is so far.
+        let soFar = summary.holdsToday ? " so far" : ""
+        let when = part.kind == .week ? "Week of \(part.start.formatted(formats.day().month(.wide).withYear(!isThisYear(part.start))))"
+            : (summary.holdsToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
+        let what = isFuture ? "still to come"
+            : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
+        return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: met.map { "\($0) of \(ofAll)\(soFar)" } ?? "",
                          filled: met.map { ofAll > 0 ? Double($0) / Double(ofAll) : 0 } ?? 0, logged: met != nil,
                          isFuture: isFuture, isToday: summary.holdsToday, sentence: "\(when), \(what)")
     }
@@ -336,7 +360,8 @@ struct StripMark {
     let id: Date
     /// The day of the month it starts on: "7".
     let name: String
-    /// Its targets met, "9 of 16"; empty when nothing is logged or it is not yet here.
+    /// Its targets met, "9 of 16", or "3 of 16 so far" for today or this week; empty when nothing is logged or it is
+    /// still to come.
     let caption: String
     /// The share of the targets met, from none to all, for the ring.
     let filled: Double
@@ -345,8 +370,13 @@ struct StripMark {
     let isFuture: Bool
     /// The day or week that holds today.
     let isToday: Bool
-    /// What VoiceOver reads: "Monday 7 December, 9 of 16 targets met", "nothing logged", "not yet here".
+    /// What VoiceOver reads: "Monday 7 December, 9 of 16 targets met", "nothing logged", "still to come".
     let sentence: String
+}
+
+private extension Date.FormatStyle {
+    /// The same style with the year, when the date is not in this year.
+    func withYear(_ named: Bool) -> Self { named ? year() : self }
 }
 
 /// One row of the strip: a week of days, or the weeks of one month of a year under the month's short name.

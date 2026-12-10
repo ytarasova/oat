@@ -32,8 +32,9 @@ struct PeriodSwitch: View {
     }
 }
 
-/// A week, month or year: what the average is over, the tracker cards at the daily average, then the strip of its
-/// days (a year's weeks). With nothing logged, one card says so in place of the trackers.
+/// A week, month or year: how many days were logged and how many targets the average day meets, then the tracker
+/// cards at the daily average under a heading that says so, then the strip of its days (a year's weeks). With nothing
+/// logged, one card says so in place of the trackers.
 struct PeriodView: View {
     let screen: DayScreen
 
@@ -41,12 +42,15 @@ struct PeriodView: View {
         if let summary = screen.summary {
             if let average = summary.average {
                 VStack(alignment: .leading, spacing: Theme.unit / 2) {
-                    if let line = screen.averageLine { Text(line).font(.subheadline.weight(.medium)) }
+                    if let line = screen.daysLine { Text(line).font(.subheadline.weight(.medium)) }
                     if let met = screen.metLine { Text(met).font(.subheadline) }
                 }
                 .foregroundStyle(Theme.onSurface)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("average")
+                if let heading = screen.averageHeading {
+                    Text(heading).font(.title3).foregroundStyle(Theme.onSurface).padding(.top, Theme.unit)
+                }
                 NutritionView(trackers: screen.trackers, nutrition: average)
             } else {
                 Text(screen.emptyText)
@@ -63,7 +67,8 @@ struct PeriodView: View {
 }
 
 /// The period's days in weeks under the weekday initials, or a year's weeks in a row per month. At accessibility
-/// sizes, one mark to a row with its sentence beside it: seven across has no room for large text.
+/// sizes, one mark to a row with its sentence beside it (seven across has no room for large text), and only the days
+/// that have come: the rest would make a long list of faint rows.
 private struct Strip: View {
     let screen: DayScreen
 
@@ -72,21 +77,24 @@ private struct Strip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
-            Text(screen.stripTitle).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+            HStack(alignment: .firstTextBaseline) {
+                Text(screen.stripTitle).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                    .accessibilityIdentifier("stripTitle")
+                Spacer()
+                InfoButton(label: "What the rings mean", id: "stripInfo", text: screen.stripExplanation)
+            }
             if typeSize.isAccessibilitySize {
-                ForEach(screen.strip.flatMap(\.marks).compactMap { $0 }, id: \.id) { mark in
+                ForEach(screen.strip.flatMap(\.marks).compactMap { $0 }.filter { !$0.isFuture }, id: \.id) { mark in
                     Button { screen.open(mark) } label: {
                         HStack(spacing: Theme.cardGap) {
                             MarkRing(mark: mark, named: false)
                             Text(mark.sentence).font(.subheadline).foregroundStyle(Theme.onSurface)
-                                .opacity(mark.isFuture ? Theme.disabledOpacity : 1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(minHeight: Theme.buttonHeight)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .disabled(mark.isFuture)
                     .accessibilityLabel(mark.sentence)
                     .accessibilityIdentifier("mark")
                 }
@@ -131,10 +139,12 @@ private struct MarkButton: View {
         Button(action: open) {
             VStack(spacing: Theme.unit / 2) {
                 MarkRing(mark: mark, named: true)
-                // A blank line keeps every row the same height when a mark has nothing to count.
+                // A blank line keeps every row the same height when a mark has nothing to count. Today's "so far"
+                // takes a second line rather than shrinking.
                 Text(mark.caption.isEmpty ? " " : mark.caption)
                     .font(.caption2).foregroundStyle(Theme.onSurfaceMuted)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight, alignment: .top)
             .contentShape(.rect)
@@ -148,7 +158,8 @@ private struct MarkButton: View {
 }
 
 /// How much of a day's targets were met, as a ring of ink filled that far round, so it reads without colour. A day
-/// with nothing logged has a dashed ring; one not yet here has none; today is a filled disc.
+/// with nothing logged has a light dashed ring, so the logged ones stand out; one still to come has none; today is a
+/// filled disc.
 private struct MarkRing: View {
     let mark: StripMark
     /// False where the mark's sentence stands beside it and says the date.
@@ -157,7 +168,7 @@ private struct MarkRing: View {
     var body: some View {
         ZStack {
             if !mark.isFuture {
-                Circle().strokeBorder(mark.logged ? Theme.primary.opacity(Theme.trackOpacity) : Theme.onSurfaceMuted,
+                Circle().strokeBorder(mark.logged ? Theme.primary.opacity(Theme.trackOpacity) : Theme.onSurfaceMuted.opacity(Theme.emptyMarkOpacity),
                                       style: StrokeStyle(lineWidth: Theme.markLine, dash: mark.logged ? [] : Theme.markDash))
                 Circle().inset(by: Theme.markLine / 2).trim(from: 0, to: mark.filled)
                     .stroke(Theme.primary, style: StrokeStyle(lineWidth: Theme.markLine, lineCap: .round))

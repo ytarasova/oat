@@ -35,6 +35,8 @@ enum Theme {
     static let markSize: CGFloat = 36
     static let markLine: CGFloat = 3
     static let markDash: [CGFloat] = [2, 3]
+    /// How faint the dashed ring of a day with nothing logged is, so the days with meals stand out.
+    static let emptyMarkOpacity = 0.5
     /// The ring fills clockwise from the top, as a clock's hand moves.
     static let markStart = Angle.degrees(-90)
     /// Room for a month's short name beside a year's row of weeks; grows with the person's text size.

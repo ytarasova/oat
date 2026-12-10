@@ -4,7 +4,8 @@ import Testing
 @testable import Oat
 
 // The overview: the day screen showing a week, a month or a year. Made-up trackers (`reach` a to 50, `limit` b under
-// 2300) and meals of `both` (10 a and 200 b per 100 g); a fixed clock and a calendar whose weeks start on Monday.
+// 2300) and meals of `both` (10 a and 200 b per 100 g); a fixed clock, and a UTC calendar whose weeks start on Monday
+// and whose dates are written in British English, unless a test says otherwise.
 
 private final class Clock: @unchecked Sendable {
     var now: Date
@@ -12,13 +13,17 @@ private final class Clock: @unchecked Sendable {
     func move(days: Int) { now = gregorian.date(byAdding: .day, value: days, to: now)! }
 }
 
-private let gregorian: Calendar = {
+private func calendar(firstWeekday: Int, locale: String) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "UTC")!
-    calendar.firstWeekday = 2
-    calendar.locale = Locale(identifier: "en_GB")
+    calendar.firstWeekday = firstWeekday
+    calendar.locale = Locale(identifier: locale)
     return calendar
-}()
+}
+
+private let gregorian = calendar(firstWeekday: 2, locale: "en_GB")
+/// Weeks from Sunday, dates written month first.
+private let american = calendar(firstWeekday: 1, locale: "en_US")
 
 private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
     gregorian.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
@@ -37,11 +42,11 @@ private let someMeals = [meal(date(2026, 12, 7), grams: 600), meal(date(2026, 12
 
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false, choices: [both])], mostGrams: 5000)
 
-@MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals) throws -> DayScreen {
+@MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
     let store = mealStore(try emptyPersonStore())
     for meal in meals { try store.log(meal) }
     return DayScreen(meals: store, trackers: [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)], foodUnit: "g",
-                     now: { clock.now }, calendar: { gregorian }, unavailable: { nil }, read: { _ in .meal(proposed) })
+                     now: { clock.now }, calendar: { calendar }, unavailable: { nil }, read: { _ in .meal(proposed) })
 }
 
 @MainActor private func marks(_ screen: DayScreen) -> [StripMark] { screen.strip.flatMap(\.marks).compactMap { $0 } }
@@ -60,19 +65,41 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.title == "2 to 8 June 2025")
     overview.show(date(2025, 12, 30))
     #expect(overview.title == "29 December 2025 to 4 January 2026")
-    overview.showToday()
+    overview.show(wednesday)
     overview.pick(.month)
-    #expect(overview.title == "December")
+    #expect(overview.title == "This month")
     overview.showBefore()
     #expect(overview.title == "November")
     overview.show(date(2025, 6, 3))
     #expect(overview.title == "June 2025")
     overview.pick(.year)
     #expect(overview.title == "2025")
-    overview.showToday()
-    #expect(overview.title == "2026")
+    overview.showAfter()
+    #expect(overview.title == "This year")
     #expect(PeriodKind.allCases.map(\.name) == ["Day", "Week", "Month", "Year"])
     #expect(overview.beforeLabel == "Year before" && overview.afterLabel == "Year after")
+}
+
+/// Dates follow the phone's language: an American phone writes the month first, and its weeks start on Sunday.
+@MainActor @Test func datesAreWrittenTheWayThePhonesLanguageWritesThem() throws {
+    let overview = try screen(in: american)
+    overview.pick(.week)
+    #expect(overview.title == "This week")
+    overview.showBefore()
+    overview.showBefore()
+    #expect(overview.title == "November 22 to 28")
+    overview.show(date(2026, 9, 29))
+    #expect(overview.title == "September 27 to October 3")
+    overview.show(date(2025, 6, 3))
+    #expect(overview.title == "June 1 to June 7, 2025")
+    overview.show(date(2025, 12, 30))
+    #expect(overview.title == "December 28, 2025 to January 3, 2026")
+    overview.show(wednesday)
+    #expect(marks(overview).map(\.sentence)[1] == "Monday, December 7, 2 of 2 targets met")
+    overview.pick(.day)
+    overview.showBefore()
+    overview.showBefore()
+    #expect(overview.title == "Monday, December 7")
 }
 
 @MainActor @Test func theArrowsMoveByThePeriodAndStopAtTheOneThatHoldsToday() throws {
@@ -88,12 +115,22 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
         overview.showAfter()
         #expect(overview.period == current && overview.day <= overview.today, "\(kind)")
     }
-    // From the Friday of last week, a week on is a Friday not yet here: the screen shows this week from today.
+    // From the Friday of last week, a week on is a Friday still to come: the screen shows this week from today.
     let overview = try screen()
     overview.pick(.week)
     overview.show(date(2026, 12, 4))
     overview.showAfter()
     #expect(overview.title == "This week" && overview.day == overview.today)
+}
+
+@MainActor @Test func backToTodayOpensTodaysDayFromAnyPeriod() throws {
+    for kind in [PeriodKind.week, .month, .year] {
+        let overview = try screen()
+        overview.pick(kind)
+        overview.showBefore()
+        overview.showToday()
+        #expect(overview.kind == .day && overview.isToday && overview.title == "Today", "\(kind)")
+    }
 }
 
 @MainActor @Test func theCalendarPicksADayAndShowsThePeriodThatHoldsIt() throws {
@@ -104,15 +141,15 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.title == "June")
     #expect(overview.day == date(2026, 6, 15, hour: 0))
     overview.show(date(2027, 1, 1))  // the future: today's month
-    #expect(overview.title == "December")
+    #expect(overview.title == "This month")
 }
 
-@MainActor @Test func aDayOrAWeekOpensFromTheStripAndOneNotYetHereDoesNot() throws {
+@MainActor @Test func aDayOrAWeekOpensFromTheStripAndOneStillToComeDoesNot() throws {
     let overview = try screen()
     overview.pick(.week)
     let week = marks(overview)
     #expect(week.count == 7)
-    overview.open(week[6])  // Sunday 13, not yet here
+    overview.open(week[6])  // Sunday 13, still to come
     #expect(overview.kind == .week)
     overview.open(week[0])
     #expect(overview.kind == .day)
@@ -125,15 +162,25 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.kind == .week)
     #expect(overview.title == "23 to 29 November")
     overview.pick(.year)
-    overview.open(try #require(marks(overview).last))  // the week of 28 December, not yet here
+    overview.open(try #require(marks(overview).last))  // the week of 28 December, still to come
     #expect(overview.kind == .year)
+}
+
+/// The first week of 2026 starts on 29 December 2025: opened from 2026's strip, the year around it is still 2026.
+@MainActor @Test func aYearsFirstWeekOpenedFromItsStripBelongsToThatYear() throws {
+    let overview = try screen()
+    overview.pick(.year)
+    overview.open(try #require(marks(overview).first))
+    #expect(overview.title == "29 December 2025 to 4 January 2026")
+    overview.pick(.year)
+    #expect(overview.title == "This year")
 }
 
 @MainActor @Test func aPeriodWithNoMealsSaysSoAndWhatToDoWithNoZeros() throws {
     let overview = try screen(meals: [])
     overview.pick(.week)
     #expect(overview.summary?.isEmpty == true)
-    #expect(overview.averageLine == nil && overview.metLine == nil)
+    #expect(overview.daysLine == nil && overview.metLine == nil && overview.averageHeading == nil)
     #expect(overview.emptyText == "Nothing logged this week yet. Type what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that week. Use the arrows or the calendar to find another, or go back to today.")
@@ -144,17 +191,20 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(marks(overview).allSatisfy { $0.caption.isEmpty && !$0.logged }, "an empty week shows a number")
 }
 
-@MainActor @Test func theAverageSaysWhichDaysItIsOverAndSoFarForThePeriodThatHoldsToday() throws {
+@MainActor @Test func theLinesSayHowManyDaysWereLoggedOfHowManyAndSoFarForThePeriodThatHoldsToday() throws {
     let overview = try screen()
     overview.pick(.week)
-    // 7 December (a 60, b 1200) and today so far (a 40, b 800): a 50 and b 1000 on an average day, both met.
-    #expect(overview.averageLine == "Average of the 2 days you logged so far")
+    // Monday 7 to today, Wednesday 9: three days so far, two of them logged. 7 December (a 60, b 1200) and today so far
+    // (a 40, b 800): a 50 and b 1000 on an average day, both met.
+    #expect(overview.daysLine == "2 of 3 days logged so far")
+    #expect(overview.averageHeading == "Daily average of those 2 days")
     #expect(overview.metLine == "2 of 2 targets met on an average day")
     #expect(overview.summary?.average?.amount("a") == 50)
     overview.pick(.month)
-    #expect(overview.averageLine == "Average of the 2 days you logged so far")
+    #expect(overview.daysLine == "2 of 9 days logged so far")
     overview.showBefore()
-    #expect(overview.averageLine == "Average of the 1 day you logged")
+    #expect(overview.daysLine == "1 of 30 days logged")
+    #expect(overview.averageHeading == "Daily average of that one day")
     #expect(overview.metLine == "2 of 2 targets met on an average day")
 }
 
@@ -166,9 +216,9 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.strip.count == 1)
     #expect(marks(overview).map(\.sentence) == [
         "Monday 7 December, 2 of 2 targets met", "Tuesday 8 December, nothing logged",
-        "Today, Wednesday 9 December, 1 of 2 targets met so far", "Thursday 10 December, not yet here",
-        "Friday 11 December, not yet here", "Saturday 12 December, not yet here", "Sunday 13 December, not yet here"])
-    #expect(marks(overview).map(\.caption) == ["2 of 2", "", "1 of 2", "", "", "", ""])
+        "Today, Wednesday 9 December, 1 of 2 targets met so far", "Thursday 10 December, still to come",
+        "Friday 11 December, still to come", "Saturday 12 December, still to come", "Sunday 13 December, still to come"])
+    #expect(marks(overview).map(\.caption) == ["2 of 2", "", "1 of 2 so far", "", "", "", ""])
     #expect(marks(overview).map(\.filled) == [1, 0, 0.5, 0, 0, 0, 0])
     #expect(marks(overview).map(\.name) == ["7", "8", "9", "10", "11", "12", "13"])
     #expect(marks(overview).map(\.isToday) == [false, false, true, false, false, false, false])
@@ -179,25 +229,43 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.strip.count == 5 && overview.strip.allSatisfy { $0.marks.count == 7 && $0.label == nil })
     #expect(overview.strip[0].marks[0] == nil && overview.strip[0].marks[1]?.name == "1")
     #expect(marks(overview).count == 31)
+    #expect(marks(overview)[8].caption == "1 of 2 so far")
 
     // A year: its weeks, a row for each month they start in, every row as long as the longest.
     overview.pick(.year)
-    #expect(overview.stripTitle == "Each week: targets met on an average day")
+    #expect(overview.stripTitle == "Each week, by its first day: targets met on an average day")
     #expect(overview.stripHeadings.isEmpty)
     #expect(overview.strip.count == 12 && overview.strip.first?.label == "Jan" && overview.strip.last?.label == "Dec")
     #expect(Set(overview.strip.map(\.marks.count)).count == 1)
     #expect(marks(overview).count == 53)
     #expect(marks(overview).first?.sentence == "Week of 29 December 2025, nothing logged")
-    #expect(marks(overview).contains { $0.sentence == "Week of 7 December, 2 of 2 targets met on an average day so far" })
+    #expect(marks(overview).contains { $0.sentence == "Week of 7 December, 2 of 2 targets met on an average day so far" && $0.caption == "2 of 2 so far" })
     #expect(marks(overview).contains { $0.sentence == "Week of 23 November, 2 of 2 targets met on an average day" })
-    #expect(marks(overview).last?.sentence == "Week of 28 December, not yet here")
+    #expect(marks(overview).last?.sentence == "Week of 28 December, still to come")
+}
+
+@MainActor @Test func theStripExplainsItsMarksInPlainWords() throws {
+    let overview = try screen()
+    overview.pick(.week)
+    #expect(overview.stripExplanation == "A ring fills as more of the day's targets are met. Dashed: nothing logged. Faint: still to come. Filled centre: today, which is not over yet.")
+    overview.pick(.year)
+    #expect(overview.stripExplanation == "Each ring is a week, named by its first day. It fills as more targets are met on an average day of that week. Dashed: nothing logged. Faint: still to come. Filled centre: this week, which is not over yet.")
+}
+
+/// A week from Sunday: the initials start on Sunday, and December 2026 has two empty places before Tuesday 1.
+@MainActor @Test func aWeekFromSundayHasItsInitialsAndItsMonthItsEmptyPlaces() throws {
+    let overview = try screen(in: american)
+    overview.pick(.week)
+    #expect(overview.stripHeadings == ["S", "M", "T", "W", "T", "F", "S"])
+    #expect(marks(overview).map(\.name) == ["6", "7", "8", "9", "10", "11", "12"])
+    overview.pick(.month)
+    #expect(overview.strip[0].marks.prefix(3).map { $0?.name } == [nil, nil, "1"])
+    #expect(overview.strip.count == 5 && overview.strip.allSatisfy { $0.marks.count == 7 })
 }
 
 @MainActor @Test func sendingAMealWhileAWeekIsShownMovesToTodayAndLogsItThere() async throws {
     let overview = try screen()
     overview.pick(.week)
-    overview.showBefore()
-    overview.showToday()
     overview.draft = "both"
     await overview.send()
     #expect(overview.kind == .day && overview.isToday, "the meal is read away from today's day")
@@ -232,6 +300,19 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     clock.move(days: 7)
     overview.checkToday()
     #expect(overview.title == "7 to 13 December", "a past week moved with the clock")
+}
+
+/// The week opened from the year's strip shows its first day, not today; it still follows today past midnight.
+@MainActor @Test func atMidnightAWeekOpenedFromTheYearFollowsToday() throws {
+    let clock = Clock(date(2026, 12, 13, hour: 23))
+    let overview = try screen(clock)
+    overview.pick(.year)
+    overview.open(try #require(marks(overview).first { $0.isToday }))
+    #expect(overview.title == "This week" && overview.day != overview.today)
+    clock.move(days: 1)
+    overview.checkToday()
+    #expect(overview.title == "This week")
+    #expect(overview.period.start == date(2026, 12, 14, hour: 0))
 }
 
 @MainActor @Test func theSwitchKeepsTheDayLookedAt() throws {
