@@ -276,9 +276,12 @@ final class DayFlowTests: XCTestCase {
         let marks = app.buttons.matching(identifier: "mark")
         XCTAssertTrue(marks.firstMatch.waitForExistence(timeout: 5), "no strip")
         let bar = app.textFields["meal"].exists ? app.textFields["meal"] : app.buttons["backToToday"]
-        for _ in 0..<20 where marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 {
+        for _ in 0..<20 {
+            // Read again each time, after the list settles: mid-scroll the marks can be missing from a snapshot.
+            guard marks.firstMatch.waitForExistence(timeout: 5) else { break }
+            guard marks.element(boundBy: marks.count - 1).frame.maxY > bar.frame.minY - 16 else { break }
             app.swipeUp()
-            sleep(1)  // the list settles before it is read again
+            sleep(1)
         }
     }
 
