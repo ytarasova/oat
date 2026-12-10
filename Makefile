@@ -64,10 +64,9 @@ foods:
 	unzip -o -q build/$(FDC).zip -d build
 	python3 tools/build_foods.py build/$(FDC) data
 
-# Walk the day screen in a simulator (OatUITests) and save a screenshot per step to shots/.
-# The app is removed first so the walk starts from an empty day. Reading a meal needs the on-device model:
-# where it is missing the walk saves the empty day, checks the screen says why, and skips the rest.
-# On CI (`CI=true`) the walk always stops at the empty day: the runner's model never answers.
+# Walk the day screen and settings in a simulator (OatUITests) and save a screenshot per step to shots/.
+# The app is removed first so the walk starts from an empty day. The walk reads meals from recorded answers that the
+# test runner serves on 127.0.0.1 (OatUITests/RecordedReader.swift), so it needs no key and no network, here and on CI.
 shots: data
 	xcodegen
 	mkdir -p shots
@@ -75,5 +74,5 @@ shots: data
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
-	TEST_RUNNER_ON_CI=$(CI) TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test $(AD_HOC)
+	TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test $(AD_HOC)
 	ls shots/*.png

@@ -1,55 +1,54 @@
 import XCTest
 
 /// Walks the day screen as a person would and saves a screenshot per step to `SHOTS_DIR`.
-/// It needs an empty day to start from: `make shots` removes the app first.
-/// Reading a meal needs the on-device model. Where it is missing (CI), the walk checks that the
-/// screen says so and stops there.
+/// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
+/// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
+/// needs no key and reaches no network. The answers name foods by their ids in the database; the walk reads the
+/// names from `data/foods.tsv`.
 final class DayFlowTests: XCTestCase {
+    private let meal = "a bowl of oats with milk"
+    private let noFood = "Oat found no food in that. Try naming what you ate."
+    // The messages the person reads for each refusal, as the app words them.
+    private let keyRefused = "OpenRouter did not accept your key. Check it in Settings. Your text is still here."
+    private let noCredit = "Your OpenRouter account has no credit left. Add some on the OpenRouter website, then try again. Your text is still here."
+    private let busy = "The service that reads meals is taking too many requests just now. Wait a minute, then try again. Your text is still here."
+    private let offline = "Oat needs a connection to read a meal. Your text is still here."
+    private let unknownFood = "Oat was given a food that is not in its food list. Try again, naming each food plainly. Your text is still here."
+    private let noKey = "Oat needs your OpenRouter key to read a meal. Add it in Settings. Your text is still here."
+
     @MainActor func testTypeAMealThenRemoveIt() throws {
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let reader = try RecordedReader()
         let app = XCUIApplication()
+        // A Keychain service of the walk's own that never holds a key, so the step with no reader address has none.
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Nothing logged yet. Type what you ate below."].exists, "the day is not empty; run through `make shots`")
         shot("1-empty-day")
 
-        if app.staticTexts["message"].exists {
-            XCTAssertFalse(app.textFields["meal"].isEnabled)
-            throw XCTSkip("No on-device model here: \(app.staticTexts["message"].label)")
-        }
-        // The CI runner's simulator says a model is there and then never answers, so the walk stops at the empty day on CI.
-        if ProcessInfo.processInfo.environment["ON_CI"] == "true" { throw XCTSkip("On CI: no on-device model answers here") }
-
+        // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
+        let foods = try recordedFoods()
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 3))
         app.textFields["meal"].tap()
-        // Two foods, one with a value USDA lacks, so the walk meets "at least". The stripped reader drops the oats from
-        // "a bowl of oats with milk"; the hosted reader that replaces it brings that sentence back.
-        app.textFields["meal"].typeText("oats and milk")
+        app.textFields["meal"].typeText(meal)
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 120), "no proposal")
+        XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "nothing says the meal is being read")
+        XCTAssertFalse(app.buttons["sendMeal"].exists, "the send control can be pressed again while the meal is read")
+        shot("2a-reading")
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         XCTAssertTrue(app.staticTexts["Is this right?"].exists)
+        XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer")
+        XCTAssertTrue(String(decoding: reader.requests[1], as: UTF8.self).contains(#""role":"tool""#), "the lookup's foods were not sent back")
+        // Each food the answer names, by the database's name, at the answer's grams.
+        let cards = app.buttons.matching(identifier: "food")
+        let amounts = app.textFields.matching(identifier: "amount")
+        XCTAssertEqual(cards.count, foods.count)
+        for (index, food) in foods.enumerated() {
+            XCTAssertTrue(cards.element(boundBy: index).label.contains(food.name), "card \(index) shows \(cards.element(boundBy: index).label), not \(food.name)")
+            XCTAssertEqual(Double(amounts.element(boundBy: index).value as? String ?? ""), food.grams)
+        }
         shot("2-is-this-right")
-
-        // The foods read depend on the on-device model; the walk names none, so it checks the same flow whatever is read.
-        let food = app.buttons.matching(identifier: "food").firstMatch
-        let chosen = food.label
-        food.tap()
-        let rows = app.buttons.matching(NSPredicate(format: "identifier != %@", "food"))
-        let selected = rows.matching(NSPredicate(format: "selected == true")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), "the menu does not mark the food chosen")
-        let selectedName = selected.label
-        XCTAssertTrue(chosen.contains(selectedName), "the menu marks \(selectedName), not the food chosen")
-        shot("2b-other-foods")
-        // The longest name on offer, picked: the card shows it whole, however the menu cuts it.
-        let others = rows.matching(NSPredicate(format: "selected == false AND label CONTAINS %@", ","))
-        let other = (0..<others.count).map { others.element(boundBy: $0) }.max { $0.label.count < $1.label.count }!
-        let otherName = other.label
-        other.tap()
-        XCTAssertTrue(food.waitForExistence(timeout: 5))
-        XCTAssertTrue(food.label.contains(otherName), "the card shows \(food.label), not the food picked")
-        shot("2c-picked")
-        food.tap()  // and back to the food first read
-        rows.matching(NSPredicate(format: "label == %@", selectedName)).firstMatch.tap()
-        XCTAssertEqual(food.label, chosen)
 
         // Changing an amount recomputes the meal's nutrition at once; an impossible amount blocks logging.
         // Two calorie rows exist while the sheet is up: the day's behind it, then the meal's.
@@ -57,7 +56,6 @@ final class DayFlowTests: XCTestCase {
         let before = calories.label
         // Whatever the day's target is, the empty day starts at 0.
         XCTAssertFalse(before.contains(", 0 of "), "the meal's calories read as an empty day: \(before)")
-        let amounts = app.textFields.matching(identifier: "amount")
         let grams = amounts.element(boundBy: amounts.count - 1)
         grams.tap()
         grams.typeText("0")
@@ -84,19 +82,59 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-calories"].firstMatch.label, before, "the day does not show the meal's calories")
         shot("3-logged")
 
+        // One of the recorded foods lacks a value in the USDA data, so the day meets "at least".
         app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "\"At least\" means")).firstMatch.waitForExistence(timeout: 5), "no explanation of at least")
         shot("3b-at-least")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
 
+        reader.queue(.file("no-food"))
         app.textFields["meal"].tap()
         app.textFields["meal"].typeText("asdf qwer")
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.staticTexts["message"].waitForExistence(timeout: 120))
-        XCTAssertEqual(app.staticTexts["message"].label, "Oat found no food in that. Try naming what you ate.")
+        expectMessage(app, noFood)
         XCTAssertEqual(app.textFields["meal"].value as? String, "asdf qwer", "the typed text was lost")
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "something was logged")
         shot("4-nothing-found")
+
+        // Each refusal says which it is and what to do; the text stays, nothing is offered and nothing is logged.
+        retype(app, meal)
+        for (answer, message, name) in [(RecordedReader.Answer.status(401), keyRefused, "4c-key-refused"), (.status(402), noCredit, "4d-no-credit"),
+                                         (.status(429), busy, "4e-too-many-requests"), (.closed, offline, "4f-no-connection"),
+                                         (.file("unknown-food"), unknownFood, "4g-unknown-food")] {
+            reader.queue(answer)
+            app.buttons["sendMeal"].tap()
+            expectMessage(app, message)
+            XCTAssertEqual(app.textFields["meal"].value as? String, meal, "\(name): the typed text was lost")
+            XCTAssertFalse(app.buttons["log"].exists, "\(name): a meal was offered")
+            XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "\(name): something was logged")
+            shot(name)
+        }
+        XCTAssertTrue(reader.allGiven)
+
+        // With no reader address the app asks OpenRouter, and with no key kept it says so before anything is sent.
+        let served = reader.requests.count
+        app.terminate()
+        app.launchEnvironment["OAT_READER_URL"] = nil
+        app.launch()
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        guard !app.staticTexts["keyKept"].exists else {
+            return XCTFail("a key is kept under the walk's Keychain service; the walk stops before it is sent to OpenRouter")
+        }
+        app.buttons["settingsDone"].tap()
+        app.textFields["meal"].tap()
+        app.textFields["meal"].typeText(meal)
+        app.buttons["sendMeal"].tap()
+        expectMessage(app, noKey)
+        XCTAssertEqual(app.textFields["meal"].value as? String, meal, "the typed text was lost")
+        XCTAssertEqual(reader.requests.count, served)
+        shot("4h-no-key")
+        app.terminate()
+        app.launchEnvironment["OAT_READER_URL"] = reader.address
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
 
         // Yesterday holds none of today's meals and takes no new ones; stepping back to today finds the meal again.
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "tomorrow can be opened")
@@ -139,6 +177,7 @@ final class DayFlowTests: XCTestCase {
         sleep(1)
         shot("6b-calendar-dark")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
+        proposalThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-proposal-dark", "6d-message-dark"))
         XCUIDevice.shared.appearance = .light
 
         app.terminate()
@@ -157,6 +196,56 @@ final class DayFlowTests: XCTestCase {
         done.tap()
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
+        proposalThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-proposal-largest-text", "7d-message-largest-text"))
+        XCTAssertTrue(reader.allGiven)
+    }
+
+    /// Reads the meal and shows the proposal, closes it, then sends the same text to `refusal` and shows its message.
+    @MainActor private func proposalThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
+                                                message: String, shots: (proposal: String, message: String)) {
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"), refusal)
+        app.textFields["meal"].tap()
+        app.textFields["meal"].typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
+        sleep(1)
+        shot(shots.proposal)
+        app.buttons["cancel"].tap()
+        XCTAssertTrue(app.buttons["sendMeal"].waitForExistence(timeout: 5))
+        app.buttons["sendMeal"].tap()
+        expectMessage(app, message)
+        shot(shots.message)
+    }
+
+    /// Waits for the day's message to say `text`.
+    @MainActor private func expectMessage(_ app: XCUIApplication, _ text: String) {
+        let message = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "message", text)).firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 30),
+                      "expected \"\(text)\"; the day says \"\(app.staticTexts["message"].exists ? app.staticTexts["message"].label : "nothing")\"")
+    }
+
+    /// Replaces what the meal field holds with `text`.
+    @MainActor private func retype(_ app: XCUIApplication, _ text: String) {
+        let field = app.textFields["meal"]
+        field.tap()
+        let held = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count) + text)
+    }
+
+    /// The foods and grams the recorded answer gives, each food by its name in `data/foods.tsv`.
+    private func recordedFoods() throws -> [(name: String, grams: Double)] {
+        let url = try XCTUnwrap(Bundle(for: RecordedReader.self).url(forResource: "oats-and-milk", withExtension: "json"))
+        let completion = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let message = (completion["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]
+        let content = try XCTUnwrap(message?["content"] as? String)
+        let answer = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(content.utf8)) as? [String: Any])
+        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
+        let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
+        return try XCTUnwrap(answer["foods"] as? [[String: Any]]).map { food in
+            let id = try XCTUnwrap(food["id"] as? Int)
+            let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
+            return (String(row.split(separator: "\t")[1]), try XCTUnwrap(food["grams"] as? Double))
+        }
     }
 
     @MainActor private func shot(_ name: String) {
