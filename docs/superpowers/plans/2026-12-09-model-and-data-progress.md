@@ -5,7 +5,7 @@ every state change, then committed and pushed.
 
 **Now (2026-12-10 22:09 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 22:09 UTC
+Watched: 2026-12-10 22:16 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -98,6 +98,8 @@ would hit reads "general: <commit or PR>", for a kit session to carry to loopkit
 | 2026-12-10 | "please remove all the stupid wording around openrouter, etc."; "nobody needs to know the implementation details there" | lessons, "A screen says what a person must do, not how the app works": PR #14. general: PR #14. The wording itself is being cut on chat/approval-s2 |
 
 ## Rulings
+
+- Owner, 2026-12-10, looking at the new main screen on the simulator: "also, can you have meal cards expandable / showing daily contricution; and I don't see the threads like thing". The thread (frames group D) had been left out of the first build. Now being built on branch `meal/thread` (worktree `p6s2`, stacked on `home/paged-card`): a logged meal's card opens on tap, shows what that meal gives toward the day on the same paged card, the bar reads "Change this meal", each change is kept ("Changed N times"), and a corrected meal replaces what Oat learned.
 
 - Owner, 2026-12-10, on the design frames for the next plan (https://claude.ai/artifact/B6b5YGi37DLNMp9CkZYv5s): "yes I like 'Today v' option". The title is the control: "Today ⌄" opens Day, Week, Month, Year and, under a divider, Settings; the four-button bar and the gear go. The frames also show the paged nutrition card (Main, Limits, Vitamins, Minerals), the rings under it, and the meal card as the thread. Open from the frames' own notes, for the plan to settle: the group names in the data ("Macros", "Stay under") become "Main", "Limits"; how a waiting meal works when the meal card is the thread; the paged card's height at the largest text.
 
