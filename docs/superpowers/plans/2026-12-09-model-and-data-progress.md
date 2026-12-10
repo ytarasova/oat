@@ -27,7 +27,7 @@ Written before it starts, removed when it lands: each dispatched implementer and
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
 - Plan 1 step 3, `make nodata`: branch `data/app-db-s3`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p1s3`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p1s3.md`, sonnet, 40m
-- Plan 4 step 1, sums over a period: branch `overview/periods-s1` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s1.md`, sonnet, 1h
+- Plan 4 step 2, the overview screen: branch `overview/periods-s2` (plan branch `overview/periods`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p4s2`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p4s2.md`, opus, 2h
 - Plan 2 step 1, the match list and its check: branch `reader/hosted-s1` (plan branch `reader/hosted`), worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p2s1`, brief `/private/tmp/claude-501/s/498073474943/scratchpad/briefs/p2s1.md`, opus, 1h 30m
 
 ## What is left
@@ -56,6 +56,27 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 1 step 1: the reference database and `make data` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.1.md)
 - [x] Plan 1 step 2: the layers (Model, Persistence, the day screen on a screen model); the enum and word lists deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.2.md)
 - [x] Plan 1 step 3: `make nodata` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/1.3.md)
+- [ ] Plan 1: whole-branch review and PR
+- [ ] Plan 2 step 1: `data/match.tsv` and `make match`
+- [ ] Plan 2 step 2: the hosted reader service
+- [ ] Plan 2 step 3: every answer checked before it is shown
+- [ ] Plan 2 step 4: the key in settings, `make secrets`
+- [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
+- [ ] Plan 2: whole-branch review and PR
+- [ ] Plan 3 step 1: the chat screen model and reply view; the sheet deleted
+- [ ] Plan 3 step 2: learning dishes and food choices
+- [ ] Plan 3 step 3: "Forget what Oat learned"
+- [ ] Plan 3 step 4: the chat walk and its UX review
+- [ ] Plan 3: whole-branch review and PR
+- [x] Plan 4 step 1: sums over a period (docs/superpowers/plans/2026-12-09-model-and-data-evidence/4.1.md)
+- [ ] Plan 4 step 2: the overview screen model and view
+- [ ] Plan 4 step 3: trackers in settings
+- [ ] Plan 4 step 4: the walk through four periods and its UX review
+- [ ] Plan 4: whole-branch review and PR
+- [ ] Plan 5 step 1: the speech service
+- [ ] Plan 5 step 2: the microphone in the input bar
+- [ ] Plan 5 step 3: the voice walk and its UX review
+- [ ] Plan 5: whole-branch review and PR
 - [ ] G1 unit tests
 - [ ] G2 no domain data in code
 - [ ] G3 the walk
