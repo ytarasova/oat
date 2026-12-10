@@ -1,8 +1,9 @@
+import AVFoundation
 import Speech
 import Testing
 @testable import Oat
 
-private struct Busy: Error {}
+private struct Broken: Error {}
 
 /// Stands in for the phone: its answers to the permission questions, whether it can recognise on the phone, and a
 /// recogniser a test speaks through. No microphone is used.
@@ -10,29 +11,36 @@ private struct Busy: Error {}
     var microphone = true
     var speech = SFSpeechRecognizerAuthorizationStatus.authorized
     var onDevice = true
-    var startFails = false
+    var startFailure: (any Error)?
+    /// How long a stop waits for the last words.
+    var wait = Duration.zero
     /// Runs while the microphone question is open, as a person tapping again before answering does.
     var whileAsking: () async -> Void = {}
+    /// Runs when a stop asks the recogniser for its last words.
+    var onFinish: () -> Void = {}
+    private(set) var asked = 0
     private(set) var started = 0
+    private(set) var finished = 0
     private(set) var released = 0
+    /// What the listener asked to be called when the app leaves the foreground.
+    private(set) var leave: (@MainActor () -> Void)?
     /// One recogniser per start, oldest first.
     private var recognisers: [(Listener.Heard) -> Void] = []
 
     func listener() -> Listener {
-        Listener(microphone: { await self.whileAsking(); return self.microphone }, speech: { self.speech }, onDevice: { self.onDevice },
+        Listener(microphone: { self.asked += 1; await self.whileAsking(); return self.microphone },
+                 speech: { self.speech }, onDevice: { self.onDevice },
                  record: { hear in
-                     if self.startFails { throw Busy() }
+                     if let failure = self.startFailure { throw failure }
                      self.started += 1
                      self.recognisers.append(hear)
-                     return { self.released += 1 }
-                 })
+                     return Listener.Recording(finish: { self.finished += 1; self.onFinish() }, release: { self.released += 1 })
+                 },
+                 lastWordsWait: wait, leavesForeground: { self.leave = $0 })
     }
 
     /// The newest recogniser says `heard`, or the one from start number `start`.
-    func say(_ heard: Listener.Heard, start: Int? = nil) {
-        guard !recognisers.isEmpty else { return }
-        recognisers[(start ?? recognisers.count) - 1](heard)
-    }
+    func say(_ heard: Listener.Heard, start: Int? = nil) { recognisers[(start ?? recognisers.count) - 1](heard) }
 }
 
 @MainActor @Test func wordsArriveInOrderAndTheLastStayAfterStop() async {
@@ -43,7 +51,7 @@ private struct Busy: Error {}
         phone.say(.words(words))
         #expect(listener.words == words)
     }
-    listener.stop()
+    await listener.stop()
     #expect(!listener.isListening)
     #expect(listener.words == "two eggs and toast")
     #expect(listener.message == nil)
@@ -52,11 +60,41 @@ private struct Busy: Error {}
     #expect(listener.words == "two eggs and toast")
 }
 
+@MainActor @Test func theLastWordsAfterStopAreKeptAndNothingAfterThem() async {
+    let phone = Phone()
+    phone.wait = .seconds(5)
+    phone.onFinish = { Task { phone.say(.final("two eggs and toast")); phone.say(.words("two eggs and toast and")); phone.say(.final("later")) } }
+    let listener = phone.listener()
+    await listener.start()
+    phone.say(.words("two eggs and"))
+    let clock = ContinuousClock(), began = clock.now
+    await listener.stop()
+    #expect(clock.now - began < .seconds(5), "the stop waited out its bound")
+    #expect(listener.words == "two eggs and toast")
+    #expect(phone.finished == 1)
+    #expect(phone.released == 1)
+    #expect(!listener.isListening)
+}
+
+@MainActor @Test func noLastWordsWithinTheWaitStillLetsGo() async {
+    let phone = Phone()
+    phone.wait = .milliseconds(50)
+    let listener = phone.listener()
+    await listener.start()
+    phone.say(.words("a pear"))
+    await listener.stop()
+    #expect(phone.finished == 1)
+    #expect(phone.released == 1)
+    #expect(listener.words == "a pear")
+    phone.say(.final("a pear and"))  // too late
+    #expect(listener.words == "a pear")
+}
+
 @MainActor @Test func theRecogniserEndingOnItsOwnKeepsTheWords() async {
     let phone = Phone(), listener = phone.listener()
     await listener.start()
     phone.say(.words("a coffee"))
-    phone.say(.ended)
+    phone.say(.final("a coffee"))
     #expect(!listener.isListening)
     #expect(listener.words == "a coffee")
     #expect(listener.message == nil)
@@ -70,7 +108,12 @@ private struct Busy: Error {}
         ("This phone's rules do not allow speech recognition. You can still type the meal.", { $0.speech = .restricted }),
         ("This phone cannot turn speech into words on the phone for its language, so Oat does not listen. You can still type the meal.",
          { $0.onDevice = false }),
-        ("The microphone did not start. Another app may be using it. Try again.", { $0.startFails = true }),
+        ("This phone cannot turn speech into words on the phone for its language, so Oat does not listen. You can still type the meal.",
+         { $0.startFailure = Listener.Failure.notOnDevice }),
+        ("Oat found no microphone it can use. You can still type the meal.", { $0.startFailure = Listener.Failure.noMicrophone }),
+        ("The microphone is in use by a call or another app. Try again when it is free.", { $0.startFailure = Listener.Failure.inUse }),
+        ("The microphone did not start. Try again.", { $0.startFailure = Listener.Failure.didNotStart }),
+        ("The microphone did not start. Try again.", { $0.startFailure = Broken() }),
     ]
     for (message, refuse) in refusals {
         let phone = Phone()
@@ -89,8 +132,6 @@ private struct Busy: Error {}
     let listener = phone.listener()
     await listener.start()
     #expect(phone.started == 0)
-    phone.say(.words("anything"))
-    #expect(listener.words == "")
 }
 
 @MainActor @Test func aStartWhileListeningDoesNotStartTwice() async {
@@ -103,14 +144,16 @@ private struct Busy: Error {}
     #expect(listener.isListening)
 
     let asking = Phone(), second = asking.listener()
-    asking.whileAsking = { await second.start() }  // a second tap while the first waits for permission
+    // A second tap while the first waits for permission; only once, so a broken guard fails here instead of looping.
+    asking.whileAsking = { asking.whileAsking = {}; await second.start() }
     await second.start()
+    #expect(asking.asked == 1)
     #expect(asking.started == 1)
 }
 
 @MainActor @Test func aStopWhileAskingForPermissionListensToNothing() async {
     let phone = Phone(), listener = phone.listener()
-    phone.whileAsking = { listener.stop() }
+    phone.whileAsking = { await listener.stop() }
     await listener.start()
     #expect(phone.started == 0)
     #expect(!listener.isListening)
@@ -118,12 +161,12 @@ private struct Busy: Error {}
 
 @MainActor @Test func aStopWhenNotListeningIsHarmless() async {
     let phone = Phone(), listener = phone.listener()
-    listener.stop()
+    await listener.stop()
     #expect(!listener.isListening)
     #expect(phone.released == 0)
     await listener.start()
-    listener.stop()
-    listener.stop()
+    await listener.stop()
+    await listener.stop()
     #expect(phone.released == 1)
 }
 
@@ -156,4 +199,51 @@ private struct Busy: Error {}
     phone.say(.failed, start: 1)  // the first recogniser, cancelled, reports an error late
     #expect(listener.isListening)
     #expect(listener.message == nil)
+}
+
+@MainActor @Test func leavingTheForegroundLetsGoAndKeepsTheWords() async throws {
+    let phone = Phone(), listener = phone.listener()
+    await listener.start()
+    phone.say(.words("an apple"))
+    let leave = try #require(phone.leave)
+    leave()
+    #expect(!listener.isListening)
+    #expect(phone.released == 1)
+    #expect(listener.words == "an apple")
+    #expect(listener.message == nil)
+}
+
+@MainActor @Test func aListenerThatGoesAwayLetsGo() async {
+    let phone = Phone()
+    var listener: Listener? = phone.listener()
+    await listener?.start()
+    #expect(phone.released == 0)
+    listener = nil
+    #expect(phone.released == 1)
+}
+
+/// The system calls these on its own threads. Each is called here from a background queue: one that assumed the
+/// main actor would trap and stop the test run.
+@MainActor @Test func theClosuresGivenToTheSystemRunOffTheMainThread() async throws {
+    final class Heard { var all: [Listener.Heard] = [] }
+    let heard = Heard()
+    let hear: @MainActor (Listener.Heard) -> Void = { heard.all.append($0) }
+    let status = await withCheckedContinuation { done in
+        DispatchQueue.global().async {
+            #expect(!Thread.isMainThread)
+            let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+            Listener.tap(into: SFSpeechAudioBufferRecognitionRequest())(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1)!,
+                                                                         AVAudioTime(sampleTime: 0, atRate: 16_000))
+            Listener.results(to: hear)(nil, Broken())
+            Listener.results(to: hear)(nil, nil)
+            let interruptions = Listener.interruptions(to: hear)
+            for kind in [AVAudioSession.InterruptionType.began, .ended] {
+                interruptions(Notification(name: AVAudioSession.interruptionNotification, userInfo: [AVAudioSessionInterruptionTypeKey: kind.rawValue]))
+            }
+            Listener.answer(done)(.restricted)
+        }
+    }
+    await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }  // the hops to the main queue ran
+    #expect(status == .restricted)
+    #expect(heard.all == [.failed, .interrupted])
 }
