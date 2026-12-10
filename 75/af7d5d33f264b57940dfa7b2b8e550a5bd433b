@@ -1,0 +1,19 @@
+README.md
+  s_1548f980d6d86c::t_2204ce40b36b26 7-9,29-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75af7d5d33f264b57940dfa7b2b8e550a5bd433b",
+  "prompts": {},
+  "sessions": {
+    "s_1548f980d6d86c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1548f980d6d86c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
