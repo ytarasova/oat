@@ -1,0 +1,21 @@
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/5.2.md
+  s_fdd7bb33349028::t_9579fb3ba27040 1-165
+docs/superpowers/plans/2026-12-09-model-and-data-progress.md
+  s_fdd7bb33349028::t_69bb419dfd4887 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a36e0d939e75bd44cb0e8f804cdfb1ea652129d",
+  "prompts": {},
+  "sessions": {
+    "s_fdd7bb33349028": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_fdd7bb33349028",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
