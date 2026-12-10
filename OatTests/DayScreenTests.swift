@@ -256,6 +256,20 @@ private final class Zone: @unchecked Sendable {
     // A pasted list is joined, not sent.
     #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk"))
     #expect(!DayScreen.isReturn(from: "", to: "oats\nmilk\n"))
+    // A paste whose only line break ends it reads as return.
+    #expect(DayScreen.isReturn(from: "", to: "oats and milk\n"))
+    // A correction that comes with a line break inside the text is not return.
+    #expect(!DayScreen.isReturn(from: "i dont eat", to: "i don't\n eat"))
+}
+
+@MainActor @Test func returnInAnEmptyFieldSendsNothing() async throws {
+    let day = try screen { _ in Issue.record("read an empty field"); return .nothingFound }
+    #expect(DayScreen.isReturn(from: "", to: "\n"))
+    // The view joins the lines, which leaves nothing to send.
+    day.draft = "\n".split(whereSeparator: \.isNewline).joined(separator: " ")
+    #expect(!day.canSend)
+    await day.send()
+    #expect(day.notice == nil)
 }
 
 /// Counts the readings started.
