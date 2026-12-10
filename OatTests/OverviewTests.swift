@@ -392,6 +392,20 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     #expect(overview.pages.map(\.perRow) == [1, 2])
 }
 
+/// The page shown is always one of the pages: when its group goes, the page after it takes its place, or the one
+/// before when it was the last; a group gone before it leaves it shown. Nil is the first page.
+@Test func thePageShownStaysAPageWhenGroupsGo() {
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reach, defaultTarget: 5, colour: "", perRow: 2)
+    let all = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), Tracker(nutrient: other, target: 5)])
+    func without(_ names: String...) -> [TrackerGroup] { all.filter { !names.contains($0.name) } }
+    #expect(TrackerGroup.shown("Three", before: all, after: without("Three")) == "Two")
+    #expect(TrackerGroup.shown("Two", before: all, after: without("Two")) == "Three")
+    #expect(TrackerGroup.shown("One", before: all, after: without("One", "Two")) == "Three")
+    #expect(TrackerGroup.shown("Three", before: all, after: without("One")) == "Three")
+    #expect(TrackerGroup.shown(nil, before: all, after: without("One")) == nil)
+    #expect(TrackerGroup.shown("Two", before: all, after: []) == nil)
+}
+
 @MainActor @Test func theSwitchKeepsTheDayLookedAt() throws {
     let overview = try screen()
     overview.show(date(2026, 3, 18))

@@ -138,6 +138,33 @@ final class TrackersFlowTests: XCTestCase {
         sleep(1)
         shot("t8b-day-default-again")
 
+        // Every tracker of the last group hidden while its page is shown: the card shows the page before it, as tall as
+        // that page is.
+        let groups = rows.map(\.row.group).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+        let last = try XCTUnwrap(groups.last), previous = groups[groups.count - 2]
+        let pager = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+        app.showPage(previous)
+        let previousHeight = app.settled(pager).height
+        app.showPage(last)
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == last {
+            let hideRow = app.buttons["hide-\(row.key)"]
+            // The last rows cannot come as high as the keyboard's place: no field is typed in here.
+            reveal(app, hideRow, above: 0.9)
+            hideRow.tap()
+            XCTAssertTrue(app.buttons["show-\(row.key)"].waitForExistence(timeout: 5))
+        }
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
+        let names = pager.descendants(matching: .any).matching(identifier: "pageName")
+        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), Array(groups.dropLast()), "the hidden group is still a page")
+        let inColumn = names.allElementsBoundByIndex.filter { (0..<app.frame.width / 2).contains(app.settled($0).minX) }.map(\.label)
+        XCTAssertEqual(inColumn, [previous], "the card does not show the page before the hidden group")
+        XCTAssertEqual(app.settled(pager).height, previousHeight, "the card is not as tall as the page it shows")
+        shot("t8c-group-hidden")
+
         // Dark, then the largest text, with the hidden tracker still hidden.
         XCUIDevice.shared.appearance = .dark
         app.choose("settings")

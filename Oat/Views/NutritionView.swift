@@ -48,6 +48,8 @@ struct NutritionView: View {
         .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
         .padding(.horizontal, -Theme.screenPadding)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it.
+        .onChange(of: pages) { before, after in shown = TrackerGroup.shown(shown, before: before, after: after) }
         .animation(reduceMotion ? nil : .default, value: height)
         .accessibilityIdentifier("pages")
     }

@@ -100,7 +100,7 @@ extension XCUIApplication {
     private var slop: CGFloat { 16 }
 
     /// The element's frame once two readings a tenth of a second apart agree, or after two seconds.
-    @MainActor private func settled(_ element: XCUIElement) -> CGRect {
+    @MainActor func settled(_ element: XCUIElement) -> CGRect {
         var last = element.frame
         for _ in 0..<20 {
             usleep(100_000)

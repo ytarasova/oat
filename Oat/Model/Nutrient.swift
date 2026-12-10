@@ -39,6 +39,14 @@ struct TrackerGroup: Equatable, Sendable {
             }
         }
     }
+
+    /// The page to show, by name, once the pages change from `before` to `after`: the one shown while it is still a
+    /// page; when its group went, the first after it that is still a page, else the last. Nil is the first page.
+    static func shown(_ name: String?, before: [TrackerGroup], after: [TrackerGroup]) -> String? {
+        guard let name, !after.contains(where: { $0.id == name }) else { return name }
+        let following = before.drop { $0.id != name }.first { page in after.contains { $0.id == page.id } }
+        return (following ?? after.last)?.id
+    }
 }
 
 /// A nutrient shown on the day, with the daily amount it is measured against.
