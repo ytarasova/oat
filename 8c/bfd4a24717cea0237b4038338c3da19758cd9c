@@ -1,0 +1,27 @@
+DESIGN.md
+  s_7ea4f937646dc2::t_8807126c57312e 265-266
+Oat/Screens/DayScreen.swift
+  s_7ea4f937646dc2::t_5489f838d9a973 326-330,362
+Oat/Views/PeriodView.swift
+  s_7ea4f937646dc2::t_5f5eb7df43bccb 143-144,148,183-184
+OatTests/OverviewTests.swift
+  s_7ea4f937646dc2::t_4c890dfda1c7d9 107,247-249
+OatUITests/DayFlowTests.swift
+  s_7ea4f937646dc2::t_895754c03b0b2c 191-193,195-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8cbfd4a24717cea0237b4038338c3da19758cd9c",
+  "prompts": {},
+  "sessions": {
+    "s_7ea4f937646dc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7ea4f937646dc2",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
