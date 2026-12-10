@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 01:03 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-10 01:22 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 01:03 UTC
+Watched: 2026-12-10 01:22 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -132,3 +132,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 00:43 UTC: PR #11 build check failed on CI: a NUL-byte test passed on Python 3.9 here and failed on CI's newer Python; fixed by me at 2d95524 (bad bytes checked before parsing; Python tests pass on 3.9 and 3.12; not read by a reviewer, said in the PR body); CI rerunning. Step 2.1 final at 9b9c3b3 (my rerun: 55 Python tests, baseline 6 of 50); review by its opus reviewer over five rounds: no open finding; owner read: no object at e41f134; merged into reader/hosted with plan 1's head at 01edc7e (one README conflict resolved by hand; app builds, Python tests pass, make match 6 of 50 after the merge). Ruling: the match list may grow and G4 is every row. Steps 2.2 and 2.3 dispatched together on reader/hosted-s2, opus
 - 2026-12-10 00:54 UTC: PR #11 second CI failure (rollback did not undo a failed save on CI's simulator): fixed at f1fe5dd, each store change in a context of its own; reviewer read both CI fixes, 1 note on a comment, fixed at b65246d; CI running on b65246d. Step 4.2 at f2cc508: my rerun 63 Python and 89 Swift tests, lint 0 errors, twelve new screenshots read; code review 7 findings (1 must-fix: the walk fails on the first day of a week), UX review passes with 6 should-fix, owner read 5 objects; seventeen fixes sent back with a merge of plan 1's head
 - 2026-12-10 01:03 UTC: PR #11 (plan 1) green on b65246d (build, design, secrets, check-pr) and landed into main as 0f61aee by land-stack, under the owner's words that pull requests merge as they pass; branch data/app-db deleted; its body kept as evidence 1.5.md
+- 2026-12-10 01:22 UTC: steps 2.2 and 2.3 at e7d592a: my rerun 112 Python and 89 Swift tests; code review 6 findings (1 must-fix: the shared URL session follows redirects, so the key could leave OpenRouter's host), owner read 5 objects; ten fixes sent back. The owner said a local model may be used for testing: Qwen (unsloth/Qwen4-35B-A3B-MLX-4bit) served on 127.0.0.1:8089 from a scratchpad script outside the repo; make match now takes OAT_READER_URL and OAT_READER_MODEL; a 50-row run against it is going. It does not stand in for G4, which names the hosted model
