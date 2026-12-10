@@ -1,0 +1,21 @@
+Oat/Views/NutritionView.swift
+  s_3e0cbbf39b8fd1::t_470e5809ebcc15 33,37,40-42,112-119
+OatUITests/DayFlowTests.swift
+  s_3e0cbbf39b8fd1::t_7879b011eb91fe 176-178,494-497,499
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "86b6fc4042ae96f69a2babecc08a50ca17bfb93f",
+  "prompts": {},
+  "sessions": {
+    "s_3e0cbbf39b8fd1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3e0cbbf39b8fd1",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
