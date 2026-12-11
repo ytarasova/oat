@@ -988,7 +988,8 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no keyboard")
         XCTAssertTrue(waitUntil { save.isHittable && app.settled(save).maxY <= app.buttons["doneChanging"].frame.minY },
                       "Save change is out of sight with the keyboard up: \(save.frame), Done at \(app.buttons["doneChanging"].frame)")
-        putKeyboardAway(app)
+        // The drag that puts the keyboard away moves the day: Save change is brought back above the bar to be tapped.
+        app.scroll(save, into: aboveBar(app))
         save.tap()
 
         // Saved in place: the day's numbers follow, the card lists the skim milk, and it says it changed once.
