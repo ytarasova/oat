@@ -1,3 +1,4 @@
+import notify
 import os
 import SwiftData
 import SwiftUI
@@ -32,6 +33,26 @@ struct OatApp: App {
             }
         }
     }
+
+    #if DEBUG
+    /// Lets the walk turn a debug build dark and light while it runs, by a system-wide signal the test runner posts.
+    /// The phone's own setting is not used: on CI's simulator, and on a new one here, setting it changed the setting
+    /// and no app redrew, so every dark frame came out light. A release build has none of this and follows the phone.
+    /// It sets the style on the app's windows, so a sheet that is open turns with the screen under it.
+    init() {
+        var dark: Int32 = 0, light: Int32 = 0  // Never cancelled: they last the app's life, in a debug build only.
+        notify_register_dispatch("app.oat.Oat.walk.dark", &dark, .main) { _ in Self.turn(.dark) }
+        notify_register_dispatch("app.oat.Oat.walk.light", &light, .main) { _ in Self.turn(.unspecified) }
+    }
+
+    private static func turn(_ style: UIUserInterfaceStyle) {
+        MainActor.assumeIsolated {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            }
+        }
+    }
+    #endif
 
     struct CannotOpen: Error {
         /// What the person reads.
