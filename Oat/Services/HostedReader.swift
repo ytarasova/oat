@@ -302,11 +302,14 @@ struct HostedReader: Sendable {
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
         // Empty words are found in nothing, so they are refused too, but for a waiting food that had none: kept, its
-        // words stay unknown.
+        // words stay unknown. Each such food takes empty words once, so a copy the change added cannot borrow them.
         let said = [text] + (waiting?.items.compactMap(\.phrase) ?? [])
-        let wordless = Set(waiting?.items.filter { $0.phrase == nil }.map(\.food.id) ?? [])
+        var wordless = Dictionary((waiting?.items.filter { $0.phrase == nil } ?? []).map { ($0.food.id, 1) }, uniquingKeysWith: +)
         guard answer.foods.allSatisfy({ item in
-            item.words.isEmpty ? wordless.contains(item.id) : said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
+            guard item.words.isEmpty else { return said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil } }
+            guard let left = wordless[item.id], left > 0 else { return false }
+            wordless[item.id] = left - 1
+            return true
         }) else { throw ReadFailure.malformed }
         // The line is shown whole or not at all, on one line: its line breaks become spaces. A figure in it would be the
         // model's, not the database's, so a line holding a digit is not shown, nor one longer than the setting.

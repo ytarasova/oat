@@ -214,7 +214,7 @@ private func show(_ meal: ProposedMeal) throws {
 
 /// A food of a meal logged before the person's words for each food were kept has no words: none go for it, never the
 /// food's name in their place, and kept with empty words it stays without; empty words for any other food are refused,
-/// and so is its name given as words.
+/// and so are a second copy of it with empty words and its name given as words.
 @Test func aWaitingFoodWithNoWordsIsSentWithoutWordsAndKeptSo() async throws {
     let oats = try food(3), milk = try food(1)
     let waiting = ProposedMeal(text: "oats with milk", items: [ProposedItem(phrase: nil, food: oats, grams: 40, amountIsGuess: false),
@@ -228,7 +228,8 @@ private func show(_ meal: ProposedMeal) throws {
     // A logged meal's amounts are the person's: sent as said.
     #expect(sent.map { $0["amount_stated"] as? Bool } == [true, true])
     #expect(read.items.map(\.phrase) == [nil, "milk"])
-    for refused in [[(1, 200, true, "")], [(3, 40, true, oats.name)]] as [[(Int, Double, Bool, String)]] {
+    for refused in [[(1, 200, true, "")], [(3, 40, true, oats.name)], [(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")]]
+        as [[(Int, Double, Bool, String)]] {
         let replay = Replay([ok(try answer(refused.map { (id: $0.0, grams: $0.1, stated: $0.2, words: $0.3) }))])
         #expect(try await reader(replay).read("sixty of the first", waiting: waiting, taught: []) == .failed(.malformed), "\(refused)")
     }
