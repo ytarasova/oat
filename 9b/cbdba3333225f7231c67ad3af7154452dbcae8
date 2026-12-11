@@ -1,0 +1,19 @@
+Oat/Views/DayView.swift
+  s_29b4e7a5861367::t_84dbc22b78ddf8 181-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9bcbdba3333225f7231c67ad3af7154452dbcae8",
+  "prompts": {},
+  "sessions": {
+    "s_29b4e7a5861367": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_29b4e7a5861367",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
