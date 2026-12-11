@@ -1,0 +1,21 @@
+OatUITests/Answers/change-logged-skim.json
+  s_55a6718fdb1ae3::t_24a55f4456d4e5 1-21
+OatUITests/DayFlowTests.swift
+  s_55a6718fdb1ae3::t_5304b10077f417 938,953-957,961-962,973-977,1000,1014-1034,1042,1068-1070,1078,1086-1102,1160-1172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1800c119f689d65776538d3d108f2414d5c2a56",
+  "prompts": {},
+  "sessions": {
+    "s_55a6718fdb1ae3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_55a6718fdb1ae3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
