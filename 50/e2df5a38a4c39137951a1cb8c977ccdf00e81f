@@ -1,0 +1,21 @@
+Oat/OatApp.swift
+  s_8a6ec3140af336::t_c4386045a6b524 1,37-56
+OatUITests/Appearance.swift
+  s_8a6ec3140af336::t_c3b92f2ea69848 1,5-9,12,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "50e2df5a38a4c39137951a1cb8c977ccdf00e81f",
+  "prompts": {},
+  "sessions": {
+    "s_8a6ec3140af336": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8a6ec3140af336",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
