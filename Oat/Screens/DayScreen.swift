@@ -181,10 +181,11 @@ struct Exchange: Identifiable, Equatable {
     /// The change shown in the open meal's card can be saved: not while another is read, and not with an amount missing.
     var canSaveChange: Bool { !reading && revision?.reply.canLog == true }
     /// The bar means one thing at a time: no logged meal opens while a meal waits in the chat, nor while a meal is read,
-    /// nor while the field holds words or hears them for a new meal: they stay a new meal's until sent or cleared. With a
-    /// meal open, its header still closes it.
+    /// nor on today while the field holds words or hears them for a new meal: they stay a new meal's until sent or
+    /// cleared. A past day's meals open: those words wait aside for today's bar. With a meal open, its header still
+    /// closes it.
     var canOpenMeals: Bool {
-        !mealWaiting && !reading && (openMeal != nil || !isHearing && draft.trimmingCharacters(in: .whitespaces).isEmpty)
+        !mealWaiting && !reading && (openMeal != nil || !holdsToday || !isHearing && draft.trimmingCharacters(in: .whitespaces).isEmpty)
     }
 
     /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
@@ -491,16 +492,29 @@ struct Exchange: Identifiable, Equatable {
         guard canOpenMeals else { return }
         let opening = openMeal != meal.id
         closeMeal()
-        if opening { openMeal = meal.id }
+        guard opening else { return }
+        // The field is the change's while the meal is open: what it held for a new meal waits aside until it closes.
+        endListening()
+        newMealWords = typed
+        typed = ""
+        openMeal = meal.id
     }
 
     /// Closes the open meal's card; a change shown and not saved goes with it, and the meal stays as it was. Every close
-    /// comes here, and it ends listening: on a past day the field goes with the meal, and nothing hears behind it.
+    /// comes here, and it ends listening: on a past day the field goes with the meal, and nothing hears behind it. The
+    /// words typed or heard for the change and not sent go too; the field gets back what it held for a new meal.
     func closeMeal() {
-        if openMeal != nil { endListening() }
+        if openMeal != nil {
+            endListening()
+            typed = newMealWords
+            newMealWords = ""
+        }
         openMeal = nil
         revision = nil
     }
+
+    /// What the field held for a new meal when a meal opened, kept for when it closes.
+    private var newMealWords = ""
 
     /// Drops the change shown in the open meal's card; the meal stays as it was, and open.
     func cancelChange() {

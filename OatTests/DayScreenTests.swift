@@ -1603,7 +1603,8 @@ private func skim() throws -> ProposedMeal { try readMeal("skim, not whole", [("
 }
 
 /// Done, the header and the bin each close the open meal, here on yesterday, where the field then goes: listening ends
-/// with it, never left on behind a field no longer there.
+/// with it, never left on behind a field no longer there, and the words heard or typed for the change go with it, so
+/// every meal of that day still opens.
 @MainActor @Test func closingTheOpenMealEndsListening() async throws {
     let phone = Phone(), clock = Clock()
     let day = try screen(clock: clock, phone: phone) { _, _, _ in .meal(try oatsWithMilk()) }
@@ -1616,12 +1617,63 @@ private func skim() throws -> ProposedMeal { try readMeal("skim, not whole", [("
         day.toggle(meal)
         await day.listen()
         #expect(day.isListening)
+        phone.say(.words("less"))
+        #expect(day.draft == "less")
         close()
         #expect(day.openMeal == nil)
         #expect(!day.isListening, "listening stayed on after the meal closed")
         #expect(phone.released == index + 1)
         #expect(!day.canType, "a past day kept its field after the meal closed")
+        #expect(day.draft.isEmpty, "the words heard for the change outlived the meal")
+        #expect(day.canOpenMeals, "no meal of the day opens after the change's words were heard")
     }
+    day.undo()
+    let back = try #require(day.dayMeals.first)
+    day.toggle(back)
+    day.draft = "less"
+    day.closeMeal()
+    #expect(day.draft.isEmpty, "the words typed for the change outlived the meal")
+    day.toggle(back)
+    #expect(day.openMeal == back.id, "the meal did not open again after Done")
+}
+
+/// On today, Done drops the words typed or heard for the change: they never become a new meal's words in the bar.
+@MainActor @Test func doneOnTodayDropsTheChangesUnsentWords() async throws {
+    let phone = Phone()
+    let day = try screen(phone: phone) { _, _, _ in .meal(try oatsWithMilk()) }
+    try await sendAndLog(day, "oats with milk")
+    let meal = try #require(day.dayMeals.first)
+    day.toggle(meal)
+    day.draft = "less"
+    day.closeMeal()
+    #expect(day.draft.isEmpty, "the change's typed words became a new meal's")
+    #expect(!day.canSend)
+    day.toggle(meal)
+    await day.listen()
+    phone.say(.words("less"))
+    day.closeMeal()
+    #expect(day.draft.isEmpty, "the change's heard words became a new meal's")
+}
+
+/// Words typed for a new meal on today stay with today's bar: on a past day its meals still open and close, and the
+/// words are there again back on today, never sent as a change.
+@MainActor @Test func aNewMealsWordsWaitOnTodayWhileAPastMealIsOpen() async throws {
+    let clock = Clock()
+    let day = try screen(clock: clock) { _, _, _ in .meal(try oatsWithMilk()) }
+    try await sendAndLog(day, "oats with milk")
+    clock.move(days: 1)
+    day.checkToday()
+    day.draft = "both"
+    day.showBefore()
+    let meal = try #require(day.dayMeals.first)
+    #expect(day.canOpenMeals, "a past day's meals do not open over today's words")
+    day.toggle(meal)
+    #expect(day.openMeal == meal.id)
+    #expect(day.draft.isEmpty, "today's words for a new meal showed as a change")
+    day.draft = "less"
+    day.closeMeal()
+    day.showToday()
+    #expect(day.draft == "both", "today's words for a new meal were lost")
 }
 
 /// Words typed or being heard for a new meal stay a new meal's: no meal opens until they are sent or cleared, so they
