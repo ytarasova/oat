@@ -1,0 +1,19 @@
+Oat/Views/DayView.swift
+  s_22bb3be382cdb2::t_6a2d2efb62eca2 83-88,312-313,561-563,596-597
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d90b5d642f9245deb7ca22a1ca34e4d41cd59e59",
+  "prompts": {},
+  "sessions": {
+    "s_22bb3be382cdb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_22bb3be382cdb2",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
