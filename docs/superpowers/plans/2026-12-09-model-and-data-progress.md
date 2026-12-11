@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 00:48 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 01:12 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-11 00:48 UTC
+Watched: 2026-12-11 01:12 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -191,3 +191,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 23:59 UTC: PR #17 conflicted with main (branch predates the squash of #16); joined main with a merge that changes no file (1ef10ec, tree equal to 47e5b7f); check-pr, design, secrets green, build pending
 - 2026-12-11 00:01 UTC: PR #17 build failed on CI in 1m15s: Swift 6.3.3 (Xcode 26.6) crashed compiling DayView.swift on a method passed as a binding's setter; local Xcode 27.2 compiled it. Fixed with a closure at 9bcbdba, pushed, body updated
 - 2026-12-11 00:48 UTC: PR #17 at 9bcbdba: CI compiled and unit tests passed, walk failed 10 times on 'the screen did not turn dark' (CI's simulator in first boot, as measured locally on a new one). Makefile now restarts the simulator before the walk (777bd73); CI rerunning
+- 2026-12-11 01:12 UTC: Meal thread built (meal/thread at 04d473b): 288 Swift pass, walk 6 of 6, 140 frames; on the owner's simulator; three frames read by me (open with This meal alone, change to save, history). Fresh opus code and frame read running
