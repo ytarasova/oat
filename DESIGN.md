@@ -366,7 +366,8 @@ nutrient, so the true amount may be higher."
   opens and closes it; VoiceOver reads the time, the words and the foods,
   then "expanded" or "collapsed". One meal is open at a time.
 - **Open meal**: the card gets a one-point ink outline
-  (`Theme.outlineWidth`), its chevron points up, and the other meals fade to
+  (`Theme.outlineWidth`), its one chevron turns to point up (one glyph
+  turned, never two crossfading into an X), and the other meals fade to
   the faded opacity. Under the card, "This meal alone" and the nutrition
   card for that meal against the daily targets, the same pages as the
   day's, hidden trackers left out; then, once it has changed, "Changed 1
@@ -376,23 +377,39 @@ nutrient, so the true amount may be higher."
   version held, joined by "; ", or in quotes the words that changed it,
   oldest first. Open on any day; any move (another day, a week, month or
   year, Settings, the calendar), Done or a second tap closes it, and the bar
-  goes back to "What did you eat?". At the largest text the open card is as
-  tall as it needs and the day scrolls.
+  goes back to "What did you eat?"; closing it, however it closes, ends
+  listening. At the largest text the open card is as tall as it needs and the
+  day scrolls. When the keyboard comes up, the open card's header scrolls to
+  the top of what shows, so the meal "Change this meal" is about stays in
+  sight.
 - **Change bar**: while a meal is open the field's prompt is "Change this
   meal", with the microphone as always, and a "Done" glass pill at least 44
-  points tall above the field at the right. What is sent changes that meal
-  only. While it is read, the reading line and spinner show as for a new
+  points tall above the field at the right; VoiceOver calls it "Done changing
+  this meal". The day's end rests above the strip, Done included, so the last
+  history line is never under the strip's fade. What is sent changes that meal
+  only. A logged meal's amounts are the person's: they go to the model as
+  said, and a change shows the guess hint only under a food the model says it
+  added, or gave a new amount, without one being said. While it is read, the reading line and spinner show as for a new
   meal and no meal opens or closes by its header. The answer waits inside
   the card, under the meal: Oat's line, each food as the reply shows it with
   its amount field and remove control, "Not saved yet." in `label` ink, and
   "Cancel" and "Save change" as the reply buttons are drawn ("Save change"
   is the screen's one filled pill then). The numbers under the card are the
   change's while it waits. Save change replaces the meal's foods in place
-  and the day's numbers follow; Cancel or Done leaves the meal as it was. A
+  and the day's numbers follow; it takes the capsule, as Cancel does, so an
+  earlier "Meal logged" and its Undo go. Saving teaches Oat the changed meal
+  for the words that meal began with, whichever day it is on: the last meal
+  logged or changed with those words wins. A meal logged before Oat kept the
+  person's words for each food teaches only the dish, with no words for its
+  foods and no food choice, and its foods go to the model with no words.
+  Cancel or Done leaves the meal as it was. A
   refusal is the message line, the words stay in the field, the meal as it
-  was. One meaning for the bar: no meal opens while a meal waits in the
-  chat (its chevron is faded and the header does nothing); while a meal is
-  open, a send changes it, so no meal waits in the chat.
+  was; a refusal that comes after the meal closed or the day moved is not
+  shown. One meaning for the bar: no meal opens while a meal waits in the
+  chat, nor while the field holds words or Oat listens for a new meal (its
+  chevron is faded and the header does nothing): those words stay a new
+  meal's until they are sent or cleared. While a meal is open, a send changes
+  it, so no meal waits in the chat.
 - **Primary button**: the single filled pill on a screen.
 - **Title menu**: the title is the way to the other views. It reads
   "Today", the day's name, "This week" and so on, in `title` ink, with a
