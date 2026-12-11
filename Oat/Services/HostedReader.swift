@@ -78,11 +78,11 @@ struct HostedReader: Sendable {
         do {
             var messages = [Message(role: "system", content: instructions), Message(role: "user", content: try input(text, waiting, taught))]
             // The real model was seen asking for the same lookups over and over until the cap refused the meal. After a
-            // round that asked nothing new, and on the last request once it has looked up at all, it is told to answer
-            // with what it has.
+            // round that asked nothing new it is told to answer with what it has. A model still asking for new foods at
+            // the cap is stopped, not made to answer: it would leave a food out or guess one.
             var asked = Set<String>(), answerNow = false
-            for request in 0..<settings.requests {
-                let reply = try await ask(messages, key: key, answerNow: answerNow || request > 0 && request == settings.requests - 1)
+            for _ in 0..<settings.requests {
+                let reply = try await ask(messages, key: key, answerNow: answerNow)
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
@@ -302,8 +302,9 @@ struct HostedReader: Sendable {
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
-    /// setting allows, each food's words are the person's own, every food is in the database and every amount is one a
-    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit and is no
+    /// setting allows, each food's words are the person's own or, for a food kept from the waiting meal, replaced by that
+    /// food's own, every food is in the database and every amount is one a person could eat. Any miss refuses the whole
+    /// answer. Its one line is shown only when it holds no digit and is no
     /// longer than the setting; a line that fails either is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
@@ -335,7 +336,8 @@ struct HostedReader: Sendable {
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try zip(answer.foods, phrases).map { item, phrase in
-            guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood(words: item.words) }
+            // The words named to the person are theirs, never the model's for a kept food.
+            guard let food = try foods.food(id: item.id) else { throw phrase.map { ReadFailure.unknownFood(words: $0) } ?? .malformed }
             return ProposedItem(phrase: phrase, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }

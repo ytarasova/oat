@@ -229,9 +229,11 @@ private func show(_ meal: ProposedMeal) throws {
     // A logged meal's amounts are the person's: sent as said.
     #expect(sent.map { $0["amount_stated"] as? Bool } == [true, true])
     #expect(read.items.map(\.phrase) == [nil, "milk"])
-    let named = Replay([ok(try answer([(3, 40, true, oats.name), (1, 200, true, "")]))])
-    let kept = try meal(try await reader(named).read("sixty of the first", waiting: waiting, taught: []))
-    #expect(kept.items.map(\.phrase) == [nil, "milk"], "the model's words for a kept food were shown as the person's, or its own were lost")
+    for milkWords in ["", milk.name + ", whole"] {
+        let named = Replay([ok(try answer([(3, 40, true, oats.name), (1, 200, true, milkWords)]))])
+        let kept = try meal(try await reader(named).read("sixty of the first", waiting: waiting, taught: []))
+        #expect(kept.items.map(\.phrase) == [nil, "milk"], "the model's words for a kept food were shown as the person's, or its own were lost")
+    }
     for refused in [[(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")], [(1, 200, true, "milk"), (1, 50, true, milk.name)]]
         as [[(Int, Double, Bool, String)]] {
         let replay = Replay([ok(try answer(refused.map { (id: $0.0, grams: $0.1, stated: $0.2, words: $0.3) }))])
@@ -691,7 +693,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 }
 
 /// The real model was seen asking for the same lookups until the cap refused the meal. After a round that asks nothing
-/// new the next request tells it to answer; so does the last request allowed, once a lookup has been made.
+/// new the next request tells it to answer. One still asking for new foods is never told to: it would leave one out.
 @Test func aModelThatAsksNothingNewIsToldToAnswer() async throws {
     func choices(_ replay: Replay) throws -> [String?] { try replay.sent.map { try body($0)["tool_choice"] as? String } }
     let repeated = Replay([ok(try lookup("oats", call: "a")), ok(try lookup("oats", call: "b")), ok(try answer([(3, 40, false, "oats")]))])
@@ -699,10 +701,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     #expect(try choices(repeated) == ["auto", "auto", "none"])
     let fresh = Replay([ok(try lookup("oats", call: "a")), ok(try lookup("milk", call: "b")), ok(try answer([(3, 40, false, "oats")]))])
     _ = try await reader(fresh) { $0.requests = 3 }.read("oats", waiting: nil, taught: [])
-    #expect(try choices(fresh) == ["auto", "auto", "none"], "the last request allowed still let the model look up")
-    let one = Replay([ok(try answer([(3, 40, false, "oats")]))])
-    _ = try await reader(one) { $0.requests = 1 }.read("oats", waiting: nil, taught: [])
-    #expect(try choices(one) == ["auto"], "a reader allowed one request could look nothing up")
+    #expect(try choices(fresh) == ["auto", "auto", "auto"], "a model asking for a new food was told to answer without it")
 }
 
 /// Every way a reading can fail, one of each.
