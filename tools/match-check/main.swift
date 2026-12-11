@@ -44,7 +44,10 @@ func read(_ sentence: String, waiting: ProposedMeal?, taught: [Taught]) async ->
             return .foods(meal.items.map { ($0.food.id, $0.grams!) })
         case .nothingFound: return .foods([])
         // The message a person would read; it never holds the key.
-        case .failed(let failure): return .none(failure.message)
+        // Several failures share one message; which one it was goes to the terminal, beside the row's words.
+        case .failed(let failure):
+            FileHandle.standardError.write(Data("\(sentence): \(failure)\n".utf8))
+            return .none(failure.message)
         }
     } catch {
         return .none("the food store failed: \(error)")
