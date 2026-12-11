@@ -318,7 +318,8 @@ struct HostedReader: Sendable {
         var kept = Dictionary(grouping: waiting?.items ?? [], by: \.food.id).mapValues { $0.map(\.phrase) }
         var phrases: [String?] = []
         for item in answer.foods {
-            if !item.words.isEmpty, said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
+            // Empty words are found in nothing.
+            if said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
                 phrases.append(item.words)
                 // A waiting food kept with words of the person's has been kept: its words are not lent to a copy.
                 if kept[item.id]?.isEmpty == false { kept[item.id]?.removeFirst() }

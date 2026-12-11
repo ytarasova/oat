@@ -702,6 +702,35 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     let fresh = Replay([ok(try lookup("oats", call: "a")), ok(try lookup("milk", call: "b")), ok(try answer([(3, 40, false, "oats")]))])
     _ = try await reader(fresh) { $0.requests = 3 }.read("oats", waiting: nil, taught: [])
     #expect(try choices(fresh) == ["auto", "auto", "auto"], "a model asking for a new food was told to answer without it")
+    // One lookup asked before and one new in the same round: it is still looking.
+    let both = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = ["oats", "milk"].map { ["id": "call_\($0)", "type": "function", "function": ["name": "find_foods", "arguments": "{\"words\":\"\($0)\"}"]] }
+        choice["message"] = message
+    }
+    let first = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = [["id": "call_first", "type": "function", "function": ["name": "find_foods", "arguments": "{\"words\":\"oats\"}"]]]
+        choice["message"] = message
+    }
+    let mixed = Replay([ok(first), ok(both), ok(try answer([(3, 40, false, "oats")]))])
+    _ = try await reader(mixed).read("oats", waiting: nil, taught: [])
+    #expect(try choices(mixed) == ["auto", "auto", "auto"], "a round with one new lookup was taken for a round with none")
+}
+
+/// A food the change puts in place of a waiting one may carry the waiting food's words: they are the person's. A kept
+/// food that is no longer in the database is named by the waiting meal's words, never the model's, or not named.
+@Test func aWaitingFoodsWordsServeItsReplacementAndNameAFoodThatIsGone() async throws {
+    let milk = try food(1), skim = try food(2)
+    let waiting = ProposedMeal(text: "milk", items: [ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)], mostGrams: 5000)
+    let swapped = Replay([ok(try answer([(skim.id, 200, true, "milk")]))])
+    #expect(try meal(try await reader(swapped).read("skim, not whole", waiting: waiting, taught: [])).items.map(\.phrase) == ["milk"])
+    let gone = Food(id: 999_999, name: "Gone", values: [:], valuesPer: 100)
+    for (phrase, expected) in [("porridge", ReadFailure.unknownFood(words: "porridge")), (nil, .malformed)] as [(String?, ReadFailure)] {
+        let held = ProposedMeal(text: "porridge", items: [ProposedItem(phrase: phrase, food: gone, grams: 40, amountIsGuess: false)], mostGrams: 5000)
+        let replay = Replay([ok(try answer([(gone.id, 40, true, "Gone, as the table had it")]))])
+        #expect(try await reader(replay).read("more", waiting: held, taught: []) == .failed(expected))
+    }
 }
 
 /// Every way a reading can fail, one of each.
