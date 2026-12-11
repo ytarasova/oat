@@ -1,0 +1,37 @@
+Oat/Model/Meals.swift
+  s_9d9b68267a4047::t_f79265af348231 6-8,15,127-130,134
+Oat/Screens/DayScreen.swift
+  s_9d9b68267a4047::t_725b8d4426696b 183-188,365-368,405-406,410,497-498,500,512-514,520-524
+Oat/Services/HostedReader.swift
+  s_9d9b68267a4047::t_e60e49c2b9fd2f 5-6,218-219,304-307,309,319
+Oat/Services/Learning.swift
+  s_9d9b68267a4047::t_2c0e27e7b3fa36 3-5,15-17,19,21,31
+Oat/Services/reader-instructions.txt
+  s_9d9b68267a4047::t_81a1236eebf412 5,25-26,35
+Oat/Services/reader-request.json
+  s_9d9b68267a4047::t_566471709f5ca7 52,56
+Oat/Views/ConversationView.swift
+  s_9d9b68267a4047::t_ff7ec32b98a5f3 182-183,194,210
+OatTests/DayScreenTests.swift
+  s_9d9b68267a4047::t_776fb91267793c 44-48,1129,1400-1401,1423,1522,1524,1546-1548,1550,1553-1555,1560-1563,1567-1576,1604-1756
+OatTests/HostedReaderTests.swift
+  s_9d9b68267a4047::t_935bb6adff4461 108,215-236
+tools/match-check/main.swift
+  s_9d9b68267a4047::t_ba36504998a5fa 76,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "984c7c7154b4a141f15cfd032c29c26928273d6a",
+  "prompts": {},
+  "sessions": {
+    "s_9d9b68267a4047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_9d9b68267a4047",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
