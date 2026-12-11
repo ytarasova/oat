@@ -1616,7 +1616,10 @@ private func skim() throws -> ProposedMeal { try readMeal("skim, not whole", [("
     day.checkToday()
     day.showBefore()
     let meal = try #require(day.dayMeals.first)
-    for (index, close) in [{ day.closeMeal() }, { day.toggle(meal) }, { day.remove(meal) }].enumerated() {
+    // Typed, and not destructured in the loop: Swift 6.3 (Xcode 26.6, the CI's) does not compile the shorter form.
+    let closes: [@MainActor () -> Void] = [{ day.closeMeal() }, { day.toggle(meal) }, { day.remove(meal) }]
+    for index in closes.indices {
+        let close = closes[index]
         day.toggle(meal)
         await day.listen()
         #expect(day.isListening)
