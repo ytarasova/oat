@@ -179,7 +179,8 @@ private struct FoodRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
             HStack(alignment: .center) {
-                Text(item.phrase).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                // A food of a meal logged before the person's words were kept has none to show.
+                Text(item.phrase ?? "").font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                 Spacer()
                 Button("Remove", systemImage: "xmark", action: remove)
                     .labelStyle(.iconOnly)
@@ -190,7 +191,7 @@ private struct FoodRow: View {
                     .padding(.vertical, -Theme.unit * 1.5)
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Remove \(item.phrase)")
+                    .accessibilityLabel("Remove \(item.phrase ?? item.food.name)")
                     .accessibilityIdentifier("removeFood")
             }
             Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
@@ -206,7 +207,7 @@ private struct FoodRow: View {
                     .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Amount of \(item.phrase)")
+                    .accessibilityLabel("Amount of \(item.phrase ?? item.food.name)")
                     .accessibilityIdentifier("amount")
                 Text(unit).font(.subheadline)
             }

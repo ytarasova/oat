@@ -3,15 +3,16 @@ import Foundation
 /// One food Oat read from a meal, for the person to confirm or change.
 struct ProposedItem: Identifiable, Equatable, Sendable {
     let id = UUID()
-    /// The person's own words for this food.
-    let phrase: String
+    /// The person's own words for this food; nil for a food of a meal logged before they were kept, whose words are
+    /// not known.
+    let phrase: String?
     let food: Food
     /// The amount as the person sees and edits it.
     var amountText: String
     /// True when the text gave no amount and the grams are the reader's estimate; an amount the person types is said.
     var amountIsGuess: Bool
 
-    init(phrase: String, food: Food, grams: Double, amountIsGuess: Bool) {
+    init(phrase: String?, food: Food, grams: Double, amountIsGuess: Bool) {
         self.phrase = phrase
         self.food = food
         amountText = grams.formatted(.number.grouping(.never))
@@ -123,13 +124,14 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
         LoggedMeal(id: id, eatenAt: eatenAt, text: text, items: items, changes: changes + [MealChange(at: moment, words: words, before: self.items)])
     }
 
-    /// The meal as it stands, as a meal waiting for a change: each food at its grams, said, under the person's words for
-    /// it, or its name for a meal logged before the words were kept. Nil when a food has no database id: a meal logged
-    /// before the ids were kept cannot be read again.
+    /// The meal as it stands, as a meal waiting for a change: each food at its grams, said, since a logged amount is the
+    /// person's, under the person's words for it, or with no words for a meal logged before they were kept: its name
+    /// is the food table's, never the person's. Nil when a food has no database id: a meal logged before the ids were
+    /// kept cannot be read again.
     func waiting(mostGrams: Double) -> ProposedMeal? {
         let waiting = items.compactMap { item -> ProposedItem? in
             guard let id = item.foodID, let per = item.valuesPer else { return nil }
-            return ProposedItem(phrase: item.words ?? item.name, food: Food(id: id, name: item.name, values: item.values, valuesPer: per),
+            return ProposedItem(phrase: item.words, food: Food(id: id, name: item.name, values: item.values, valuesPer: per),
                                 grams: item.grams, amountIsGuess: false)
         }
         return waiting.count == items.count ? ProposedMeal(text: text, items: waiting, mostGrams: mostGrams) : nil

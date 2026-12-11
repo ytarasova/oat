@@ -180,8 +180,12 @@ struct Exchange: Identifiable, Equatable {
     var canEdit: Bool { !reading && (pending != nil || revision != nil) }
     /// The change shown in the open meal's card can be saved: not while another is read, and not with an amount missing.
     var canSaveChange: Bool { !reading && revision?.reply.canLog == true }
-    /// The bar means one thing at a time: no logged meal opens while a meal waits in the chat, nor while a meal is read.
-    var canOpenMeals: Bool { !mealWaiting && !reading }
+    /// The bar means one thing at a time: no logged meal opens while a meal waits in the chat, nor while a meal is read,
+    /// nor while the field holds words or hears them for a new meal: they stay a new meal's until sent or cleared. With a
+    /// meal open, its header still closes it.
+    var canOpenMeals: Bool {
+        !mealWaiting && !reading && (openMeal != nil || !isHearing && draft.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
 
     /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
     /// return as a line break, not a submit. The change can bring the keys typed just before return, when they come
@@ -358,6 +362,10 @@ struct Exchange: Identifiable, Equatable {
         problem = nil
         cancelled = nil
         defer { reading = false }
+        // A refusal is about the meal and the day it was sent from: after Done, or a move to another day or view, it is
+        // not shown where the person now is. The words stay in the field either way.
+        let sentFrom = (openMeal, shownDate, kind)
+        func refuse(_ message: String) { if (openMeal, shownDate, kind) == sentFrom { problem = message } }
         do {
             let answer: Reading
             if let changing {
@@ -394,12 +402,12 @@ struct Exchange: Identifiable, Equatable {
                 }
                 // The field stays editable while a meal is read: text changed since the send is the person's next words, kept.
                 if draft.trimmingCharacters(in: .whitespaces) == text { draft = "" }
-            case .nothingFound: problem = "Oat found no food in that. Try naming what you ate."
-            case .failed(let failure): problem = failure.message
+            case .nothingFound: refuse("Oat found no food in that. Try naming what you ate.")
+            case .failed(let failure): refuse(failure.message)
             }
         } catch {
             // The text stays in the field, so nothing typed is lost.
-            problem = "Oat could not read that. Try again."
+            refuse("Oat could not read that. Try again.")
         }
     }
 
@@ -486,8 +494,10 @@ struct Exchange: Identifiable, Equatable {
         if opening { openMeal = meal.id }
     }
 
-    /// Closes the open meal's card; a change shown and not saved goes with it, and the meal stays as it was.
+    /// Closes the open meal's card; a change shown and not saved goes with it, and the meal stays as it was. Every close
+    /// comes here, and it ends listening: on a past day the field goes with the meal, and nothing hears behind it.
     func closeMeal() {
+        if openMeal != nil { endListening() }
         openMeal = nil
         revision = nil
     }
@@ -499,13 +509,19 @@ struct Exchange: Identifiable, Equatable {
     }
 
     /// Saves the change shown in place of the open meal's foods and grams, the meal as it was kept in its changes; the
-    /// day's numbers follow. When Oat learned this meal for its words, the change replaces what it learned.
+    /// day's numbers follow. Oat learns the changed meal for the meal's own words, as logging it would: the last meal
+    /// logged or changed with those words wins. The newest action owns the capsule, as with Cancel: an earlier "Meal
+    /// logged" and its Undo go, so Undo cannot take the changed meal away.
     func saveChange() {
         let moment = now()
         guard canSaveChange, let meal = opened, let revision, let items = revision.reply.logged(at: moment)?.items else { return }
         change({ try meals.replace(meal.changed(to: items, by: revision.said, at: moment)) }) {
             self.revision = nil
-            do { try learning.learn(change: revision.reply, of: meal, at: moment) } catch {
+            logged = nil
+            removed = nil
+            cancelled = nil
+            // The reply carries the meal's own words, set when the change was read.
+            do { _ = try learning.learn(from: revision.reply, at: moment) } catch {
                 problem = "Your change is saved, but Oat could not learn from it."
             }
         }

@@ -105,7 +105,7 @@ private func show(_ request: URLRequest) throws {
 private func show(_ meal: ProposedMeal) throws {
     let foods = try fixtureFoods()
     let lines = meal.items.map { item in
-        "  \(item.food.id) \(item.food.name): \(item.grams!.formatted()) \(foods.foodUnit)\(item.amountIsGuess ? " (judged)" : " (stated)"), for \"\(item.phrase)\"; "
+        "  \(item.food.id) \(item.food.name): \(item.grams!.formatted()) \(foods.foodUnit)\(item.amountIsGuess ? " (judged)" : " (stated)"), for \"\(item.phrase ?? "no words")\"; "
             + foods.nutrients.map { "\($0.name) \(item.nutrition.amount($0.key).formatted()) \($0.unit)" }.joined(separator: ", ")
     }
     print("sentence: \"\(meal.text)\"\nreply: \"\(meal.reply ?? "")\"\nmeal:\n" + lines.joined(separator: "\n"))
@@ -210,6 +210,28 @@ private func show(_ meal: ProposedMeal) throws {
     _ = try await reader(replay).read("more", waiting: ProposedMeal(text: "milk", items: [item], mostGrams: 5000), taught: [])
     let meal = try #require(try input(replay.sent[0])["waiting_meal"] as? [[String: Any]])
     #expect(meal.map { $0["amount_stated"] as? Bool } == [false])
+}
+
+/// A food of a meal logged before the person's words for each food were kept has no words: none go for it, never the
+/// food's name in their place, and kept with empty words it stays without; empty words for any other food are refused,
+/// and so is its name given as words.
+@Test func aWaitingFoodWithNoWordsIsSentWithoutWordsAndKeptSo() async throws {
+    let oats = try food(3), milk = try food(1)
+    let waiting = ProposedMeal(text: "oats with milk", items: [ProposedItem(phrase: nil, food: oats, grams: 40, amountIsGuess: false),
+                                                               ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)],
+                               mostGrams: 5000)
+    let replay = Replay([ok(try answer([(3, 60, true, ""), (1, 200, true, "milk")]))])
+    let read = try meal(try await reader(replay).read("sixty of the first", waiting: waiting, taught: []))
+    let sent = try #require(try input(replay.sent[0])["waiting_meal"] as? [[String: Any]])
+    #expect(sent[0]["words"] == nil, "a food's name or other words went as the person's: \(sent[0])")
+    #expect(sent.map { $0["words"] as? String } == [nil, "milk"])
+    // A logged meal's amounts are the person's: sent as said.
+    #expect(sent.map { $0["amount_stated"] as? Bool } == [true, true])
+    #expect(read.items.map(\.phrase) == [nil, "milk"])
+    for refused in [[(1, 200, true, "")], [(3, 40, true, oats.name)]] as [[(Int, Double, Bool, String)]] {
+        let replay = Replay([ok(try answer(refused.map { (id: $0.0, grams: $0.1, stated: $0.2, words: $0.3) }))])
+        #expect(try await reader(replay).read("sixty of the first", waiting: waiting, taught: []) == .failed(.malformed), "\(refused)")
+    }
 }
 
 /// Whether the words changed the waiting meal or began another is the model's to say, never the app's to work out from

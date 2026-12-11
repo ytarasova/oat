@@ -2,8 +2,8 @@ import Foundation
 
 /// Reads what a person said into foods and amounts by asking a hosted model through OpenRouter. The model does all the
 /// understanding: this code carries the words to it, answers its food lookups from the food store, and checks what it
-/// says before anything is shown. Only the sentence, the meal waiting for approval and what the person taught Oat leave
-/// the phone, to providers that keep none of it. Every food's name and every amount and nutrition number shown comes
+/// says before anything is shown. Only the sentence, the meal waiting for approval or the logged meal being changed,
+/// and what the person taught Oat leave the phone, to providers that keep none of it. Every food's name and every amount and nutrition number shown comes
 /// from the food store, never from the model's text. The one exception is the model's own line to the person, shown as
 /// it wrote it when it holds no digit and is short enough: the instructions forbid any amount or figure in it, and no
 /// check can tell a number written in words.
@@ -215,7 +215,8 @@ struct HostedReader: Sendable {
         let id: Int
         let name: String
         let grams: Double?
-        /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish.
+        /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish, and for a
+        /// food whose words are not known (never its name in their place).
         var words: String? = nil
         /// Whether a waiting food's amount was said, by the person or by typing it in, so a kept food stays said; absent in a dish.
         var amountStated: Bool? = nil
@@ -300,10 +301,12 @@ struct HostedReader: Sendable {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
-        // Empty words are found in nothing, so they are refused too.
-        let said = [text] + (waiting?.items.map(\.phrase) ?? [])
+        // Empty words are found in nothing, so they are refused too, but for a waiting food that had none: kept, its
+        // words stay unknown.
+        let said = [text] + (waiting?.items.compactMap(\.phrase) ?? [])
+        let wordless = Set(waiting?.items.filter { $0.phrase == nil }.map(\.food.id) ?? [])
         guard answer.foods.allSatisfy({ item in
-            said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
+            item.words.isEmpty ? wordless.contains(item.id) : said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
         }) else { throw ReadFailure.malformed }
         // The line is shown whole or not at all, on one line: its line breaks become spaces. A figure in it would be the
         // model's, not the database's, so a line holding a digit is not shown, nor one longer than the setting.
@@ -313,7 +316,7 @@ struct HostedReader: Sendable {
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try answer.foods.map { item in
             guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood(words: item.words) }
-            return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
+            return ProposedItem(phrase: item.words.isEmpty ? nil : item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }
         return meal.items.isEmpty ? .nothingFound : .meal(meal)
