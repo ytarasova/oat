@@ -73,6 +73,9 @@ shots: data
 	xcodegen
 	mkdir -p shots
 	rm -f shots/*.png
+	# Restart the simulator first. On a simulator in its first boot (a new one, and CI's every time) the walk's switch
+	# to dark changed the setting but no app redrew, and every dark step failed; after a restart it switched at once.
+	-xcrun simctl shutdown $(DEVICE)
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
