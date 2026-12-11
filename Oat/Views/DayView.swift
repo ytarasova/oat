@@ -585,6 +585,7 @@ private struct MealCard: View {
                     Image(systemName: showsHistory ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
                 }
                 .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                .multilineTextAlignment(.leading)
                 .frame(minHeight: Theme.buttonHeight)
                 .contentShape(.rect)
             }
