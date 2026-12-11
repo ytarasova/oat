@@ -935,6 +935,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(header.value as? String, "expanded")
         XCTAssertEqual(field(app).label, "Change this meal")
         XCTAssertTrue(app.buttons["doneChanging"].exists, "no Done while a meal is open")
+        XCTAssertEqual(app.buttons["doneChanging"].label, "Done changing this meal", "VoiceOver does not hear what Done finishes")
         XCTAssertTrue(app.buttons["listen"].isEnabled, "no microphone in the bar that changes the meal")
         let protein = app.descendants(matching: .any).matching(identifier: "nutrient-protein")
         XCTAssertEqual(protein.count, 2, "no nutrition card for the meal alone")
@@ -949,10 +950,16 @@ final class DayFlowTests: XCTestCase {
 
         // A change in words: read with the meal as it stands, shown in the card, and nothing saved until Save change.
         field(app).tap()
+        // With the keyboard up, the open meal's header comes to the top of what shows, so the meal being changed is in sight.
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no keyboard")
+        XCTAssertTrue(waitUntil { header.isHittable && header.frame.minY > 0 && header.frame.minY < app.frame.height * 0.3 },
+                      "the open meal is out of sight with the keyboard up: \(header.frame)")
+        _ = app.settled(header)
         shot("10d-change-bar")
         let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories")
         let before = calories.element(boundBy: 0).label
-        reader.queue(.file("lookup-skim"), .file("change-skim", delay: 3))
+        // The model keeps the logged amounts said: only a food a change adds or re-sizes without an amount is a guess.
+        reader.queue(.file("lookup-skim"), .file("change-logged-skim", delay: 3))
         field(app).typeText("skim, not whole")
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.staticTexts["reading"].waitForExistence(timeout: 5), "nothing says the change is being read")
@@ -963,6 +970,11 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(change.contains("waiting_meal") && change.contains("169705") && change.contains("171265") && change.contains("a bowl of oats"),
                       "the change was sent without the meal as it stands")
         XCTAssertEqual(app.staticTexts["notSaved"].label, "Not saved yet.")
+        XCTAssertFalse(app.staticTexts["hint"].exists, "a logged amount the change kept shows as a guess")
+        let sent = try XCTUnwrap(try JSONSerialization.jsonObject(with: reader.requests[2]) as? [String: Any])
+        let said = try XCTUnwrap(((sent["messages"] as? [[String: Any]])?.last?["content"] as? String).map { Data($0.utf8) })
+        let stated = try XCTUnwrap((try JSONSerialization.jsonObject(with: said) as? [String: Any])?["waiting_meal"] as? [[String: Any]])
+        XCTAssertEqual(stated.map { $0["amount_stated"] as? Bool }, [true, true], "the logged amounts went as guesses")
         XCTAssertEqual(calories.element(boundBy: 0).label, before, "the day changed before the change was saved")
         putKeyboardAway(app)
         app.scroll(save, into: aboveBar(app))
@@ -985,7 +997,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(versions.count, 2, "not the earlier version and the words that changed it")
         XCTAssertTrue(versions.element(boundBy: 0).label.contains(try foodName(171265)), "the earlier version lacks its food: \(versions.element(boundBy: 0).label)")
         XCTAssertTrue(versions.element(boundBy: 1).label.hasSuffix("“skim, not whole”"), "the words that changed it are missing")
-        app.scroll(versions.element(boundBy: 1), into: aboveBar(app))
+        restAtEnd(app, versions.element(boundBy: 1))
         shot("10i-history")
 
         // Done closes the card and puts the bar back; so does any other view.
@@ -999,6 +1011,27 @@ final class DayFlowTests: XCTestCase {
         app.choose("Day")
         XCTAssertEqual(header.value as? String, "collapsed", "the meal stayed open past another view")
         XCTAssertEqual(field(app).label, "What did you eat?")
+        // The calendar closes it too.
+        header.tap()
+        XCTAssertEqual(header.value as? String, "expanded")
+        app.buttons["pickDay"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()  // outside the calendar: closes it
+        XCTAssertTrue(app.datePickers.firstMatch.waitForNonExistence(timeout: 5), "the calendar stayed open")
+        XCTAssertEqual(header.value as? String, "collapsed", "the meal stayed open past the calendar")
+        XCTAssertEqual(field(app).label, "What did you eat?")
+
+        // A new meal waits in the chat, its reply from what Oat learned: the logged meal does not open, its chevron
+        // faded, so the bar means one thing.
+        field(app).tap()
+        field(app).typeText(meal)
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        XCTAssertFalse(header.isEnabled, "a logged meal can open while a meal waits in the chat")
+        reveal(app, header)
+        shot("10p-meal-waiting")
+        app.buttons["cancel"].tap()
+        XCTAssertTrue(app.buttons["log"].waitForNonExistence(timeout: 5))
 
         // Dark, open, the history shown.
         XCUIDevice.shared.turn(.dark)
@@ -1006,7 +1039,7 @@ final class DayFlowTests: XCTestCase {
         header.tap()
         app.scroll(changed, into: aboveBar(app))
         changed.tap()
-        app.scroll(versions.element(boundBy: 1), into: aboveBar(app))
+        restAtEnd(app, versions.element(boundBy: 1))
         shot("10k-expanded-dark")
         XCUIDevice.shared.turn(.light)
 
@@ -1032,6 +1065,9 @@ final class DayFlowTests: XCTestCase {
         app.scroll(app.buttons["remove"], into: 0.08...0.5)
         header.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05)).tap()
         XCTAssertEqual(header.value as? String, "expanded")
+        // The card settles, outlined, its chevron turned, before the frame.
+        XCTAssertTrue(alone.waitForExistence(timeout: 5))
+        _ = app.settled(header)
         shot("10m-expanded-largest-text")
         // The card fills the column here: the drags run in the margin left of it, as a press that starts on the card's
         // header is a press of that button.
@@ -1039,12 +1075,29 @@ final class DayFlowTests: XCTestCase {
         shot("10n-alone-largest-text")
         app.scroll(changed, into: aboveBar(app), x: 0.03)
         changed.tap()
-        app.scroll(versions.element(boundBy: 1), into: aboveBar(app), x: 0.03)
+        restAtEnd(app, versions.element(boundBy: 1), x: 0.03)
         for index in 0..<versions.count {
             XCTAssertLessThanOrEqual(versions.element(boundBy: index).frame.maxX, app.frame.maxX, "a version is cut at the right edge")
         }
         shot("10o-history-largest-text")
         app.terminate()
+    }
+
+    /// Whether `condition` holds within five seconds, read every tenth of a second.
+    @MainActor private func waitUntil(_ condition: () -> Bool) -> Bool {
+        for _ in 0..<50 where !condition() { usleep(100_000) }
+        return condition()
+    }
+
+    /// Scrolls the day to its end, where `last`, its last line, rests: clear of the bar's fading edge over Done, which
+    /// is at least the default text size's band (24 points) and the bar's own margin (8) above Done.
+    @MainActor private func restAtEnd(_ app: XCUIApplication, _ last: XCUIElement, x: CGFloat = 0.07) {
+        app.scroll(last, into: aboveBar(app), x: x)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -app.frame.height * 0.3)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        let place = app.settled(last), done = app.buttons["doneChanging"].frame
+        XCTAssertLessThanOrEqual(place.maxY, done.minY - 32, "the day's last line rests in the bar's fading edge: \(place), Done at \(done)")
     }
 
     /// The part of the screen between the clock and the bar at the foot (its top is Done while a meal is open), for
@@ -1104,6 +1157,19 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Meals"].exists, "the strip did not open a Day")
         XCTAssertTrue(app.buttons["periodMenu"].isHittable, "the day opened from the strip is not shown from its top")
         shot("8b-day-from-strip")
+        // A past day's meal opens there, and the bar changes it; Done closes it, and the bar is "Back to today" again.
+        let pastMeal = app.buttons["mealHeader"].firstMatch
+        // The meal is at the foot of the day: it rests above "Back to today", not higher.
+        app.scroll(pastMeal, into: 0.08...((app.buttons["backToToday"].frame.minY - 8) / app.frame.height))
+        pastMeal.tap()
+        XCTAssertEqual(pastMeal.value as? String, "expanded")
+        XCTAssertEqual(field(app).label, "Change this meal")
+        XCTAssertFalse(app.buttons["backToToday"].exists, "a past day's open meal cannot be changed")
+        _ = app.settled(pastMeal)
+        shot("8b2-open-meal-past-day")
+        app.buttons["doneChanging"].tap()
+        XCTAssertEqual(pastMeal.value as? String, "collapsed")
+        XCTAssertFalse(field(app).exists, "the field stayed on a past day after Done")
         app.buttons["backToToday"].tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
 
