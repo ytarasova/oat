@@ -10,7 +10,14 @@ extension ProposedItem {
 
 extension DayScreen {
     /// The empty field's prompt: while a meal waits, what the field does now, change it or add to it.
-    var placeholder: String { pending == nil ? "What did you eat?" : "Change it, or add a food" }
+    /// With a meal open, its card is what the field changes.
+    var placeholder: String { openMeal != nil ? "Change this meal" : pending == nil ? "What did you eat?" : "Change it, or add a food" }
+    /// Under an open meal that was changed: "Changed 1 time", "Changed 2 times"; nil for one never changed.
+    func changedLabel(_ meal: LoggedMeal) -> String? {
+        meal.changes.isEmpty ? nil : "Changed \(meal.changes.count) time\(meal.changes.count == 1 ? "" : "s")"
+    }
+    /// Over Cancel and Save change in an open meal's card, so the change shown is not taken for one already made.
+    var notSavedYet: String { "Not saved yet." }
     /// Said beside Log meal and Cancel while a meal waits, so no one takes the reply for a meal already in the day.
     var notLoggedYet: String { "Not logged yet." }
     /// Oat's line over a dish said again in the same words: it comes from what the person logged, not from the model.

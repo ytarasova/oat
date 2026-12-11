@@ -11,16 +11,20 @@ import os
     var items: [LoggedItem]
     /// Empty on a meal stored before meals had an id: the store gives it one on its first read, then keeps it.
     var id: UUID?
+    /// The meal's changes, oldest first. Optional, so a store written before meals could change opens as it is: its
+    /// meals read with none.
+    var changes: [MealChange]?
 
-    init(id: UUID, text: String, items: [LoggedItem], eatenAt: Date) {
+    init(id: UUID, text: String, items: [LoggedItem], eatenAt: Date, changes: [MealChange]) {
         self.id = id
         self.text = text
         self.eatenAt = eatenAt
         self.items = items
+        self.changes = changes
     }
 }
 
-/// The person's logged meals. Adding and removing meals is the whole of the log.
+/// The person's logged meals. Adding, changing and removing meals is the whole of the log.
 @MainActor struct MealStore {
     /// Held, not only its context: a context whose container is released traps on its next read.
     private let container: ModelContainer
@@ -49,7 +53,7 @@ import os
                 item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
                 return item
             }
-            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items)
+            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items, changes: meal.changes ?? [])
         }
         // Kept so the same meal has the same id next time. If the store cannot be written the meals still read and
         // the id lasts until the app closes, so this is logged, never shown: the error kind only, never a meal.
@@ -69,17 +73,33 @@ import os
     // undo the change on every iOS version (seen on CI's simulator): this context is simply dropped.
     func log(_ meal: LoggedMeal) throws {
         let change = ModelContext(container)
-        change.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt))
+        change.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt, changes: meal.changes))
         try change.save()
     }
 
     func remove(_ meal: LoggedMeal) throws {
         let change = ModelContext(container)
-        let id: UUID? = meal.id
-        let found = try change.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.id == id }))
-        // Saving a delete that matched nothing succeeds, and the screen would say "Meal removed" over a meal still there.
-        guard !found.isEmpty else { throw NoSuchMeal() }
+        let found = try stored(meal, in: change)
         for meal in found { change.delete(meal) }
         try change.save()
+    }
+
+    /// Puts `meal`'s foods and changes in place of the stored meal with its id.
+    func replace(_ meal: LoggedMeal) throws {
+        let change = ModelContext(container)
+        for stored in try stored(meal, in: change) {
+            stored.items = meal.items
+            stored.changes = meal.changes
+        }
+        try change.save()
+    }
+
+    /// The stored meal with `meal`'s id. Saving a change that matched nothing succeeds, and the screen would say it
+    /// was done over a meal not there, so none found throws.
+    private func stored(_ meal: LoggedMeal, in context: ModelContext) throws -> [Meal] {
+        let id: UUID? = meal.id
+        let found = try context.fetch(FetchDescriptor<Meal>(predicate: #Predicate { $0.id == id }))
+        guard !found.isEmpty else { throw NoSuchMeal() }
+        return found
     }
 }

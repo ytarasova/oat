@@ -242,7 +242,8 @@ nutrient, so the true amount may be higher."
   with "Page 2 of 4"; swiping up or down on the name turns the page.
   Main comes first only because it is first in the data: every page has
   the same weight. The same card shows the day, the daily average of a
-  week, month or year, and "This meal alone" under a waiting meal.
+  week, month or year, and "This meal alone" under a waiting meal and under
+  an open logged meal.
 - **Amount field**: digits on a faint tinted box, so they read as something
   to tap and change.
 - **Coloured bar**: 6-point pill in a bar colour on a faint track, with
@@ -358,6 +359,60 @@ nutrient, so the true amount may be higher."
   (an amount missing) it is a faint tinted pill, `on-surface-muted` at the bar
   track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
   grey.
+- **Meal card**: a logged meal, one glass card: its time in `label` muted
+  with a `chevron.down` after it, the person's words in `body`, each food
+  and its grams on a line in `label` muted, and the bin at the top right.
+  The whole card but the bin is one button, at least 44 points tall, that
+  opens and closes it; VoiceOver reads the time, the words and the foods,
+  then "expanded" or "collapsed". One meal is open at a time.
+- **Open meal**: the card gets a one-point ink outline
+  (`Theme.outlineWidth`), its one chevron turns to point up (one glyph
+  turned, never two crossfading into an X), and the other meals fade to
+  the faded opacity. Under the card, "This meal alone" and the nutrition
+  card for that meal against the daily targets, the same pages as the
+  day's, hidden trackers left out; then, once it has changed, "Changed 1
+  time" ("Changed 2 times") in `label` muted with a chevron, at least 44
+  points tall, which opens the earlier versions under it: a line each, the
+  date and time in `label` ink, then in muted ink the foods and grams that
+  version held, joined by "; ", or in quotes the words that changed it,
+  oldest first. Open on any day; any move (another day, a week, month or
+  year, Settings, the calendar), Done or a second tap closes it, and the bar
+  goes back to "What did you eat?"; closing it, however it closes, ends
+  listening and drops the words typed or heard for a change and not sent. At
+  the largest text the open card is as tall as it needs and the day scrolls.
+  When the keyboard comes up, the open card's header scrolls to the top of
+  what shows, so the meal "Change this meal" is about stays in sight; with a
+  change waiting, "Save change" is kept in sight instead.
+- **Change bar**: while a meal is open the field's prompt is "Change this
+  meal", with the microphone as always, and a "Done" glass pill at least 44
+  points tall above the field at the right; VoiceOver calls it "Done changing
+  this meal". The day's end rests above the strip, Done included, so the last
+  history line is never under the strip's fade. What is sent changes that meal
+  only. A logged meal's amounts are the person's: they go to the model as
+  said, and a change shows the guess hint only under a food the model says it
+  added, or gave a new amount, without one being said. While it is read, the reading line and spinner show as for a new
+  meal and no meal opens or closes by its header. The answer waits inside
+  the card, under the meal: Oat's line, each food as the reply shows it with
+  its amount field and remove control, "Not saved yet." in `label` ink, and
+  "Cancel" and "Save change" as the reply buttons are drawn ("Save change"
+  is the screen's one filled pill then). The numbers under the card are the
+  change's while it waits. Save change replaces the meal's foods in place
+  and the day's numbers follow; it takes the capsule, as Cancel does, so an
+  earlier "Meal logged" and its Undo go. Saving teaches Oat the changed meal
+  for the words that meal began with, whichever day it is on: the last meal
+  logged or changed with those words wins. A meal logged before Oat kept the
+  person's words for each food teaches only the dish, with no words for its
+  foods and no food choice, and its foods go to the model with no words.
+  Cancel or Done leaves the meal as it was; Done drops a change not saved
+  and the words not sent with it. A
+  refusal is the message line, the words stay in the field, the meal as it
+  was; a refusal that comes after the meal closed or the day moved is not
+  shown. One meaning for the bar: no meal opens while a meal waits in the
+  chat, nor on today while the field holds words or Oat listens for a new
+  meal (its chevron is faded and the header does nothing): those words stay
+  a new meal's until they are sent or cleared. A past day's meals still
+  open: the new meal's words wait, out of sight, in today's bar. While a
+  meal is open, a send changes it, so no meal waits in the chat.
 - **Primary button**: the single filled pill on a screen.
 - **Title menu**: the title is the way to the other views. It reads
   "Today", the day's name, "This week" and so on, in `title` ink, with a

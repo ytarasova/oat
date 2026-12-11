@@ -111,33 +111,53 @@ private struct NewestReply: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            VStack(alignment: .leading, spacing: Theme.cardGap) {
-                if let line = meal.reply {
-                    Text(line).font(.subheadline).foregroundStyle(Theme.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel("Oat replied: \(line)")
-                        .accessibilityIdentifier("reply")
-                }
-                ForEach(meal.items) { item in
-                    FoodRow(item: item, unit: screen.foodUnit, hint: meal.hint(for: item), editable: screen.canEdit,
-                            amount: { screen.setAmount($0, of: item.id) }, remove: { screen.removeFood(item.id) })
-                }
-                if meal.items.isEmpty {
-                    Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
-                }
-                if let note = meal.note {
-                    Text(note).font(.caption).foregroundStyle(Theme.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("note")
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Theme.cardPadding)
-            .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            ReplyFoods(screen: screen, meal: meal)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Theme.cardPadding)
+                .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
             if !meal.items.isEmpty {
-                // Without this the bars read as the day's total.
-                Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
-                NutritionView(pages: screen.pages, nutrition: meal.nutrition)
+                MealAlone(pages: screen.pages, nutrition: meal.nutrition)
+            }
+        }
+    }
+}
+
+/// Under a meal, what it alone gives toward the day's targets, headed so the bars are not read as the day's total.
+struct MealAlone: View {
+    let pages: [TrackerGroup]
+    let nutrition: Nutrition
+
+    var body: some View {
+        Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
+        NutritionView(pages: pages, nutrition: nutrition)
+    }
+}
+
+/// A meal read and waiting for approval, in the chat or in an open meal's card: Oat's line, each food with its amount
+/// to correct or the food to remove, and Oat's note.
+struct ReplyFoods: View {
+    let screen: DayScreen
+    let meal: ProposedMeal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.cardGap) {
+            if let line = meal.reply {
+                Text(line).font(.subheadline).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Oat replied: \(line)")
+                    .accessibilityIdentifier("reply")
+            }
+            ForEach(meal.items) { item in
+                FoodRow(item: item, unit: screen.foodUnit, hint: meal.hint(for: item), editable: screen.canEdit,
+                        amount: { screen.setAmount($0, of: item.id) }, remove: { screen.removeFood(item.id) })
+            }
+            if meal.items.isEmpty {
+                Text("Nothing left to log.").font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+            }
+            if let note = meal.note {
+                Text(note).font(.caption).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("note")
             }
         }
     }
@@ -159,7 +179,8 @@ private struct FoodRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
             HStack(alignment: .center) {
-                Text(item.phrase).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                // A food of a meal logged before the person's words were kept has none to show.
+                Text(item.phrase ?? "").font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                 Spacer()
                 Button("Remove", systemImage: "xmark", action: remove)
                     .labelStyle(.iconOnly)
@@ -170,7 +191,7 @@ private struct FoodRow: View {
                     .padding(.vertical, -Theme.unit * 1.5)
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Remove \(item.phrase)")
+                    .accessibilityLabel("Remove \(item.phrase ?? item.food.name)")
                     .accessibilityIdentifier("removeFood")
             }
             Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
@@ -186,7 +207,7 @@ private struct FoodRow: View {
                     .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Amount of \(item.phrase)")
+                    .accessibilityLabel("Amount of \(item.phrase ?? item.food.name)")
                     .accessibilityIdentifier("amount")
                 Text(unit).font(.subheadline)
             }

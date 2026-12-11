@@ -177,6 +177,42 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     }
 }
 
+@MainActor @Test func aChangedMealReadsBackWithItsChangesInPlaceOfTheMeal() throws {
+    let meals = mealStore(try emptyPersonStore())
+    let logged = meal("both", at: noon)
+    try meals.log(logged)
+    let changed = logged.changed(to: [LoggedItem(name: "Only a", grams: 30, values: onlyA.values, valuesPer: 100, foodID: onlyA.id, words: "a")],
+                                 by: "only a", at: noon + 60)
+    try meals.replace(changed)
+    #expect(try meals.meals(on: noon) == [changed])
+    #expect(changed.changes == [MealChange(at: noon + 60, words: "only a", before: logged.items)])
+    #expect(throws: (any Error).self) { try meals.replace(meal("never logged", at: noon)) }
+}
+
+/// The store the version before meals could be changed wrote (`Fixtures/before-meal-changes.store`, written by the code
+/// at 4049d3e: one meal of two foods with their ids, its dish and food choices, and a target; no -shm or -wal file),
+/// opened as the app opens it now: all of it is there, the meal with no changes, and a change can be kept in it.
+@MainActor @Test func aStoreWrittenBeforeMealsCouldChangeOpensAndKeepsAChange() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let copy = folder.appendingPathComponent("default.store")
+    try FileManager.default.copyItem(at: fixture("before-meal-changes.store"), to: copy)
+
+    let container = try ModelContainer.person(ModelConfiguration(url: copy))
+    let read = try mealStore(container).meals(on: noon)
+    #expect(read.map(\.text) == ["both and a"])
+    let opened = try #require(read.first)
+    #expect(opened.items.map(\.foodID) == [both.id, onlyA.id])
+    #expect(opened.items.map(\.words) == [nil, nil])
+    #expect(opened.changes.isEmpty)
+    #expect(try MemoryStore(container).count() == (1, 2))
+    #expect(try TargetStore(container).all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
+    let changed = opened.changed(to: [opened.items[0]], by: "no a", at: noon + 60)
+    try mealStore(container).replace(changed)
+    #expect(try mealStore(try .person(ModelConfiguration(url: copy))).meals(on: noon) == [changed], "the change was not kept in the earlier store")
+}
+
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
 @MainActor @Test func earlierMealsKeepTheirTotalsWhenTheMainSettingChanges() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

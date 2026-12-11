@@ -47,7 +47,7 @@ struct DayView: View {
                             .font(.subheadline).foregroundStyle(Theme.onSurface)
                     }
                     ForEach(screen.dayMeals) { meal in
-                        MealCard(meal: meal, unit: screen.foodUnit) { screen.remove(meal) }
+                        MealCard(screen: screen, meal: meal).id(meal.id)
                     }
                 } else {
                     PeriodView(screen: screen)
@@ -72,8 +72,30 @@ struct DayView: View {
         .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
         // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
         .onChange(of: screen.notice) {
-            guard screen.notice != nil, let newest = screen.conversation.last else { return }
-            withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+            guard screen.notice != nil else { return }
+            // A refused change to an open meal: the meal, kept as it was, is what the message is about.
+            if let open = screen.openMeal {
+                withAnimation { scroll.scrollTo(open, anchor: .top) }
+            } else if let newest = screen.conversation.last {
+                withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+            }
+        }
+        // The keyboard came up over the open meal while the bar said "Change this meal": its header goes to the top of what
+        // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
+        // stays in sight above the bar instead: the header at the top pushed it out.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            guard let open = screen.openMeal else { return }
+            withAnimation {
+                if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
+            }
+        }
+        // A change read for an open meal waits in its card: the card comes into view from its top, and VoiceOver is told,
+        // as for a new reply; at accessibility sizes the keyboard goes so the card has the room.
+        .onChange(of: screen.revision?.id) {
+            guard let revision = screen.revision, let open = screen.openMeal else { return }
+            if typeSize.isAccessibilitySize { typing = false }
+            withAnimation { scroll.scrollTo(open, anchor: .top) }
+            AccessibilityNotification.Announcement(revision.reply.spoken(unit: screen.foodUnit)).post()
         }
         // A new reply: the person's words at the top of what shows, the reply under them, and VoiceOver told, since it
         // appears away from where they typed. Only a new one: a past day and back shows the same reply, said already.
@@ -206,8 +228,9 @@ struct DayView: View {
     @ViewBuilder private var dayButtons: some View {
         dayButton(screen.beforeLabel, "chevron.left", id: "dayBefore", action: screen.showBefore)
         dayButton("Pick a day", "calendar", id: "pickDay") {
-            // The calendar covers the bar at the largest text: nothing listens out of sight.
+            // The calendar covers the bar at the largest text: nothing listens out of sight, and no meal stays open.
             screen.endListening()
+            screen.closeMeal()
             pickingDay = true
         }
             .popover(isPresented: $pickingDay) { calendar }
@@ -274,6 +297,24 @@ struct DayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Theme.cardPadding)
                     .accessibilityIdentifier("listening")
+            }
+            if screen.openMeal != nil {
+                // Closes the open meal and puts the bar back to asking what was eaten.
+                Button {
+                    typing = false
+                    screen.closeMeal()
+                } label: {
+                    // The size inside the label, so the button itself, not only its look, is 44 points tall.
+                    Text("Done").font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                        .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
+                        .padding(.horizontal, Theme.cardPadding)
+                        .contentShape(.capsule)
+                }
+                .glassEffect(in: .capsule)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                // "Done" alone did not say what it finishes.
+                .accessibilityLabel("Done changing this meal")
+                .accessibilityIdentifier("doneChanging")
             }
             if !screen.canType {
                 Button(screen.backToToday, action: screen.showToday)
@@ -378,40 +419,51 @@ struct DayView: View {
         }
     }
 
-    /// Cancel and Log meal for the meal waiting, in the bar above the field so the keyboard never covers them. At
-    /// accessibility sizes "Log meal" beside Cancel broke onto two lines; stacked, each has the whole width.
+    /// Cancel and Log meal for the meal waiting, in the bar above the field so the keyboard never covers them. The chat
+    /// is over either way: the keyboard goes, so the day with its new meal is in sight.
     private var replyButtons: some View {
-        let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
-        return buttons {
-            Button("Cancel") {
-                typing = false
-                screen.cancel()
-            }
-            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .glassEffect(in: .capsule)
-            .disabled(!screen.canEdit)
-            .opacity(screen.canEdit ? 1 : Theme.disabledOpacity)
-            .accessibilityIdentifier("cancel")
-            Button("Log meal") {
-                // The chat is over: the keyboard goes, so the day with its new meal is in sight.
-                typing = false
-                screen.log()
-            }
-            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            // Off, it is a faint tinted pill with muted ink: the faded ink fill read grey on grey.
-            .background(screen.canLog ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Theme.onSurfaceMuted.opacity(Theme.trackOpacity)), in: .capsule)
-            .foregroundStyle(screen.canLog ? Theme.onPrimary : Theme.onSurfaceMuted)
-            .disabled(!screen.canLog)
-            .accessibilityIdentifier("log")
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(Theme.onSurface)
+        ReplyButtons(approve: "Log meal", ids: ("cancel", "log"), canCancel: screen.canEdit, canApprove: screen.canLog,
+                     cancel: { typing = false; screen.cancel() }, approved: { typing = false; screen.log() })
     }
 
     /// Sends the meal and keeps the keyboard up, so a change to the reply can be typed at once.
     private func send() {
         typing = true
         Task { await screen.send() }
+    }
+}
+
+/// Cancel and the screen's filled pill that approves a meal read: side by side, and at accessibility sizes, where the
+/// pill's label broke onto two lines beside Cancel, stacked, each the whole width.
+struct ReplyButtons: View {
+    let approve: String
+    /// The two buttons' identifiers: Cancel's, then the pill's.
+    let ids: (cancel: String, approve: String)
+    let canCancel: Bool
+    let canApprove: Bool
+    let cancel: () -> Void
+    let approved: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+        buttons {
+            Button("Cancel", action: cancel)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .glassEffect(in: .capsule)
+                .disabled(!canCancel)
+                .opacity(canCancel ? 1 : Theme.disabledOpacity)
+                .accessibilityIdentifier(ids.cancel)
+            Button(approve, action: approved)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                // Off, it is a faint tinted pill with muted ink: the faded ink fill read grey on grey.
+                .background(canApprove ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Theme.onSurfaceMuted.opacity(Theme.trackOpacity)), in: .capsule)
+                .foregroundStyle(canApprove ? Theme.onPrimary : Theme.onSurfaceMuted)
+                .disabled(!canApprove)
+                .accessibilityIdentifier(ids.approve)
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(Theme.onSurface)
     }
 }
 
@@ -465,28 +517,112 @@ struct TopStrip: View {
     }
 }
 
+/// A logged meal. Its header (the time, the words, the foods) opens it, one at a time, and closes it again. Open, it has
+/// an ink outline and the other meals fade; under it, what it alone gives toward the day's targets and, once changed, its
+/// earlier versions; a change read from the bar waits inside it for Save change.
 private struct MealCard: View {
+    let screen: DayScreen
     let meal: LoggedMeal
-    let unit: String
-    let remove: () -> Void
+    @State private var showsHistory = false
+    /// The scroll position of Cancel and Save change in the open card.
+    static let saveChange = "saveChange"
+
+    private var isOpen: Bool { screen.openMeal == meal.id }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.unit / 2) {
-            HStack(alignment: .center) {
-                Text(meal.eatenAt, style: .time).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
-                Spacer()
-                Button("Remove meal", systemImage: "trash", action: remove)
-                    .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
-                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
-                    .contentShape(.rect)
-                    .accessibilityIdentifier("remove")
+        VStack(alignment: .leading, spacing: Theme.cardGap) {
+            VStack(alignment: .leading, spacing: Theme.cardGap) {
+                header
+                if isOpen, let revision = screen.revision {
+                    ReplyFoods(screen: screen, meal: revision.reply)
+                    Text(screen.notSavedYet).font(.caption).foregroundStyle(Theme.onSurface)
+                        .accessibilityIdentifier("notSaved")
+                    ReplyButtons(approve: "Save change", ids: ("cancelChange", "saveChange"), canCancel: screen.canEdit,
+                                 canApprove: screen.canSaveChange, cancel: screen.cancelChange, approved: screen.saveChange)
+                        .id(Self.saveChange)
+                }
             }
-            Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurface)
-            Text(meal.lines(unit: unit))
-                .font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.cardPadding)
+            .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+            .overlay {
+                if isOpen { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.onSurface, lineWidth: Theme.outlineWidth) }
+            }
+            if isOpen {
+                // While a change waits, the numbers are the change's: what Save change would put in the day.
+                MealAlone(pages: screen.pages, nutrition: screen.revision?.reply.nutrition ?? meal.nutrition)
+                if let changed = screen.changedLabel(meal) { history(changed) }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.cardPadding)
-        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+        .opacity(screen.openMeal == nil || isOpen ? 1 : Theme.disabledOpacity)
+        .onChange(of: isOpen) { if !isOpen { showsHistory = false } }
     }
+
+    /// The whole header is the button; the bin sits over its top right corner, as it did beside the time.
+    private var header: some View {
+        Button { screen.toggle(meal) } label: {
+            VStack(alignment: .leading, spacing: Theme.unit / 2) {
+                HStack(spacing: Theme.unit / 2) {
+                    Text(meal.eatenAt, style: .time).font(.caption.weight(.medium))
+                    // One glyph turned: two symbols swapped crossfaded through an X (seen in the walk).
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .opacity(screen.canOpenMeals ? 1 : Theme.disabledOpacity)
+                }
+                .foregroundStyle(Theme.onSurfaceMuted)
+                .frame(minHeight: Theme.buttonHeight)
+                Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurface)
+                Text(meal.lines(unit: screen.foodUnit)).font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        // Not faded when off: the meal stays readable while another waits in the chat; only the chevron fades.
+        .buttonStyle(Bare())
+        .disabled(!screen.canOpenMeals)
+        .accessibilityLabel("\(meal.eatenAt.formatted(date: .omitted, time: .shortened)), \(meal.text), \(meal.lines(unit: screen.foodUnit))")
+        .accessibilityValue(isOpen ? "expanded" : "collapsed")
+        .accessibilityIdentifier("mealHeader")
+        .overlay(alignment: .topTrailing) {
+            Button("Remove meal", systemImage: "trash") { screen.remove(meal) }
+                .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(Theme.onSurfaceMuted)
+                .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
+                .contentShape(.rect)
+                .accessibilityIdentifier("remove")
+        }
+    }
+
+    /// "Changed 1 time", which opens the earlier versions under it: each with its date and time, then its foods and
+    /// grams or the words that changed it.
+    private func history(_ changed: String) -> some View {
+        VStack(alignment: .leading, spacing: Theme.unit / 2) {
+            Button { showsHistory.toggle() } label: {
+                HStack(spacing: Theme.unit / 2) {
+                    Text(changed)
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(showsHistory ? 180 : 0))
+                }
+                .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: Theme.buttonHeight)
+                .contentShape(.rect)
+            }
+            .accessibilityValue(showsHistory ? "expanded" : "collapsed")
+            .accessibilityIdentifier("changed")
+            if showsHistory {
+                ForEach(Array(screen.history(of: meal).enumerated()), id: \.offset) { _, line in
+                    Text("\(Text(line.when).fontWeight(.medium).foregroundStyle(Theme.onSurface))  \(line.what)")
+                        .font(.caption).foregroundStyle(Theme.onSurfaceMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("version")
+                }
+            }
+        }
+        .padding(.horizontal, Theme.cardPadding)
+    }
+}
+
+/// A button that draws its label as it is, pressed or off: the meal's header stays readable while it cannot open.
+private struct Bare: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }

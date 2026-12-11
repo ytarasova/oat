@@ -49,11 +49,11 @@
                 },
                 "amount_stated": {
                   "type": "boolean",
-                  "description": "True when the person said how much; false when the amount is judged."
+                  "description": "True when the person said how much; false when the amount is judged. A food kept from the waiting meal at its amount keeps the waiting meal's value."
                 },
                 "words": {
                   "type": "string",
-                  "description": "The person's own words for this food, copied from the sentence, or from the waiting meal for a food kept from it."
+                  "description": "The person's own words for this food, copied from the sentence, or from the waiting meal for a food kept from it; empty for a kept food that came with no words."
                 }
               },
               "required": ["id", "grams", "amount_stated", "words"],

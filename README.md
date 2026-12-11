@@ -7,7 +7,8 @@ Status: you can type or say a meal, check what Oat read, log it, and see the day
 nutrition on one card with four pages you swipe sideways: Main, Limits,
 Vitamins and Minerals;
 and the daily average of a week, a month or a year, with how many targets
-each day met. In Settings you can change each tracker's daily target, hide
+each day met. Tap a logged meal to see what it gives toward the day and to
+change it in words, with every earlier version kept. In Settings you can change each tracker's daily target, hide
 a tracker, or put its target back to the default. Oat learns your dishes
 and food choices from the meals you log.
 Photos, suggestions and Apple Health are not built yet.
@@ -77,9 +78,37 @@ Photos, suggestions and Apple Health are not built yet.
    earlier day shows none of it and its button says "Back to today, a meal
    is waiting".
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
-7. To see an earlier day, tap the arrow beside "Today". "Back to today"
-   returns.
-8. To see how a whole week, month or year went, tap the title and pick
+7. To see or change a logged meal, tap it (anywhere but the bin; the arrow
+   after its time shows it opens). It gets an outline and the other meals
+   fade. Under it, "This meal alone" shows what that meal gives toward each
+   daily target, on the same pages as the day's card. The bar now reads
+   "Change this meal", with "Done" above it. Type or say what was different
+   ("skim, not whole", "it was 60 g of oats") and send it: Oat reads it with
+   the meal as it is and shows the changed foods inside the card, with
+   "Not saved yet.", "Cancel" and "Save change". Fix an amount or remove a
+   food there if you need to. "Save change" puts the new foods and amounts
+   in the meal, at the same time of day, and the day's numbers follow;
+   "Cancel" or "Done" keeps the meal as it was. Under a changed meal,
+   "Changed 1 time" (then 2 times, and so on) opens its earlier versions:
+   when each was made, its foods and amounts, and the words that changed it.
+   A change keeps the amounts you logged as yours: "This is a guess" shows
+   only under a food the change adds, or gives a new amount without saying
+   how much. Saving a change also ends the "Undo" of a meal just logged.
+   Tap the meal again, or "Done", to close it; moving to another day, Week,
+   Month, Year, Settings or the calendar closes it too, and closing it stops
+   listening. Words typed or said for a change and not sent go when the meal
+   closes. When the keyboard comes up, the open meal moves to the top of
+   the screen; with a change waiting, "Save change" stays in sight instead.
+   A meal cannot open while a new meal waits for "Log meal" or
+   "Cancel": finish that one first. Nor can one open on today while the bar
+   holds words for a new meal or Oat is listening for one: send or clear them
+   first, so they never become a change. On an earlier day its meals still
+   open, and those words wait in today's bar.
+   If a change cannot be read, the message says why, your words stay in the
+   bar and the meal stays as it was.
+8. To see an earlier day, tap the arrow beside "Today". "Back to today"
+   returns. Meals of an earlier day open and change the same way.
+9. To see how a whole week, month or year went, tap the title and pick
    Week, Month or Year in its menu (the one shown is ticked). It is the same
    screen, not a new page. The title says
    which one it is ("This week", "Last week", "November 22 – 28" written
@@ -88,14 +117,14 @@ Photos, suggestions and Apple Health are not built yet.
    by that period. The nutrition card, under "Daily average of those 3
    days", shows the average day against each daily target, on the same
    pages as the day's: days with nothing logged are left out.
-9. Under the card, a ring for each day (for a year, each week, named by
+10. Under the card, a ring for each day (for a year, each week, named by
    its first day) fills as far as that day's share of targets met, with
    the count under it; today's says "so far". A dashed ring means nothing
    was logged; a day still to come has no ring. The ⓘ on the card says the
    same. Tap a day to open it, or a week of the year to open that week.
    Pick Day in the title's menu to go back to a single day; it is the day
    you were looking at. "Back to today" always opens today.
-10. Typing or saying a meal while a week, month or year is shown opens today
+11. Typing or saying a meal while a week, month or year is shown opens today
    when you send it, where Oat's reply shows as usual. A meal waiting stays
    with today's Day: on a week, month or year the bar says "Back to today, a
    meal is waiting" in place of the field and the microphone, so it is seen
@@ -152,6 +181,14 @@ nothing when you tap "Cancel":
 "Undo" just after "Log meal" takes back what that meal taught as well as the
 meal. Removing a meal later with its bin does not.
 
+When you save a change to a logged meal, on any day, the changed meal becomes
+the dish for the words that meal began with, and your words for each food
+become your choices, as logging it would. The last meal you log or change
+with those words is the one Oat keeps. A meal logged with an earlier version
+of Oat, which did not keep your words for each food, teaches only the dish
+when you change it: Oat does not know what you called each food, so it keeps
+no food choice from it.
+
 To see or forget it: open Settings. "What Oat learned" says how many dishes
 and food choices Oat has kept. Tap "Forget what Oat learned", then "Forget"
 ("Keep" goes back): your dishes and food choices go, and your logged meals
@@ -183,8 +220,8 @@ first if you want it gone.
 ### What leaves the phone
 
 When you send a meal, the words you typed go to OpenRouter with your key,
-with a change also the meal waiting for it (each food, its amount and your
-words for it), and what Oat learned from the meals you logged, and OpenRouter
+with a change also the meal waiting for it, or the logged meal you opened to
+change (each food, its amount and your words for it), and what Oat learned from the meals you logged, and OpenRouter
 passes them to a model from a provider that keeps none of
 it and trains on none of it. What Oat learned is made from your logged meals:
 each dish is the sentence that began a meal you logged, with its foods and
@@ -202,9 +239,10 @@ number written out in words there.
 What goes, over https to `openrouter.ai`, in one request and one more each
 time the model looks a food up:
 
-- The words you typed, and with a change the meal waiting for your approval:
-  each food's id, name, amount, whether you said the amount, and your words
-  for it. Then what Oat learned from the meals you logged, the most recently
+- The words you typed, and with a change the meal waiting for your approval,
+  or the logged meal you are changing as it stands: each food's id, name, amount, whether you said the amount (a logged
+  meal's amounts always count as said), and your words for it (none for a meal logged with an earlier version of Oat,
+  which did not keep them). Then what Oat learned from the meals you logged, the most recently
   used first, up to the `learned_items_sent_to_the_model` setting (50): each
   dish's words with its foods' ids, names and amounts, and each food choice's
   words with its food's id and name. A meal answered from what Oat learned
