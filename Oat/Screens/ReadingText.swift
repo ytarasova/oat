@@ -2,7 +2,7 @@ import Foundation
 
 extension ReadFailure {
     /// What the person reads when a meal could not be read: only what to do, in the fewest words, never how Oat reads a
-    /// meal or who it asks. The text they typed stays in the field.
+    /// meal or who it asks. The text they sent is back in the field.
     var message: String {
         switch self {
         case .tooLong, .cutShort: "That is too long for one meal. Shorten it."

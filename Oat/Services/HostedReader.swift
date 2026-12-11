@@ -63,8 +63,10 @@ struct HostedReader: Sendable {
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
-    /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
-    func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
+    /// `taught` is what the person taught Oat, most useful first. `progress` is told each step after the first as it
+    /// begins. Throws when the food store fails, never for the model.
+    func read(_ text: String, waiting: ProposedMeal?, taught: [Taught],
+              progress: @escaping @Sendable (ReadStep) async -> Void = { _ in }) async throws -> Reading {
         // A pasted page would be sent whole and paid for; no meal is that long.
         guard text.count <= settings.mostCharacters else { return .failed(.tooLong) }
         // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
@@ -82,10 +84,12 @@ struct HostedReader: Sendable {
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
+                await progress(.lookingUp)
                 messages.append(reply)
                 for call in calls {
                     messages.append(Message(role: "tool", content: try lookup(call), toolCallId: call.id))
                 }
+                await progress(.workingOut)
             }
             return .failed(.tooManyRequests)
         } catch let failure as ReadFailure {

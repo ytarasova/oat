@@ -2,18 +2,18 @@ import SwiftUI
 
 /// Every tracker against its daily target: one card with a page per group, swiped sideways, in the order the data gives;
 /// stacked, the cards pushed the day's meals out of sight (owner, 2026-12-10). The next page's edge shows at the right, dots
-/// under the rows say which page, and the card is as tall as the page shown, so what follows it stays in sight. No row
-/// is larger than the rest, and no page weighs more than another.
+/// under the rows say which page, and every page is as tall as the tallest, so nothing after the card moves when the
+/// page turns (owner, 2026-12-11). No row is larger than the rest, and no page weighs more than another.
 struct NutritionView: View {
     let pages: [TrackerGroup]
     let nutrition: Nutrition
+    /// In an open meal's thread: the same pages with no glass of their own, each as wide as the thread, one in sight.
+    var flat = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Where the pages are scrolled to: the page shown, by its group's name.
     @State private var position = ScrollPosition(idType: String.self)
-    /// Each page's own height, so the card takes the height of the one shown.
-    @State private var heights: [String: CGFloat] = [:]
     /// Where VoiceOver is after it turned the page: the new page's name.
     @AccessibilityFocusState private var focused: String?
 
@@ -21,7 +21,6 @@ struct NutritionView: View {
     private var shown: String? { position.viewID(type: String.self) }
 
     var body: some View {
-        let height = (pages.first { $0.id == shown } ?? pages.first).flatMap { heights[$0.id] }
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Theme.cardGap) {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { index, group in
@@ -29,27 +28,24 @@ struct NutritionView: View {
                         // Narrower than the column (the scroller less its margins) by a card's padding, so the next
                         // page's edge shows. Known at the first layout: a width measured after it drew the pages 0 wide
                         // and very tall first.
-                        .containerRelativeFrame(.horizontal) { column, _ in max(0, column - Theme.cardPadding) }
-                        // Each page as tall as its rows, never squeezed: nothing inside the card scrolls up and down.
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[group.id] = $0 }
-                        .cut(to: height.flatMap { (heights[group.id] ?? 0) > $0 ? $0 : nil })
+                        .containerRelativeFrame(.horizontal) { column, _ in max(0, column - (flat ? 0 : Theme.cardPadding)) }
                 }
             }
+            // As tall as its tallest page needs and never squeezed: nothing inside the card scrolls up and down. Every
+            // page stretches to that height, so no height is measured.
+            .fixedSize(horizontal: false, vertical: true)
             .scrollTargetLayout()
-            // The page shown sets the height.
-            .frame(height: height, alignment: .top)
         }
         // Not clipped by the scroller: its clip cut the cards' shadows into a band across the screen (seen in the walk).
-        // A page taller than the one shown cuts itself instead.
-        .scrollClipDisabled()
+        // Flat pages have no shadow, and the next one must not show beside the thread.
+        .scrollClipDisabled(!flat)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition($position)
         .scrollIndicators(.hidden)
         // The pages run to the screen's edges, so the next one shows past the column's.
         // The last page stops at the right margin, with the one before it peeking at the left (frame B4).
-        .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
-        .padding(.horizontal, -Theme.screenPadding)
+        .contentMargins(.horizontal, flat ? 0 : Theme.screenPadding, for: .scrollContent)
+        .padding(.horizontal, flat ? 0 : -Theme.screenPadding)
         // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it at once.
         // Told every time: the scroller keeps its offset, not its page, so a group hidden before the page shown left the
         // card on the page after it (seen in the walk).
@@ -59,8 +55,6 @@ struct NutritionView: View {
             now.disablesAnimations = true
             withTransaction(now) { position.scrollTo(id: page) }
         }
-        // Only a turn of the page moves the card's height: its pages measured as the card first draws do not.
-        .animation(reduceMotion ? nil : .default, value: shown)
         .accessibilityIdentifier("pages")
     }
 
@@ -103,14 +97,15 @@ struct NutritionView: View {
                             .frame(width: Theme.pageDot, height: Theme.pageDot)
                     }
                 }
-                .frame(maxWidth: .infinity)
                 .padding(.top, Theme.unit / 2)
+                // At the foot of every page, the shorter ones too, so the dots stay put as the page turns.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.cardPadding)
-        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+        .padding(flat ? 0 : Theme.cardPadding)
+        .glassEffect(flat ? .identity : .regular, in: .rect(cornerRadius: Theme.cardRadius))
     }
 
     /// VoiceOver's swipe up or down on a page's name: the next or the one before, and VoiceOver goes with it.
@@ -119,14 +114,6 @@ struct NutritionView: View {
         guard pages.indices.contains(next) else { return }
         withAnimation(reduceMotion ? nil : .default) { position.scrollTo(id: pages[next].id) }
         focused = pages[next].id
-    }
-}
-
-private extension View {
-    /// Cut at `height` from the top, in the card's rounded shape, when there is one: a page taller than the one shown stays within the card's height
-    /// and does not lie over what follows the card.
-    @ViewBuilder func cut(to height: CGFloat?) -> some View {
-        if let height { frame(height: height, alignment: .top).clipShape(.rect(cornerRadius: Theme.cardRadius)) } else { self }
     }
 }
 

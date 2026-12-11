@@ -223,8 +223,8 @@ nutrient, so the true amount may be higher."
 - **App icon**: the letter O as a ring of four arcs in the bar colours,
   deepened, on a white disc on the sky. `make icon` redraws it.
 - **Day order**: the title row, the nutrition card, then the day's meals.
-  On its first page the card is short enough that the meals are in sight
-  under it. "Meal logged" above the input bar says a meal went in while the
+  The card is as tall as its tallest page, so the meals start under that.
+  "Meal logged" above the input bar says a meal went in while the
   meals are out of sight.
 - **Nutrition card**: one glass card with a page per tracker group, in the
   order of `data/groups.tsv` (today Main, Limits, Vitamins, Minerals),
@@ -233,10 +233,12 @@ nutrient, so the true amount may be higher."
   has one. The next page's edge shows at the right (the one before at the
   left on the last page); the card is a `card-padding` narrower than the
   column so the edge shows. Under the rows, a `page-dot` per page in ink,
-  the one shown full, the rest at the bar track's opacity. The card is as
-  tall as the page shown, and its height eases to the next page's as the
-  page changes (not under Reduce Motion). A hidden tracker drops from its
-  page; a group with no tracker shown is no page. Nothing inside the card
+  the one shown full, the rest at the bar track's opacity. Every page is
+  as tall as the tallest one, at every text size, so the card keeps its
+  size and nothing under it moves when the page turns; a shorter page has
+  its rows at the top and its dots at the foot, where every page has them.
+  A hidden tracker drops from its page; a group with no tracker shown is
+  no page, and the card is then as tall as the tallest page left. Nothing inside the card
   scrolls up and down: at the largest text a page taller than the screen
   scrolls with the screen. VoiceOver reads each page's name as a heading
   with "Page 2 of 4"; swiping up or down on the name turns the page.
@@ -259,9 +261,19 @@ nutrient, so the true amount may be higher."
 - **Message line**: a `label` line in ink above the input bar, for what
   Oat could not do, wrapping to as many lines as it needs. No icon, no
   colour.
-- **Reading line**: while a meal is read, "Reading your meal…" in
-  `label`, muted ink, where the message line goes, announced to VoiceOver;
-  a spinner stands in the send button's place.
+- **Reading line**: on send the words leave the field at once and show as
+  the person's turn, drawn as Said is. Under them, where Oat's reply will
+  come, a glass card holds one line in `body` ink: three dots (`ellipsis`)
+  that light in turn, then what is happening, in fixed words of Oat's own,
+  never the model's: "Reading your meal…", then "Looking up foods…" while
+  the foods are found, then "Working out amounts…". Under Reduce Motion the
+  dots go and the words say it alone. The turn and the line scroll into
+  sight above the bar; VoiceOver hears "Reading your meal" once. While a
+  meal is read the field is empty and faded and takes no change, the
+  keyboard stays up, and send and the microphone are faded and off; there
+  is no spinner and no line above the field. A refusal takes the turn and
+  the line away and puts the words back in the field. A meal that comes
+  from what Oat learned is not read, so it shows none of this.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
 - **Large text**: at accessibility sizes, every page goes back to one per
@@ -273,9 +285,13 @@ nutrient, so the true amount may be higher."
   long meal, and the text kept after a refusal, is read whole, and its
   placeholder wraps like typed text. The microphone sits between the field
   and the send button. A camera button joins it later.
-- **Microphone**: `mic` in ink, an outline symbol, never a filled pill (the
-  screen's one filled pill stays send, or Log meal while a meal waits); at
-  least 44 points, wherever the field is (today's Day, and a week, month or
+- **Microphone**: `mic.circle` in ink, an outline symbol, never a filled
+  pill (the screen's one filled pill stays send, or Log meal while a meal
+  waits). It and send (`arrow.up.circle.fill`) read as one pair: two
+  circles of the same size and weight, `unit` apart; each keeps a touch
+  target of at least 44 points, the microphone's reaching left of its glyph
+  and send's right of its own, so neither covers the other. It is there
+  wherever the field is (today's Day, and a week, month or
   year holding today while no meal waits), with or without text, faded and
   off while a meal is read. Where the bar says "Back to today" there is no
   microphone either. VoiceOver
@@ -286,7 +302,7 @@ nutrient, so the true amount may be higher."
 - **Listening**: said in words and shape, never by colour or motion alone,
   and with no red: while Oat listens the microphone becomes `stop.circle`
   ("Stop listening"), the field gets a one-point ink outline, and a `label`
-  line in ink where the reading line goes says "Listening. Your words
+  line in ink where the message line goes says "Listening. Your words
   appear in the field." The words heard appear in the field as they come,
   after the text already in it and one space. Send, and the return key, are
   off while Oat listens: the person stops first. After stop, while the last
@@ -310,7 +326,8 @@ nutrient, so the true amount may be higher."
   top strip, so a line scrolled to its top edge fades instead of being cut.
 - **Chat**: a meal typed is approved in a chat at the foot of the day, just
   above the input bar, never in a sheet. It belongs to today's input bar: a
-  past day shows none of it. Sending moves the chat into view and keeps the
+  past day shows none of it. Sending moves the chat into view, the words
+  sent as its newest turn with the reading line under them, and keeps the
   keyboard up, so a change can be typed at once; at accessibility sizes the
   keyboard goes when the reply comes, so Oat's line and a food have room, and
   a tap in the field brings it back. While a meal waits the empty field is
@@ -368,9 +385,18 @@ nutrient, so the true amount may be higher."
 - **Open meal**: the card gets a one-point ink outline
   (`Theme.outlineWidth`), its one chevron turns to point up (one glyph
   turned, never two crossfading into an X), and the other meals fade to
-  the faded opacity. Under the card, "This meal alone" and the nutrition
-  card for that meal against the daily targets, the same pages as the
-  day's, hidden trackers left out; then, once it has changed, "Changed 1
+  the faded opacity. Opening brings its header to the top of what shows
+  (animated, not under Reduce Motion), so its details are seen without
+  scrolling; closing moves nothing. The details hang under the header as a
+  thread, inside the meal's own card: indented by `card-gap`, with one
+  line in muted ink, 2 points wide (`Theme.threadLine`), down their leading
+  edge to the last of them, as replies hang under a message. Nothing in
+  the thread is a card of its own: no glass in glass. In order: "This meal
+  alone" in `body` ink and that meal against the daily targets, the same
+  pages and rows as the day's card drawn flat, one page in sight, as wide
+  as the thread, with the same dots and the same fixed height, hidden
+  trackers left out; a change being read or waiting to be saved (see
+  Change bar); then, once it has changed, "Changed 1
   time" ("Changed 2 times") in `label` muted with a chevron, at least 44
   points tall, which opens the earlier versions under it: a line each, the
   date and time in `label` ink, then in muted ink the foods and grams that
@@ -390,12 +416,14 @@ nutrient, so the true amount may be higher."
   history line is never under the strip's fade. What is sent changes that meal
   only. A logged meal's amounts are the person's: they go to the model as
   said, and a change shows the guess hint only under a food the model says it
-  added, or gave a new amount, without one being said. While it is read, the reading line and spinner show as for a new
-  meal and no meal opens or closes by its header. The answer waits inside
-  the card, under the meal: Oat's line, each food as the reply shows it with
+  added, or gave a new amount, without one being said. While it is read, the
+  words sent show in the thread in quotes, in `body` ink, with the
+  reading line under them, flat, where the change will show, and no meal
+  opens or closes by its header. The answer waits in
+  the thread, under the meal's numbers: Oat's line, each food as the reply shows it with
   its amount field and remove control, "Not saved yet." in `label` ink, and
   "Cancel" and "Save change" as the reply buttons are drawn ("Save change"
-  is the screen's one filled pill then). The numbers under the card are the
+  is the screen's one filled pill then). The numbers in the thread are the
   change's while it waits. Save change replaces the meal's foods in place
   and the day's numbers follow; it takes the capsule, as Cancel does, so an
   earlier "Meal logged" and its Undo go. Saving teaches Oat the changed meal
@@ -405,8 +433,8 @@ nutrient, so the true amount may be higher."
   foods and no food choice, and its foods go to the model with no words.
   Cancel or Done leaves the meal as it was; Done drops a change not saved
   and the words not sent with it. A
-  refusal is the message line, the words stay in the field, the meal as it
-  was; a refusal that comes after the meal closed or the day moved is not
+  refusal is the message line, the words go back in the field, the meal as
+  it was; a refusal that comes after the meal closed or the day moved is not
   shown. One meaning for the bar: no meal opens while a meal waits in the
   chat, nor on today while the field holds words or Oat listens for a new
   meal (its chevron is faded and the header does nothing): those words stay

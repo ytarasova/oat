@@ -8,6 +8,16 @@ enum Reading: Equatable, Sendable {
     case failed(ReadFailure)
 }
 
+/// Where a reading has got to, so the person waiting is told in words.
+enum ReadStep: Sendable {
+    /// The words are sent and no answer has come yet.
+    case reading
+    /// The foods the model asked about are being found.
+    case lookingUp
+    /// The model is asked again, with the foods found.
+    case workingOut
+}
+
 /// Some grams of one food, as a dish the person taught holds them.
 struct FoodAmount: Equatable, Sendable {
     let food: Food

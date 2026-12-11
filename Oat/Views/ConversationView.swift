@@ -20,6 +20,36 @@ struct ConversationView: View {
             DroppedNote(screen: screen, exchange: newest)
             NewestReply(screen: screen, meal: newest.reply).id(Self.replyID(newest.id))
         }
+        if let words = screen.sendingInChat {
+            // The words just sent are a turn at once; where the reply will come, how far the reading has got.
+            Said(text: words, identifier: "sending")
+            ReadingRow(line: screen.readingLine)
+                .padding(Theme.cardPadding)
+                .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+                .id(ReadingRow.id)
+        }
+    }
+}
+
+/// Where Oat's reply will come, while a meal is read: what is happening, in words the size of a reply's, after three
+/// dots that light in turn. With Reduce Motion the dots go and the words say it alone.
+struct ReadingRow: View {
+    let line: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The scroll position of the row, in the chat or in an open meal's card.
+    static let id = "readingRow"
+
+    var body: some View {
+        HStack(spacing: Theme.unit) {
+            if !reduceMotion {
+                Image(systemName: "ellipsis").symbolEffect(.variableColor.iterative, options: .repeating)
+                    .accessibilityHidden(true)
+            }
+            Text(line).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("reading")
+        }
+        .font(.subheadline).foregroundStyle(Theme.onSurface)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -57,9 +87,11 @@ private struct DroppedNote: View {
     }
 }
 
-/// The person's own words, on the right, in a small glass box: theirs, not Oat's.
+/// The person's own words, on the right, in a small glass box: theirs, not Oat's. Words still being read look the
+/// same and answer to another identifier, so a turn is counted only once its reply is there.
 private struct Said: View {
     let text: String
+    var identifier = "said"
 
     var body: some View {
         Text(text).font(.subheadline).foregroundStyle(Theme.onSurface)
@@ -71,7 +103,7 @@ private struct Said: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("You said: \(text)")
-            .accessibilityIdentifier("said")
+            .accessibilityIdentifier(identifier)
     }
 }
 
@@ -126,10 +158,12 @@ private struct NewestReply: View {
 struct MealAlone: View {
     let pages: [TrackerGroup]
     let nutrition: Nutrition
+    /// In an open meal's thread, where the pages have no glass of their own.
+    var flat = false
 
     var body: some View {
         Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
-        NutritionView(pages: pages, nutrition: nutrition)
+        NutritionView(pages: pages, nutrition: nutrition, flat: flat)
     }
 }
 

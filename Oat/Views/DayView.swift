@@ -9,9 +9,12 @@ struct DayView: View {
     @FocusState private var typing: Bool
     /// Counts the edits the screen refused, so the field is drawn again without them.
     @State private var fieldRedraws = 0
+    /// What the field showed of a key typed while a meal is read, for the moment before it is emptied again.
+    @State private var refusedKeys: String?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pickingDay = false
     /// The calendar sheet's own height at accessibility sizes, so it is no taller than the calendar.
     @State private var calendarHeight: CGFloat = 0
@@ -70,6 +73,13 @@ struct DayView: View {
         }
         // A day or week opened from the strip, scrolled down there, starts at its title, so the person sees what opened.
         .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
+        // The words just sent and the line under them come into view above the bar, in the chat or in the open meal's
+        // card, and VoiceOver is told: they appear away from where the person tapped.
+        .onChange(of: screen.reading) {
+            guard screen.reading else { return }
+            withAnimation { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
+            AccessibilityNotification.Announcement("Reading your meal").post()
+        }
         // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
         .onChange(of: screen.notice) {
             guard screen.notice != nil else { return }
@@ -79,6 +89,12 @@ struct DayView: View {
             } else if let newest = screen.conversation.last {
                 withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
             }
+        }
+        // A meal opened: its header goes to the top of what shows, so the thread under it is seen without scrolling. A
+        // meal closed moves nothing.
+        .onChange(of: screen.openMeal) {
+            guard let open = screen.openMeal else { return }
+            withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(open, anchor: .top) }
         }
         // The keyboard came up over the open meal while the bar said "Change this meal": its header goes to the top of what
         // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
@@ -283,13 +299,6 @@ struct DayView: View {
                         .accessibilityIdentifier("openSettings")
                 }
             }
-            if screen.reading {
-                // A reading can take seconds; the spinner alone was small and said nothing.
-                Text("Reading your meal…").font(.caption).foregroundStyle(Theme.onSurfaceMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Theme.cardPadding)
-                    .accessibilityIdentifier("reading")
-            }
             if let line = screen.listeningLine {
                 // Listening is said in words, so neither colour nor motion has to tell it.
                 Text(line).font(.caption).foregroundStyle(screen.isListening ? Theme.onSurface : Theme.onSurfaceMuted)
@@ -335,12 +344,20 @@ struct DayView: View {
                         .opacity(screen.draft.isEmpty ? 1 : 0)
                         .accessibilityHidden(true)
                     // No title: a title would draw as a second, one-line placeholder over the one above.
-                    TextField("", text: Binding(get: { screen.draft }, set: { edited in
+                    TextField("", text: Binding(get: { refusedKeys ?? screen.draft }, set: { edited in
                         screen.draft = edited
+                        // The screen takes no change while a meal is read, but the field still showed the key typed. The
+                        // field is given that text for a moment and then the screen's empty one again, which it follows as
+                        // it follows any text set for it. Drawing it again (below) dropped the keyboard and with it the
+                        // day's place, so the words sent and the line under them went out of sight (seen in the walk).
+                        if screen.reading {
+                            refusedKeys = edited
+                            Task { refusedKeys = nil }
+                        }
                         // The screen ignores the return key while listening, but the field still showed the line break
                         // (seen in the walk): it is drawn again from the screen's text. Not fixed: the cursor then goes to
                         // the end of the text, the keyboard may drop and come back once, and VoiceOver focus leaves the field.
-                        if screen.draft != edited { fieldRedraws += 1 }
+                        else if screen.draft != edited { fieldRedraws += 1 }
                     }), axis: .vertical)
                         .accessibilityLabel(screen.placeholder)
                         .lineLimit(1...Theme.inputBarLines)
@@ -358,30 +375,29 @@ struct DayView: View {
                 }
                 .font(.subheadline)
                 .padding(.vertical, Theme.unit)
+                // Faded while a meal is read: the field is empty then and takes no change.
+                .opacity(screen.reading ? Theme.disabledOpacity : 1)
                 // A field drawn again has lost the keyboard; it gets it back.
                 .onChange(of: fieldRedraws) { Task { typing = true } }
                 Group {
-                // An outline symbol in ink, never a second filled pill; off while a meal is read.
-                Button(screen.listenLabel, systemImage: screen.isHearing ? "stop.circle" : "mic", action: toggleListening)
+                // The microphone and send are one pair: two circles of one size and weight, a unit apart. Each keeps its
+                // 44 points, the microphone's reaching left of its glyph and send's right of its own, so neither covers
+                // the other. The microphone is an outline symbol in ink, never a second filled pill; off while a meal is read.
+                Button(screen.listenLabel, systemImage: screen.isHearing ? "stop.circle" : "mic.circle", action: toggleListening)
                     .labelStyle(.iconOnly).font(.title2).foregroundStyle(Theme.onSurface)
-                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .trailing)
                     .contentShape(.rect)
                     .disabled(!screen.canListen)
                     .opacity(screen.canListen ? 1 : Theme.disabledOpacity)
                     .accessibilityIdentifier("listen")
-                if screen.reading {
-                    ProgressView().accessibilityLabel("Reading your meal")
-                        .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
-                } else {
-                    Button("Send", systemImage: "arrow.up.circle.fill", action: send)
-                        .labelStyle(.iconOnly).font(.title2).foregroundStyle(Theme.primary)
-                        .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight)
-                        .contentShape(.rect)
-                        .disabled(!screen.canSend)
-                        // Its ink was set by hand, so off it looked on; faded, as every other control that is off.
-                        .opacity(screen.canSend ? 1 : Theme.disabledOpacity)
-                        .accessibilityIdentifier("sendMeal")  // not "send": the keyboard's return key answers to that
-                }
+                Button("Send", systemImage: "arrow.up.circle.fill", action: send)
+                    .labelStyle(.iconOnly).font(.title2).foregroundStyle(Theme.primary)
+                    .frame(minWidth: Theme.buttonHeight, minHeight: Theme.buttonHeight, alignment: .leading)
+                    .contentShape(.rect)
+                    .disabled(!screen.canSend)
+                    // Its ink was set by hand, so off it looked on; faded, as every other control that is off.
+                    .opacity(screen.canSend ? 1 : Theme.disabledOpacity)
+                    .accessibilityIdentifier("sendMeal")  // not "send": the keyboard's return key answers to that
                 }
                 // Two icons at the largest sizes left the field too narrow for its prompt.
                 .dynamicTypeSize(...Theme.largestBarIcon)
@@ -391,9 +407,9 @@ struct DayView: View {
             // Never squeezed below its lines: at the largest text a long message above it cut the kept text short. The
             // day above gives up the room instead.
             .fixedSize(horizontal: false, vertical: true)
-            // The field stays editable while a meal is read: switching off a field that grows while it is being edited
-            // left it showing text its binding no longer held, so the next send found the draft empty (seen in the walk).
-            // Only the send button goes, replaced by the spinner, and the screen model refuses a second send.
+            // The field is never switched off while a meal is read: off, it lost the keyboard, and a field that grows,
+            // switched off while it was being edited, showed text its binding no longer held (seen in the walk). The
+            // screen model empties it at the send and refuses every change and a second send until the answer.
             .glassEffect(in: .rect(cornerRadius: Theme.controlRadius))
             .overlay {
                 if screen.isHearing {
@@ -405,10 +421,6 @@ struct DayView: View {
         .padding(.horizontal, Theme.screenPadding)
         .padding(.vertical, Theme.unit)
         .barBackground()
-        .onChange(of: screen.reading) {
-            // The line above appears away from where the person tapped; VoiceOver would not find it otherwise.
-            if screen.reading { AccessibilityNotification.Announcement("Reading your meal").post() }
-        }
         // Once at the start and once at the end; the words themselves are not announced as they arrive.
         .onChange(of: screen.isHearing) { AccessibilityNotification.Announcement(screen.listeningAnnouncement).post() }
     }
@@ -518,8 +530,9 @@ struct TopStrip: View {
 }
 
 /// A logged meal. Its header (the time, the words, the foods) opens it, one at a time, and closes it again. Open, it has
-/// an ink outline and the other meals fade; under it, what it alone gives toward the day's targets and, once changed, its
-/// earlier versions; a change read from the bar waits inside it for Save change.
+/// an ink outline and the other meals fade; its details hang under the header as a thread inside the card: what it alone
+/// gives toward the day's targets, a change read from the bar waiting for Save change, and, once changed, its earlier
+/// versions.
 private struct MealCard: View {
     let screen: DayScreen
     let meal: LoggedMeal
@@ -531,31 +544,47 @@ private struct MealCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.cardGap) {
-            VStack(alignment: .leading, spacing: Theme.cardGap) {
-                header
-                if isOpen, let revision = screen.revision {
-                    ReplyFoods(screen: screen, meal: revision.reply)
-                    Text(screen.notSavedYet).font(.caption).foregroundStyle(Theme.onSurface)
-                        .accessibilityIdentifier("notSaved")
-                    ReplyButtons(approve: "Save change", ids: ("cancelChange", "saveChange"), canCancel: screen.canEdit,
-                                 canApprove: screen.canSaveChange, cancel: screen.cancelChange, approved: screen.saveChange)
-                        .id(Self.saveChange)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Theme.cardPadding)
-            .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
-            .overlay {
-                if isOpen { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.onSurface, lineWidth: Theme.outlineWidth) }
-            }
+            header
             if isOpen {
-                // While a change waits, the numbers are the change's: what Save change would put in the day.
-                MealAlone(pages: screen.pages, nutrition: screen.revision?.reply.nutrition ?? meal.nutrition)
-                if let changed = screen.changedLabel(meal) { history(changed) }
+                // The meal's details hang from it as a thread, inside its own card: a thin line down their leading edge,
+                // as replies hang under a message, so they read as this meal's and not as another part of the day.
+                VStack(alignment: .leading, spacing: Theme.cardGap) { thread }
+                    .padding(.leading, Theme.cardGap + Theme.threadLine)
+                    .overlay(alignment: .leading) { Capsule().fill(Theme.onSurfaceMuted).frame(width: Theme.threadLine) }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+        .overlay {
+            if isOpen { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.onSurface, lineWidth: Theme.outlineWidth) }
         }
         .opacity(screen.openMeal == nil || isOpen ? 1 : Theme.disabledOpacity)
         .onChange(of: isOpen) { if !isOpen { showsHistory = false } }
+    }
+
+    /// What hangs under the open meal, in order: what it alone gives, a change waiting to be saved, a change being
+    /// read, and its earlier versions.
+    @ViewBuilder private var thread: some View {
+        // While a change waits, the numbers are the change's: what Save change would put in the day.
+        MealAlone(pages: screen.pages, nutrition: screen.revision?.reply.nutrition ?? meal.nutrition, flat: true)
+        if let revision = screen.revision {
+            ReplyFoods(screen: screen, meal: revision.reply)
+            Text(screen.notSavedYet).font(.caption).foregroundStyle(Theme.onSurface)
+                .accessibilityIdentifier("notSaved")
+            ReplyButtons(approve: "Save change", ids: ("cancelChange", "saveChange"), canCancel: screen.canEdit,
+                         canApprove: screen.canSaveChange, cancel: screen.cancelChange, approved: screen.saveChange)
+                .id(Self.saveChange)
+        }
+        if let words = screen.sendingChange(to: meal) {
+            // The words just sent, as the history writes a change's words; under them, where the change will show.
+            Text("“\(words)”").font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("You said: \(words)")
+                .accessibilityIdentifier("sending")
+            ReadingRow(line: screen.readingLine).id(ReadingRow.id)
+        }
+        if let changed = screen.changedLabel(meal) { history(changed) }
     }
 
     /// The whole header is the button; the bin sits over its top right corner, as it did beside the time.
@@ -618,7 +647,6 @@ private struct MealCard: View {
                 }
             }
         }
-        .padding(.horizontal, Theme.cardPadding)
     }
 }
 

@@ -140,14 +140,25 @@ private func show(_ meal: ProposedMeal) throws {
     #expect(read.items.map(\.phrase) == ["a glass of milk", "a banana", "a spoon of honey"])
 }
 
+/// The steps a reading told, in order.
+private final class Told: @unchecked Sendable {
+    var steps: [String] = []
+}
+
 @Test func theModelLooksFoodsUpTwiceThenAnswers() async throws {
     let replay = Replay([ok(try lookup("oats", call: "call_oats")), ok(try lookup("milk whole", call: "call_milk")),
                          ok(try answer([(3, 40, false, "oats"), (1, 200, false, "milk")]))])
-    let read = try meal(try await reader(replay).read("oats with milk", waiting: nil, taught: []))
+    let told = Told()
+    let read = try meal(try await reader(replay).read("oats with milk", waiting: nil, taught: []) { told.steps.append("\($0) after \(replay.sent.count)") })
     try show(replay.sent[2])
     try show(read)
     #expect(read.items.map(\.food.id) == [3, 1])
     #expect(replay.sent.count == 3)
+    // Each step is told as it begins: the lookups once the model has asked for them, then the asking again.
+    #expect(told.steps == ["lookingUp after 1", "workingOut after 1", "lookingUp after 2", "workingOut after 2"])
+    // An answer with no lookup has no step to tell.
+    _ = try await reader(Replay([ok(try openRouter("completion"))])).read("a bowl of oats", waiting: nil, taught: []) { told.steps.append("\($0)") }
+    #expect(told.steps.count == 4, "a step was told for an answer with no lookup")
     // Each request carries the conversation so far: the model's call as it came, then the lookup's rows for it.
     let last = try messages(replay.sent[2])
     #expect(last.map { $0["role"] as? String } == ["system", "user", "assistant", "tool", "assistant", "tool"])
