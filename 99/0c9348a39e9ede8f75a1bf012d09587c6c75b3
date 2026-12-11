@@ -1,0 +1,77 @@
+DESIGN.md
+  s_bc028d70b943ce::t_778a8836660f5f 363,365-368,370
+Oat/Model/Meals.swift
+  s_bc028d70b943ce::t_be88c57ef0df49 46-47,70,118-122,128-133
+Oat/Model/Reader.swift
+  s_bc028d70b943ce::t_6ecd94cb997422 43-44
+Oat/Persistence/FoodStore.swift
+  s_bc028d70b943ce::t_ffb0580f544a93 66-67
+Oat/Persistence/MealStore.swift
+  s_bc028d70b943ce::t_c947fa1a6c9a4d 17-18,20,26,59,79,90,96
+Oat/Persistence/MemoryStore.swift
+  s_bc028d70b943ce::t_4e5dede31e207f 11-12,14,18,48,75-77,85,88,110,148
+Oat/Screens/DayScreen.swift
+  s_bc028d70b943ce::t_eb9cab5d1ca1c5 525,532
+Oat/Services/HostedReader.swift
+  s_bc028d70b943ce::t_258e4b4245a351 7-9,302-311,317-318,343-345,347
+Oat/Services/Learning.swift
+  s_bc028d70b943ce::t_98a2c0d6368f01 22,26,33
+Oat/Services/reader-instructions.txt
+  s_bc028d70b943ce::t_dd79e74460de5d 1,40-41
+Oat/Services/reader-request.json
+  s_bc028d70b943ce::t_4d0615b362c910 70-73,76
+Oat/Views/DayView.swift
+  s_bc028d70b943ce::t_aa9ebcba9f822d 574,583
+OatTests/DayScreenTests.swift
+  s_bc028d70b943ce::t_7c69e305519a67 1410-1461
+OatTests/Fixtures/data/settings.tsv
+  s_bc028d70b943ce::t_37918bb41f269b 16
+OatTests/HostedReaderTests.swift
+  s_bc028d70b943ce::t_d15d9bbdc68067 51,53-56,634-665,1056-1057
+OatTests/PersonStoreTests.swift
+  s_bc028d70b943ce::t_87b85448d6a5c0 108-109,187,191,212-215,218,220-229
+OatUITests/Answers/change-logged-skim.json
+  s_bc028d70b943ce::t_9ba70fb84fa4b1 12
+OatUITests/Answers/change-skim.json
+  s_bc028d70b943ce::t_83df08721a6282 12
+OatUITests/Answers/long-meal.json
+  s_bc028d70b943ce::t_eb95cae9d8ca5e 12
+OatUITests/Answers/new-meal.json
+  s_bc028d70b943ce::t_7f968723b998d4 12
+OatUITests/Answers/no-food.json
+  s_bc028d70b943ce::t_943496af3c0949 12
+OatUITests/Answers/oats-and-milk.json
+  s_bc028d70b943ce::t_3d36e43815430c 12
+OatUITests/Answers/taught-milk.json
+  s_bc028d70b943ce::t_55d484abe3c778 12
+OatUITests/Answers/unknown-food.json
+  s_bc028d70b943ce::t_dbe7feb68bbbd7 12
+OatUITests/DayFlowTests.swift
+  s_bc028d70b943ce::t_7b585c9bafcfc2 160-161,919-920,924,927-928,1004
+README.md
+  s_bc028d70b943ce::t_91795dc8855b48 74-76,91-92,168,239-242
+data/README.md
+  s_bc028d70b943ce::t_48b9e1a64cca53 55,65
+data/settings.tsv
+  s_bc028d70b943ce::t_094f23cbfc13d7 16
+tools/build_db.py
+  s_bc028d70b943ce::t_36f6f5e551e49a 30-31
+tools/test_build_db.py
+  s_bc028d70b943ce::t_762dc84632be6d 19,22,94,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "990c9348a39e9ede8f75a1bf012d09587c6c75b3",
+  "prompts": {},
+  "sessions": {
+    "s_bc028d70b943ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_bc028d70b943ce",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
