@@ -178,7 +178,8 @@ struct DayView: View {
     /// and a place of their own (owner, 2026-12-10).
     private var titleMenu: some View {
         Menu {
-            Picker(selection: Binding(get: { screen.kind }, set: screen.pick)) {
+            // A closure, not the method itself: Swift 6.3 (Xcode 26.6, the CI's) crashes on the method as a setter.
+            Picker(selection: Binding(get: { screen.kind }, set: { screen.pick($0) })) {
                 ForEach(PeriodKind.allCases, id: \.self) { kind in
                     Text(kind.name).tag(kind)
                 }
