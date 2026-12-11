@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 04:35 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 05:24 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-11 04:35 UTC
+Watched: 2026-12-11 05:24 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -29,7 +29,6 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Outside this goal, on the owner's word ("can you have meal cards expandable / showing daily contricution; and I don't see the threads like thing"): the open meal card and changing a logged meal in words: PR #18 (https://github.com/ytarasova/oat/pull/18), branch `meal/thread` at `65c4212`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s2`; CI, a planted-fault run (sonnet, worktree `p6owner`) and a read of all 142 frames (opus) are running; simulator "Oat walk" is E8B82B29-B646-46F9-B127-649FF79EC229, 1h 30m
 
 ## What is left
 
@@ -202,3 +201,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 04:24 UTC: Meal thread at 65c4212: third re-read 0 must-fix, 2 should-fix left and named in the PR; my rerun 112 Python and 297 Swift pass, full walk 6 of 6 with 142 frames (evidence 8c1bd6c); PR #18 opened with the planted-fault count and the full frame read still to come; build 65c4212 put on the owner's simulator
 - 2026-12-11 04:31 UTC: PR #18 at fc91f72: all 142 frames read by a fresh opus (no fault in the new frames; older faults and two wording points listed in the PR); planted faults 17 of 18 killed, the one that lived got its test (one commit, test only, seen failing on the fault), 297 Swift pass; CI restarted on fc91f72
 - 2026-12-11 04:35 UTC: PR #18 CI build failed on fc91f72 in 2 minutes: Swift 6.3 refused one test loop over untyped closures that Swift 6.4 here compiled; rewritten at 2f9854c, 297 Swift pass here, CI rerunning. Second time CI's older compiler refused what this Mac built
+- 2026-12-11 05:24 UTC: PR #18 (open a logged meal, This meal alone, change it in words, earlier versions) merged into main as ceac5a1: build, check-pr, design, secrets green on 2f9854c. Nothing in flight. Finished worktrees removed (ev, state, kit, land kept). Open: the key (G4, plan 2 step 5), PR #14 for the owner, the owner's questions under Waiting on; the simulator named Oat walk is E8B82B29
