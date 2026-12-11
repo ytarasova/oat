@@ -158,12 +158,57 @@ private struct NewestReply: View {
 struct MealAlone: View {
     let pages: [TrackerGroup]
     let nutrition: Nutrition
-    /// In an open meal's thread, where the pages have no glass of their own.
+    /// In an open meal's thread: small rows two abreast, the first group only until the rest are asked for. The pages of
+    /// the day's card, as large again inside the meal, read as a second day and left a gap under the short ones (owner,
+    /// 2026-12-11).
     var flat = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsAll = false
+
     var body: some View {
-        Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
-        NutritionView(pages: pages, nutrition: nutrition, flat: flat)
+        if flat {
+            Text("This meal alone").font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+            ForEach(showsAll ? pages : Array(pages.prefix(1)), id: \.id) { group in
+                if showsAll {
+                    Text(group.name).font(.caption2.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                rows(group)
+            }
+            if pages.count > 1 {
+                Button { showsAll.toggle() } label: {
+                    HStack(spacing: Theme.unit / 2) {
+                        Text(showsAll ? "Fewer nutrients" : "All nutrients")
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                            .rotationEffect(.degrees(showsAll ? 180 : 0))
+                    }
+                    .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                    .frame(minHeight: Theme.buttonHeight)
+                    .contentShape(.rect)
+                }
+                .accessibilityValue(showsAll ? "expanded" : "collapsed")
+                .accessibilityIdentifier("allNutrients")
+            }
+        } else {
+            Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
+            NutritionView(pages: pages, nutrition: nutrition)
+        }
+    }
+
+    /// One group's rows, two abreast; one at accessibility sizes, where half the thread is too narrow for a row.
+    private func rows(_ group: TrackerGroup) -> some View {
+        let perRow = typeSize.isAccessibilitySize ? 1 : 2
+        return Grid(alignment: .leading, horizontalSpacing: Theme.cardPadding, verticalSpacing: Theme.unit) {
+            ForEach(Array(stride(from: 0, to: group.trackers.count, by: perRow)), id: \.self) { start in
+                GridRow {
+                    ForEach(group.trackers[start..<min(start + perRow, group.trackers.count)], id: \.nutrient.key) {
+                        NutrientRow(tracker: $0, nutrition: nutrition, stacked: true, compact: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
     }
 }
 

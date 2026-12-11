@@ -149,10 +149,12 @@ struct NutrientRow: View {
     let nutrition: Nutrition
     /// Narrow rows and very large text put the amount under the bar: beside the name it wraps and breaks words.
     let stacked: Bool
+    /// Smaller text, in an open meal's thread.
+    var compact = false
 
     var body: some View {
-        let name = Text(tracker.nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
-        let amount = Text(tracker.text(for: nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+        let name = Text(tracker.nutrient.name).font(compact ? .caption : .subheadline).foregroundStyle(Theme.onSurface)
+        let amount = Text(tracker.text(for: nutrition)).font(compact ? .caption2 : .caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
         let colour = Theme.bar(tracker.nutrient.colour)
         VStack(alignment: .leading, spacing: Theme.unit / 2) {
             if stacked {

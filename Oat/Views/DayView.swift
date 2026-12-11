@@ -556,9 +556,8 @@ private struct MealCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.cardPadding)
         .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
-        .overlay {
-            if isOpen { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.onSurface, lineWidth: Theme.outlineWidth) }
-        }
+        // No outline when open: with the thread's line inside it the card read as boxed twice (owner, 2026-12-11). The
+        // thread, the turned chevron and the other meals fading say which is open.
         .opacity(screen.openMeal == nil || isOpen ? 1 : Theme.disabledOpacity)
         .onChange(of: isOpen) { if !isOpen { showsHistory = false } }
     }
