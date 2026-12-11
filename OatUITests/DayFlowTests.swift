@@ -21,7 +21,6 @@ final class DayFlowTests: XCTestCase {
     private let speechRefused = "To speak a meal, allow speech recognition for Oat in the Settings app."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let reader = try RecordedReader()
         let app = XCUIApplication()
         // A Keychain service of the walk's own that never holds a key, so the step with no reader address has none.
@@ -392,7 +391,6 @@ final class DayFlowTests: XCTestCase {
     /// seconds apart, and every other part of listening is the app's own. No word in these shots was spoken or heard.
     /// It logs nothing, so the walk after it still starts from an empty day.
     @MainActor func testSpeakAMealWithScriptedWords() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let reader = try RecordedReader()
         let app = XCUIApplication()
         // The last piece arrives as the final words after stop; "mild" is a mishearing the person fixes by typing.
@@ -902,7 +900,6 @@ final class DayFlowTests: XCTestCase {
     /// the strip's explanation, dark, the largest text, and a meal typed from a week. Every date is counted from the
     /// start of last week, so the walk runs the same on any day of the year.
     @MainActor func testOverviewOfWeekMonthAndYear() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let store = try storeOfPastMeals()
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()

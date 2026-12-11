@@ -30,7 +30,6 @@ final class SettingsFlowTests: XCTestCase {
     }
 
     @MainActor func testPasteTheKeySeeItKeptRelaunchAndRemoveIt() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         var app = launch()
         XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["settings"].exists, "settings has a button of its own beside the title")

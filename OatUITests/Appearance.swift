@@ -1,13 +1,15 @@
+import notify
 import XCTest
 
 extension XCUIDevice {
-    /// Turns the phone light or dark and waits until the screen shows it and has stopped changing, so a frame named dark
-    /// is dark. Setting the appearance alone is not enough: on one simulator the setting changed but no app redrew,
-    /// running or relaunched, until the simulator was restarted (the setter then took 2 seconds instead of a tenth, and
-    /// every dark frame of a walk came out light). Fails saying so when the screen does not follow.
+    /// Turns the running app dark or light and waits until the screen shows it and has stopped changing, so a frame
+    /// named dark is dark. It signals the debug build (the debug `init` in `OatApp.swift`) and leaves the phone's own
+    /// setting alone: on CI's simulator, and on a new one here, setting `appearance` changed the setting but no app
+    /// redrew, restarted or not, and every dark frame of a walk came out light. An app launched after this is light
+    /// again. Fails when the screen does not follow.
     @MainActor func turn(_ appearance: Appearance, file: StaticString = #filePath, line: UInt = #line) {
-        self.appearance = appearance
         let dark = appearance == .dark
+        notify_post(dark ? "app.oat.Oat.walk.dark" : "app.oat.Oat.walk.light")
         var last = XCUIScreen.main.lightness
         for _ in 0..<50 {
             usleep(100_000)
@@ -16,7 +18,7 @@ extension XCUIDevice {
             if let now, let last, (now < 0.5) == dark && abs(now - last) < 0.01 { return }
             last = now
         }
-        XCTFail("the screen did not turn \(dark ? "dark" : "light") (lightness \(last.map { "\($0)" } ?? "unknown: no screenshot came back")); restart the simulator",
+        XCTFail("the screen did not turn \(dark ? "dark" : "light") (lightness \(last.map { "\($0)" } ?? "unknown: no screenshot came back"))",
                 file: file, line: line)
     }
 }

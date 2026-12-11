@@ -9,7 +9,6 @@ final class TrackersFlowTests: XCTestCase {
     private struct Row { let key, name, unit, group: String; let target: Double }
 
     @MainActor func testChangeATargetHideATrackerAndPutTheTargetBack() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let rows = try nutrients()
         let reaches = rows.filter { $0.kind == "reach" }.map(\.row)
         let changed = try XCTUnwrap(reaches.first), hidden = try XCTUnwrap(rows.first { $0.kind == "limit" }).row
