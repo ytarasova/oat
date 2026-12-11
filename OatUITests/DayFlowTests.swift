@@ -902,7 +902,6 @@ final class DayFlowTests: XCTestCase {
     /// and the largest text. In a store of its own (a debug build's `-OatStore`), so the other walks still start from an
     /// empty day.
     @MainActor func testChangeALoggedMealInItsCard() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let store = FileManager.default.temporaryDirectory.appendingPathComponent("thread-\(UUID().uuidString).store")
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()
