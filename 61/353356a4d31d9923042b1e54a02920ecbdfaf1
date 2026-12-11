@@ -1,0 +1,21 @@
+Oat/Services/reader-instructions.txt
+  s_5888186da57560::t_cef96fcc59bd61 13,17-18,39
+data/match.tsv
+  s_5888186da57560::t_008e1562f7dbbd 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61353356a4d31d9923042b1e54a02920ecbdfaf1",
+  "prompts": {},
+  "sessions": {
+    "s_5888186da57560": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5888186da57560",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
