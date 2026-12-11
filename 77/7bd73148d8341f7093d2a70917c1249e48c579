@@ -1,0 +1,19 @@
+Makefile
+  s_5bf55d05e619cb::t_50249e008f22c8 76-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "777bd73148d8341f7093d2a70917c1249e48c579",
+  "prompts": {},
+  "sessions": {
+    "s_5bf55d05e619cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5bf55d05e619cb",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
