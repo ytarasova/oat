@@ -4,7 +4,8 @@ A nutrition tracker for iPhone that you talk to. Say or type "a bowl of oats
 with milk", or take a photo, and it logs the meal.
 
 Status: you can type or say a meal, check what Oat read, log it, and see the day's
-nutrition: macros, vitamins, minerals and the three things to stay under;
+nutrition on one card with four pages you swipe sideways: Main, Limits,
+Vitamins and Minerals;
 and the daily average of a week, a month or a year, with how many targets
 each day met. In Settings you can change each tracker's daily target, hide
 a tracker, or put its target back to the default. Oat learns your dishes
@@ -14,7 +15,15 @@ Photos, suggestions and Apple Health are not built yet.
 ## Use it
 
 1. Open Oat. The day starts empty. Add your OpenRouter key once in
-   Settings first (below): Oat cannot read a meal without it.
+   Settings first (below): Oat cannot read a meal without it. Settings is in
+   the menu that opens when you tap the title ("Today ⌄") at the top.
+   Under the title is the nutrition card. Its first page is Main; swipe it
+   left for Limits, Vitamins and Minerals (the edge of the next page shows
+   at the right, and the dots under the rows say which page you are on).
+   The card is as tall as the page you are on, so your meals stay in sight
+   under Main. A tracker you hide in Settings leaves its page, and a page
+   with no tracker left is gone. With VoiceOver, swipe up or down on a
+   page's name to turn the page.
 2. Type what you ate in the bar at the bottom the way you would say it,
    for example "a bowl of oats with milk", and send it with the arrow or
    the return key. While Oat reads it, "Reading your meal…" shows above
@@ -44,7 +53,8 @@ Photos, suggestions and Apple Health are not built yet.
    with an amount, and what this meal alone adds to the trackers. "This is
    a guess" under an amount means you did not say how much. "Not logged
    yet." over the buttons says nothing is in your day until you log it.
-   Scroll down for what this meal alone adds to the trackers.
+   Scroll down for what this meal alone adds to the trackers: a nutrition
+   card of its own under "This meal alone", with the same pages.
 4. To change the meal, type the change in the same bar ("Change it, or add
    a food"), as you would say it ("no milk", "make it 300 g", "skim, not
    whole"), and send it; the keyboard stays up for it (at the largest text
@@ -60,7 +70,7 @@ Photos, suggestions and Apple Health are not built yet.
    the amounts cannot be edited. If a change cannot be read, the message
    says why, your change stays in the bar and the meal waits as it was.
 5. Tap "Log meal" above the bar. The chat goes, "Meal logged" shows above
-   the bar, the meal appears under the nutrient cards, named by the words
+   the bar, the meal appears under the nutrition card, named by the words
    you began it with, and every nutrient bar moves. "Cancel" drops the
    meal and the chat and logs nothing. The chat is not saved: closing Oat
    drops a meal waiting, unlogged. A meal waiting stays with today: an
@@ -69,21 +79,22 @@ Photos, suggestions and Apple Health are not built yet.
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns.
-8. To see how a whole week, month or year went, tap Week, Month or Year
-   under the title. It is the same screen, not a new page. The title says
+8. To see how a whole week, month or year went, tap the title and pick
+   Week, Month or Year in its menu (the one shown is ticked). It is the same
+   screen, not a new page. The title says
    which one it is ("This week", "Last week", "November 22 – 28" written
    the way your phone writes dates, "This month", "June 2025", "This
    year"), and the arrows and the calendar move
-   by that period. The cards, under "Daily average of those 3 days", show
-   the average day against each daily target: days with nothing logged are
-   left out.
-9. Above the cards, a ring for each day (for a year, each week, named by
+   by that period. The nutrition card, under "Daily average of those 3
+   days", shows the average day against each daily target, on the same
+   pages as the day's: days with nothing logged are left out.
+9. Under the card, a ring for each day (for a year, each week, named by
    its first day) fills as far as that day's share of targets met, with
    the count under it; today's says "so far". A dashed ring means nothing
    was logged; a day still to come has no ring. The ⓘ on the card says the
    same. Tap a day to open it, or a week of the year to open that week.
-   Tap Day to go back to a single day; it is the day you were looking at.
-   "Back to today" always opens today.
+   Pick Day in the title's menu to go back to a single day; it is the day
+   you were looking at. "Back to today" always opens today.
 10. Typing or saying a meal while a week, month or year is shown opens today
    when you send it, where Oat's reply shows as usual. A meal waiting stays
    with today's Day: on a week, month or year the bar says "Back to today, a
@@ -93,8 +104,9 @@ Photos, suggestions and Apple Health are not built yet.
 ### Your trackers
 
 Every tracker starts at the daily target the food table gives it. To make
-one yours, open Settings (the gear) and scroll to "Trackers", under the key
-card. The trackers are in the same groups and order as on the day.
+one yours, open Settings (tap the title, then Settings) and scroll to
+"Trackers", under the key card. The trackers are in the same groups and
+order as the pages of the day's nutrition card.
 
 - To change a daily target, tap its number, type the new one (with a comma
   or a point, as your phone writes decimals), and tap "Done" above the
@@ -153,7 +165,7 @@ needs an OpenRouter key of your own and a connection. Get one at
 [openrouter.ai](https://openrouter.ai): make an account, add credit, and
 create a key. The credit and the key are yours; Oat has none.
 
-- To add it, tap the gear ("Settings") at the right of the title row, paste
+- To add it, tap the title at the top ("Today ⌄"), then Settings, paste
   the key under "Key" and tap "Save". The field is emptied. "Get a key" on
   the card opens openrouter.ai/keys.
 - To see it, open Settings: it says "Key ending in" and the key's last four

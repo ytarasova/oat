@@ -7,9 +7,9 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\nsodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMain\treach\t50\tgreen\nsodium\t1093\tSodium\tmg\tLimits\tlimit\t2300\t\n"
 IRON = "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
-GROUPS = "name\tper_row\nMacros\t1\nStay under\t1\nMinerals\t2\n"
+GROUPS = "name\tper_row\nMain\t1\nLimits\t1\nMinerals\t2\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\ngrams_the_values_of_earlier_meals_are_for\t100\n"
@@ -50,7 +50,7 @@ def query(files, sql):
 
 class BuildDb(unittest.TestCase):
     def test_changed_target_name_and_unit_reach_the_table(self):
-        changed = NUTRIENTS.replace("Protein\tg\tMacros\treach\t50", "Eiweiss\tmg\tMacros\treach\t60")
+        changed = NUTRIENTS.replace("Protein\tg\tMain\treach\t50", "Eiweiss\tmg\tMain\treach\t60")
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
 
     def test_added_nutrient_appears_in_file_order(self):
@@ -74,14 +74,14 @@ class BuildDb(unittest.TestCase):
 
     def test_groups_reach_the_table_in_file_order_with_their_per_row(self):
         self.assertEqual(query({}, "select name, position, per_row from nutrient_group order by position"),
-                         [("Macros", 0, 1), ("Stay under", 1, 1), ("Minerals", 2, 2)])
+                         [("Main", 0, 1), ("Limits", 1, 1), ("Minerals", 2, 2)])
         self.assertEqual([c[1] for c in query({}, "select * from pragma_table_info('nutrient')")].count("per_row"), 0, "per_row is repeated on nutrient rows")
 
     def test_a_nutrient_in_a_group_that_does_not_exist_names_file_and_line(self):
         self.assert_names({"nutrients.tsv": NUTRIENTS + IRON.replace("Minerals", "Metals")}, "nutrients.tsv line 4", "iron", "Metals", "groups.tsv")
 
     def test_a_bad_group_names_file_and_line(self):
-        self.assert_names({"groups.tsv": GROUPS + "Macros\t1\n"}, "groups.tsv line 5", "Macros")
+        self.assert_names({"groups.tsv": GROUPS + "Main\t1\n"}, "groups.tsv line 5", "Main")
         for per_row in ("0", "x", "1.5", ""):
             with self.subTest(per_row=per_row):
                 self.assert_names({"groups.tsv": GROUPS.replace("Minerals\t2", f"Minerals\t{per_row}")}, "groups.tsv line 4", "Minerals")
@@ -150,9 +150,9 @@ class BuildDb(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("protein", result.stderr)
             with self.subTest(per_row=odd):
-                result, _ = build({"groups.tsv": GROUPS.replace("Macros\t1", f"Macros\t{odd}")})
+                result, _ = build({"groups.tsv": GROUPS.replace("Main\t1", f"Main\t{odd}")})
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("Macros", result.stderr)
+                self.assertIn("Main", result.stderr)
         # A decimal part is allowed where a decimal is: a target and the gram limit.
         self.assertEqual(query({"nutrients.tsv": NUTRIENTS.replace("reach\t50", "reach\t1.7")}, "select target from nutrient where key='protein'"), [(1.7,)])
 
@@ -233,11 +233,11 @@ class BuildDb(unittest.TestCase):
         self.assert_names({"portions.tsv": PORTIONS + "1\t\t5\n"}, "portions.tsv line 3", "name")
 
     def test_a_duplicate_nutrient_key_names_file_and_line(self):
-        self.assert_names({"nutrients.tsv": NUTRIENTS + "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\n"}, "nutrients.tsv line 4", "protein")
+        self.assert_names({"nutrients.tsv": NUTRIENTS + "protein\t1003\tProtein\tg\tMain\treach\t50\tgreen\n"}, "nutrients.tsv line 4", "protein")
 
     def test_an_empty_unit_name_or_group_names_file_and_line(self):
         for field, bad in (("unit", NUTRIENTS.replace("Protein\tg\t", "Protein\t\t")), ("name", NUTRIENTS.replace("Protein\tg\t", "\tg\t")),
-                           ("group", NUTRIENTS.replace("g\tMacros\t", "g\t\t"))):
+                           ("group", NUTRIENTS.replace("g\tMain\t", "g\t\t"))):
             with self.subTest(field=field):
                 self.assert_names({"nutrients.tsv": bad}, "nutrients.tsv line 2", "protein", field)
 

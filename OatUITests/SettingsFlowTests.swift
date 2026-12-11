@@ -14,10 +14,10 @@ final class SettingsFlowTests: XCTestCase {
         return app
     }
 
+    /// Settings is the last item of the title's menu.
     @MainActor private func openSettings(_ app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30), "no way into settings")
-        XCTAssertEqual(app.buttons["settings"].label, "Settings")
-        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30), "no way into settings")
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
     }
 
@@ -30,10 +30,10 @@ final class SettingsFlowTests: XCTestCase {
     }
 
     @MainActor func testPasteTheKeySeeItKeptRelaunchAndRemoveIt() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         var app = launch()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
-        shot("s0-day-with-gear")
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["settings"].exists, "settings has a button of its own beside the title")
+        shot("s0-day")
         openSettings(app)
         sleep(1)
         removeAnyKey(app)
@@ -60,10 +60,9 @@ final class SettingsFlowTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "test-key", "test-key")).firstMatch.exists, "the key shows beyond its last four")
         shot("s3-kept")
 
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("s4-kept-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         app.terminate()
         app = launch()
@@ -74,7 +73,7 @@ final class SettingsFlowTests: XCTestCase {
 
         app.terminate()
         app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
         sleep(1)
         shot("s6-day-largest-text")
         openSettings(app)
@@ -107,12 +106,11 @@ final class SettingsFlowTests: XCTestCase {
         shot("s8-removed")
 
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        XCUIDevice.shared.turn(.dark)
         openSettings(app)
         shot("s9-empty-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
     }
 
     @MainActor private func shot(_ name: String) {

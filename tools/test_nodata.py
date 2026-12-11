@@ -9,9 +9,9 @@ REPO = os.path.dirname(HERE)
 
 # The last row stops before its empty colour cell, as an editor that trims trailing tabs saves it.
 NUTRIENTS = ("key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\n"
-             "protein\t1003\tProtein\tg\tMacros\treach\t50\tgreen\n"
-             "sodium\t1093\tSodium\tmg\tStay under\tlimit\t2300\t\n"
-             "calories\t1008\tCalories\tkcal\tMacros\treference\t2000\n")
+             "protein\t1003\tProtein\tg\tMain\treach\t50\tgreen\n"
+             "sodium\t1093\tSodium\tmg\tLimits\tlimit\t2300\t\n"
+             "calories\t1008\tCalories\tkcal\tMain\treference\t2000\n")
 FOODS = "id\tname\tprotein\tsodium\tcalories\n1\tPeanut butter, smooth\t25\t400\t590\n2\tOats\t13\t2\t380\n3\tBananas, raw\t1\t1\t89\n4\tDates, medjool\t1\t1\t277\n5\tPopovers, dry mix\t1\t1\t300\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\nlearned_items_sent_to_the_model\t50\nreader_model\tsome/model\n")
@@ -81,7 +81,7 @@ class NoData(unittest.TestCase):
         self.assertPasses(plant("Oat/Views/A.swift", 'let x = "Add a meal"'))
 
     def test_rule3_group_literal(self):
-        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Stay under"'), "group")
+        self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Limits"'), "group")
 
     def test_rule4_food_name_and_first_part_ignoring_case(self):
         self.assertFinds(plant("Oat/Views/A.swift", 'let x = "Peanut butter, smooth"'), "food")
@@ -187,7 +187,7 @@ class NoData(unittest.TestCase):
             ('let b = "Calories"', '"Calories" is a nutrient\'s name', "data/nutrients.tsv"),
             ('let b = amounts.sodium', '"sodium" is a nutrient\'s key', "data/nutrients.tsv"),
             ('let c = "mg"', '"mg" is a unit', "data/nutrients.tsv"),
-            ('let d = "Stay under"', '"Stay under" is a nutrient group', "data/nutrients.tsv"),
+            ('let d = "Limits"', '"Limits" is a nutrient group', "data/nutrients.tsv"),
             ('let e = "Peanut butter, smooth"', '"Peanut butter, smooth" is a food\'s name', "data/foods.tsv"),
             ('let i = "cup"', '"cup" is a household measure', "data/portions.tsv"),
             ('let j = "green"', '"green" is a bar colour', "data/nutrients.tsv"),

@@ -34,6 +34,8 @@ enum Theme {
     /// The ink outline around the field while Oat listens.
     static let outlineWidth: CGFloat = 1
     static let barHeight: CGFloat = 6
+    /// One dot under the nutrition card's rows, per page.
+    static let pageDot: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.
     static let trackOpacity = 0.18
     /// The day picker's calendar at the default text sizes: seven columns of 44-point days plus its own margins.

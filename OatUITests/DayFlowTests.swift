@@ -21,15 +21,28 @@ final class DayFlowTests: XCTestCase {
     private let speechRefused = "To speak a meal, allow speech recognition for Oat in the Settings app."
 
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let reader = try RecordedReader()
         let app = XCUIApplication()
         // A Keychain service of the walk's own that never holds a key, so the step with no reader address has none.
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Nothing logged yet. Type or say what you ate below."].exists, "the day is not empty; run through `make shots`")
         shot("1-empty-day")
+        // The title is the way to the other views and to settings: a menu, the view shown ticked.
+        app.buttons["periodMenu"].tap()
+        let item = { (words: String) in app.buttons.matching(NSPredicate(format: "label == %@", words)).firstMatch }
+        let week = item("Week")
+        XCTAssertTrue(week.waitForExistence(timeout: 5), "the title opens no menu")
+        for words in ["Day", "Month", "Year", "Settings"] {
+            XCTAssertTrue(item(words).exists, "the menu has no \(words)")
+        }
+        // The tick reaches the tests as the item's selected state.
+        XCTAssertEqual(["Day", "Week", "Month", "Year"].filter { item($0).isSelected }, ["Day"], "the view shown is not the one ticked")
+        shot("1b-title-menu")
+        item("Day").tap()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        XCTAssertFalse(week.exists, "the menu stays open")
 
         // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 3))
@@ -150,12 +163,31 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any)["nutrient-protein"].firstMatch.label, mealProtein, "the day does not show the meal as logged")
         shot("3f2-logged-day")
 
-        // One of the recorded foods lacks a value in the USDA data, so the day meets "at least".
-        app.buttons.matching(identifier: "atLeastInfo").firstMatch.tap()
-        let atLeast = "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher."
-        XCTAssertTrue(app.staticTexts[atLeast].waitForExistence(timeout: 5), "no explanation of at least, or not in these words")
-        shot("3g-at-least")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
+        // Each page of the day's card, swiped to in the data's order. One of the recorded foods lacks a value in the USDA
+        // data, so a page meets "at least"; the first that does explains it.
+        let pages = try pageNames()
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+            .descendants(matching: .any).matching(identifier: "pageName").allElementsBoundByIndex.map(\.label), pages,
+                       "the card's pages are not the data's groups in order")
+        var explained = false
+        for (index, name) in pages.enumerated() {
+            app.showPage(name)
+            let heading = app.descendants(matching: .any).matching(identifier: "pageName").element(boundBy: index)
+            XCTAssertEqual(heading.value as? String, "Page \(index + 1) of \(pages.count)")
+            shot("3f3-page-\(index + 1)")
+            // The info button of the page shown: one on a page out of sight has a frame past the screen's edges.
+            let onScreen = { (button: XCUIElement) in button.frame.minX >= 0 && button.frame.maxX <= app.frame.width }
+            guard !explained, let info = app.buttons.matching(identifier: "atLeastInfo").allElementsBoundByIndex.first(where: onScreen) else { continue }
+            info.tap()
+            let atLeast = "\"At least\" means one of these foods has no value for that nutrient, so the true amount may be higher."
+            XCTAssertTrue(app.staticTexts[atLeast].waitForExistence(timeout: 5), "no explanation of at least, or not in these words")
+            shot("3g-at-least")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()  // outside the popover: closes it
+            XCTAssertTrue(app.staticTexts[atLeast].waitForNonExistence(timeout: 5), "the explanation stays")
+            explained = true
+        }
+        XCTAssertTrue(explained, "no page explains \"at least\"")
+        app.showPage(pages[0])
 
         try walkWhatOatLearned(app, reader)
 
@@ -192,8 +224,8 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["OAT_READER_URL"] = nil
         app.launch()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
-        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
+        app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         guard !app.staticTexts["keyKept"].exists else {
             return XCTFail("a key is kept under the walk's Keychain service; the walk stops before it is sent to OpenRouter")
@@ -208,7 +240,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["OAT_READER_URL"] = reader.address
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         XCTAssertEqual(said(app).count, 0, "a chat survived the relaunch")
 
         // A meal waiting belongs to today's input bar: yesterday shows none of it, back on today it waits as it was,
@@ -220,7 +252,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         toTop(app)
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Yesterday").waitForExistence(timeout: 5))
         XCTAssertEqual(said(app).count, 0, "yesterday shows today's chat")
         XCTAssertFalse(app.buttons["log"].exists, "the waiting meal can be logged from yesterday")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting", "a past day does not say a meal waits")
@@ -276,13 +308,13 @@ final class DayFlowTests: XCTestCase {
         shot("4a-calendar")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()  // outside the calendar: closes it
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts["Yesterday"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Yesterday").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Nothing logged that day."].exists)
         XCTAssertFalse(app.buttons["remove"].exists)
         XCTAssertFalse(field(app).exists)
         shot("4b-yesterday")
         app.buttons["backToToday"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["remove"].exists)
 
         app.buttons["remove"].tap()
@@ -302,8 +334,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 30), "the meal did not survive a relaunch")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)  // the appearance change is not instant; an earlier shot came out light
+        XCUIDevice.shared.turn(.dark)
         shot("6-relaunched-dark")
         app.buttons["pickDay"].tap()
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "no calendar in dark")
@@ -311,12 +342,12 @@ final class DayFlowTests: XCTestCase {
         shot("6b-calendar-dark")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
         replyThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-reply-dark", "6d-message-dark"))
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         sleep(2)
         shot("7-largest-text")
         app.buttons["pickDay"].tap()
@@ -327,7 +358,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(done.exists, "no visible way out of the calendar")
         XCTAssertGreaterThanOrEqual(done.frame.height, 44)
         done.tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
         replyThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-reply-largest-text", "7d-message-largest-text"),
                          largest: true)
@@ -336,7 +367,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         reader.queue(.file("long-meal"))
         field(app).tap()
         field(app).typeText("scrambled eggs, toast, butter, orange juice, coffee, a banana, strawberries and yogurt")
@@ -360,14 +391,13 @@ final class DayFlowTests: XCTestCase {
     /// seconds apart, and every other part of listening is the app's own. No word in these shots was spoken or heard.
     /// It logs nothing, so the walk after it still starts from an empty day.
     @MainActor func testSpeakAMealWithScriptedWords() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let reader = try RecordedReader()
         let app = XCUIApplication()
         // The last piece arrives as the final words after stop; "mild" is a mishearing the person fixes by typing.
         let heard = "a bowl|a bowl of oats with|a bowl of oats with mild"
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk", "OAT_SPEECH": heard]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         let listen = app.buttons["listen"]
         XCTAssertEqual(listen.label, "Start listening")
         XCTAssertGreaterThanOrEqual(listen.frame.height, 44)
@@ -426,7 +456,7 @@ final class DayFlowTests: XCTestCase {
         shot("9h-microphone-meal-waiting")
         // On this week the meal waiting is out of sight: the bar offers the way back to it in place of the field, and
         // the microphone goes with the field.
-        app.buttons["periodWeek"].tap()
+        app.choose("Week")
         XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
         XCTAssertFalse(listen.exists, "the microphone is offered on a week with a meal waiting")
@@ -439,30 +469,33 @@ final class DayFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2))
 
         // Dark: listening, the first words in.
-        XCUIDevice.shared.appearance = .dark
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
-        sleep(2)  // the appearance change is not instant
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        XCUIDevice.shared.turn(.dark)
         listen.tap()
         expectField(app, "a bowl")
         shot("9l-listening-dark")
         listen.tap()
         expectField(app, "a bowl of oats with mild")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
 
         // Opening settings while listening ends it and keeps the words heard so far.
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         listen.tap()
         expectField(app, "a bowl")
-        app.buttons["settings"].tap()
+        app.choose("settings")
         XCTAssertTrue(app.buttons["settingsDone"].waitForExistence(timeout: 10))
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 10))
+        // Settings is two taps away in the title's menu, which can take longer than one scripted piece: the words kept
+        // are the pieces heard before it opened, one or both.
+        let kept = field(app).value as? String ?? ""
+        XCTAssertTrue(["a bowl", "a bowl of oats with"].contains(kept), "the words heard were lost: \(kept)")
         sleep(4)  // past the next scripted piece: a listener still running would have added it
-        XCTAssertEqual(field(app).value as? String, "a bowl", "the words heard were lost, or listening went on")
+        XCTAssertEqual(field(app).value as? String, kept, "listening went on after settings opened")
         XCTAssertEqual(listen.label, "Start listening")
         XCTAssertFalse(app.staticTexts["listening"].exists)
         shot("9o-after-settings")
@@ -471,7 +504,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         field(app).tap()
         field(app).typeText("a bowl of oats")
         listen.tap()
@@ -488,7 +521,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["OAT_SPEECH"] = "speech-refused"
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         listen.tap()
         expectMessage(app, speechRefused)
         expectOpenSettings(app)
@@ -499,7 +532,7 @@ final class DayFlowTests: XCTestCase {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment["OAT_SPEECH"] = heard
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         listen.tap()
         expectField(app, "a bowl")
         let line = app.staticTexts["listening"]
@@ -512,7 +545,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchEnvironment["OAT_SPEECH"] = "microphone-refused"
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         listen.tap()
         expectMessage(app, microphoneRefused)
         let message = app.staticTexts["message"]
@@ -569,10 +602,9 @@ final class DayFlowTests: XCTestCase {
         }
         try fromMemory()
         shot("9a-from-memory")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9a2-from-memory-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["cancel"].tap()
         XCTAssertFalse(app.buttons["log"].waitForExistence(timeout: 2), "Cancel left the meal from memory waiting")
 
@@ -596,7 +628,7 @@ final class DayFlowTests: XCTestCase {
         let learned = app.staticTexts["learned"], forget = app.buttons["forgetLearned"]
         func openSettings() {
             toTop(app)
-            app.buttons["settings"].tap()
+            app.choose("settings")
             XCTAssertTrue(app.staticTexts["What Oat learned"].waitForExistence(timeout: 10), "no section for what Oat learned")
             // Down to the card, under the trackers: at the largest text it is many screens down.
             app.scroll(forget, into: 0.12...0.95)
@@ -607,10 +639,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(forget.isEnabled)
         XCTAssertEqual(app.staticTexts["whatOatLearns"].label, "Oat remembers the meals you log.")
         shot("9c-settings-learned")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9c2-settings-learned-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         forget.tap()
         XCTAssertTrue(app.buttons["confirmForget"].waitForExistence(timeout: 5), "forgetting did not ask first")
         XCTAssertEqual(app.staticTexts["forgetQuestion"].label, "Forget what Oat learned? Your dishes and food choices go. Your logged meals stay.")
@@ -618,10 +649,9 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(learned.label, learnedLine, "what Oat learned went before the person confirmed")
         sleep(1)
         shot("9d-forget-question")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9d2-forget-question-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["keepLearned"].tap()
         XCTAssertTrue(forget.waitForExistence(timeout: 5), "Keep did not go back")
         XCTAssertEqual(learned.label, learnedLine, "Keep lost what Oat learned")
@@ -631,7 +661,7 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         try fromMemory()
         shot("9a3-from-memory-largest-text")
         app.buttons["cancel"].tap()
@@ -655,16 +685,15 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         // The logged meal stays.
         XCTAssertEqual(app.buttons.matching(identifier: "remove").count, 1, "forgetting removed a logged meal")
         openSettings()
         XCTAssertEqual(forget.label, "Nothing learned yet", "what Oat forgot came back after a relaunch")
         shot("9e-forgotten")
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        XCUIDevice.shared.turn(.dark)
         shot("9e2-forgotten-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.buttons["settingsDone"].tap()
 
         // Forgotten, the same words go to the reader again.
@@ -722,9 +751,7 @@ final class DayFlowTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(app.buttons["log"].frame.minY, app.buttons["cancel"].frame.maxY, "the buttons are side by side")
             // The end of the reply rests above the bar and its fading edge, not under them.
             toEnd(app)
-            let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrient-"))
-            let lastRow = rows.element(boundBy: rows.count - 1)
-            XCTAssertLessThan(lastRow.frame.maxY, app.buttons["cancel"].frame.minY - 16, "the reply's last row is under the bar")
+            XCTAssertLessThan(mealCard(app).frame.maxY, app.buttons["cancel"].frame.minY - 16, "the foot of the meal's card is under the bar")
             shot(shots.reply + "-end")
         }
         app.buttons["cancel"].tap()
@@ -797,10 +824,18 @@ final class DayFlowTests: XCTestCase {
         app.scroll(element, into: 0.08...((bar - 8) / app.frame.height), file: file, line: line)
     }
 
-    /// Scrolls to the end of the day: the last tracker row of the waiting meal.
+    /// The waiting meal's nutrition card, the last on the day, as tall as its page shown.
+    @MainActor private func mealCard(_ app: XCUIApplication) -> XCUIElement {
+        let cards = app.descendants(matching: .any).matching(identifier: "pages")
+        return cards.element(boundBy: cards.count - 1)
+    }
+
+    /// Scrolls to the end of the day: the last row of the page shown on the waiting meal's card.
     @MainActor private func toEnd(_ app: XCUIApplication) {
-        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrient-"))
-        reveal(app, rows.element(boundBy: rows.count - 1))
+        let rows = mealCard(app).descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "nutrient-"))
+        let shown = rows.allElementsBoundByIndex.filter { $0.frame.minX >= 0 && $0.frame.minX < app.frame.width / 2 }
+        guard let last = shown.last else { return XCTFail("no row shown on the meal's card") }
+        reveal(app, last)
         drag(app, towardTheEnd: true)  // past the last row, so the scroll rests at its end
         sleep(1)
     }
@@ -846,6 +881,12 @@ final class DayFlowTests: XCTestCase {
         }
     }
 
+    /// The groups of `data/groups.tsv`, in order: the nutrition card's pages, every tracker shown.
+    private func pageNames() throws -> [String] {
+        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/groups.tsv")
+        return try String(contentsOf: data, encoding: .utf8).split(separator: "\n").dropFirst().map { String($0.split(separator: "\t")[0]) }
+    }
+
     /// The food's name in `data/foods.tsv`.
     private func foodName(_ id: Int) throws -> String {
         let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
@@ -859,7 +900,6 @@ final class DayFlowTests: XCTestCase {
     /// the strip's explanation, dark, the largest text, and a meal typed from a week. Every date is counted from the
     /// start of last week, so the walk runs the same on any day of the year.
     @MainActor func testOverviewOfWeekMonthAndYear() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let store = try storeOfPastMeals()
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()
@@ -867,14 +907,16 @@ final class DayFlowTests: XCTestCase {
         app.launchArguments = ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         let marks = app.buttons.matching(identifier: "mark")
 
         // This week: the forward arrow is faint, and nothing after it opens.
-        app.buttons["periodWeek"].tap()
-        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
-        XCTAssertLessThan(app.staticTexts["stripTitle"].frame.minY, app.descendants(matching: .any)["average"].frame.minY,
-                          "the strip is not above the cards")
+        // Under the title: the caption, the nutrition card at the daily average, then the rings.
+        app.choose("Week")
+        XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
+        let card = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+        XCTAssertLessThan(app.descendants(matching: .any)["average"].frame.maxY, card.frame.minY, "the caption is not above the card")
+        XCTAssertLessThan(card.frame.maxY, app.staticTexts["stripTitle"].frame.minY, "the rings are not under the card")
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
         XCTAssertEqual(marks.count, 7)
         shot("8-week")
@@ -882,37 +924,36 @@ final class DayFlowTests: XCTestCase {
         let toCome = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label ENDSWITH 'still to come'"))
         for index in 0..<toCome.count { XCTAssertFalse(toCome.element(boundBy: index).isEnabled, "a day still to come can be opened") }
         XCTAssertTrue(marks.matching(NSPredicate(format: "label BEGINSWITH 'Today' AND label ENDSWITH 'so far'")).firstMatch.exists, "today's count does not say so far")
-        shot("8a-week-strip")
 
         // The week before last is named by its dates, as the phone writes a range.
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Last week").waitForExistence(timeout: 5))
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts["Last week"].waitForNonExistence(timeout: 5), "the week before last has no title of its own")
-        for _ in 0..<10 where !app.buttons["periodWeek"].isHittable { app.swipeDown() }
+        XCTAssertTrue(app.titled("Last week").waitForNonExistence(timeout: 5), "the week before last has no title of its own")
+        toTop(app)
         sleep(1)
         shot("8a2-past-week")
         // Last week is all past and has meals: a day of it opens as its Day, at its title.
         app.buttons["dayAfter"].tap()
-        XCTAssertTrue(app.staticTexts["Last week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Last week").waitForExistence(timeout: 5))
         let logged = marks.matching(NSPredicate(format: "label CONTAINS 'targets met'")).firstMatch
         XCTAssertTrue(logged.exists, "no day with meals last week")
         logged.tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 5), "the day opened from the strip shows no meals")
-        XCTAssertTrue(app.buttons["periodDay"].isSelected)
-        XCTAssertTrue(app.buttons["periodDay"].isHittable, "the day opened from the strip is not shown from its top")
+        XCTAssertTrue(app.staticTexts["Meals"].exists, "the strip did not open a Day")
+        XCTAssertTrue(app.buttons["periodMenu"].isHittable, "the day opened from the strip is not shown from its top")
         shot("8b-day-from-strip")
         app.buttons["backToToday"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
 
-        app.buttons["periodMonth"].tap()
-        XCTAssertTrue(app.staticTexts["This month"].waitForExistence(timeout: 5))
+        app.choose("Month")
+        XCTAssertTrue(app.titled("This month").waitForExistence(timeout: 5))
         shot("8c-month")
         scrollToStripEnd(app)
         shot("8d-month-strip")
 
-        app.buttons["periodYear"].tap()
-        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
+        app.choose("Year")
+        XCTAssertTrue(app.titled("This year").waitForExistence(timeout: 5))
         shot("8e-year")
         let stripTitle = app.staticTexts["stripTitle"]
         scroll(app, toTop: stripTitle)
@@ -927,24 +968,21 @@ final class DayFlowTests: XCTestCase {
         // The meals cover less than a year, so the year before last is always empty.
         let year = Calendar.current.component(.year, from: .now)
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts[String(year - 1)].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled(String(year - 1)).waitForExistence(timeout: 5))
         app.buttons["dayBefore"].tap()
-        XCTAssertTrue(app.staticTexts[String(year - 2)].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled(String(year - 2)).waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["emptyPeriod"].exists, "an empty year does not say so")
         XCTAssertFalse(app.descendants(matching: .any)["average"].exists, "an empty year shows an average")
         shot("8i-empty-year")
         app.buttons["backToToday"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5), "Back to today from a year did not open today")
-        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5), "Back to today from a year did not open today")
         shot("8j-back-to-today")
 
-        app.buttons["periodWeek"].tap()
-        XCUIDevice.shared.appearance = .dark
-        sleep(2)
+        app.choose("Week")
+        XCUIDevice.shared.turn(.dark)
         shot("8k-week-dark")
         scrollToStripEnd(app)
-        shot("8l-week-strip-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         sleep(1)
 
         // A meal typed on a week is read on today's Day. The microphone is beside the field there too.
@@ -954,12 +992,11 @@ final class DayFlowTests: XCTestCase {
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
-        XCTAssertTrue(app.staticTexts["Today"].exists, "the meal is not read on today's Day")
-        XCTAssertTrue(app.buttons["periodDay"].isSelected)
+        XCTAssertTrue(app.titled("Today").exists, "the meal is not read on today's Day")
         shot("8m-meal-from-week")
         // Back on the week the meal waiting is out of sight and cannot be logged; the bar says it waits.
-        app.buttons["periodWeek"].tap()
-        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
+        app.choose("Week")
+        XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["backToToday"].waitForExistence(timeout: 5), "the week offers no way back to the meal waiting")
         XCTAssertEqual(app.buttons["backToToday"].label, "Back to today, a meal is waiting")
         XCTAssertFalse(app.buttons["log"].exists, "the meal waiting can be logged behind the week")
@@ -974,18 +1011,23 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
-        app.buttons["periodWeek"].tap()
-        XCTAssertTrue(app.staticTexts["This week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        app.choose("Week")
+        XCTAssertTrue(app.titled("This week").waitForExistence(timeout: 5))
         sleep(1)
+        // The title keeps its row; the arrows and the calendar sit on the row under it.
+        XCTAssertGreaterThanOrEqual(app.buttons["dayBefore"].frame.minY, app.buttons["periodMenu"].frame.maxY - 1, "the arrows squeeze the title")
         shot("8n-week-largest-text")
+        // The card, then the rings under it.
+        let largeCard = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+        app.scroll(app.staticTexts["stripTitle"], into: 0.09...0.6)
+        XCTAssertLessThan(largeCard.frame.maxY, app.staticTexts["stripTitle"].frame.minY, "the rings are not under the card")
+        shot("8n2-week-card-then-rings-largest-text")
         scrollToStripEnd(app)
         shot("8o-strip-largest-text")
         // The year's first week, which starts in the year before, says its month in words at this size too.
-        // No fling: a tap sent while the screen still glided from a swipe missed the button.
-        app.scroll(app.buttons["periodYear"], into: 0.1...0.8)
-        app.buttons["periodYear"].tap()
-        XCTAssertTrue(app.staticTexts["This year"].waitForExistence(timeout: 5))
+        app.choose("Year")
+        XCTAssertTrue(app.titled("This year").waitForExistence(timeout: 5))
         let firstWeek = app.buttons.matching(identifier: "mark").firstMatch
         scroll(app, toTop: firstWeek)
         shot("8p-year-strip-largest-text")

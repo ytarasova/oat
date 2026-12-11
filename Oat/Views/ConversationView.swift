@@ -137,7 +137,7 @@ private struct NewestReply: View {
             if !meal.items.isEmpty {
                 // Without this the bars read as the day's total.
                 Text("This meal alone").font(.subheadline).foregroundStyle(Theme.onSurface)
-                NutritionView(trackers: screen.trackers, nutrition: meal.nutrition)
+                NutritionView(pages: screen.pages, nutrition: meal.nutrition)
             }
         }
     }
