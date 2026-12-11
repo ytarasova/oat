@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 19:51 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 21:44 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-11 19:51 UTC
+Watched: 2026-12-11 21:44 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -30,7 +30,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- PR #19 (the real model's meals no longer refused by Oat's own check; https://github.com/ytarasova/oat/pull/19), branch `fix/change-read-fails`, worktree `readfix`, head `53eb40c`: CI running, then `land-stack.py 19 --run`. 50m
+- The meal's title written by the model, and short food names in the food database (owner, 2026-12-11: "no, summarize the text / title", then "1. Short names in the food database"), branch `feat/meal-title`, worktree `title`: a Fable 5.2 implementer on the title; the one-time run for the short names (`anthropic/claude-haiku-5.5`, the owner's key, 7,793 foods) is going; then the names wired into the app on the same branch, review, PR. 3h
 - Owner's phone feedback of 2026-12-11 (words leave the field on send with a progress turn in the chat, the bar's icons paired, the top card one height, meal details as a thread), branch `fix/field-locked-while-read`, worktree `lock`: a Fable 5.2 implementer is finishing the thread restyle, the walk and the read of every frame; then a fresh code read, planted faults, PR #20. 2h
 
 
@@ -41,7 +41,7 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 2 step 5 and G4: the real model ran on every row of the match list (44 of 51 on `6135335`, no refusals); the evidence file and the ticks follow PR #19's merge | PR #19 | 1h |
+| The meal title and short food names: finish, review, PR, land | the implementer and the names run | 4h |
 | PR #20, the owner's phone feedback: finish, review, land | the implementer | 3h |
 | The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"), after PR #20 | PR #20 | 1h |
 | Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
@@ -63,7 +63,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] Plan 2 step 2: the hosted reader service (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.2.md)
 - [x] Plan 2 step 3: every answer checked before it is shown (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.3.md)
 - [x] Plan 2 step 4: the key in settings, `make secrets` (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.4.md)
-- [ ] Plan 2 step 5: the on-device reader deleted; `make match` with the real model
+- [x] Plan 2 step 5: the on-device reader deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.5.md); `make match` with the real model, 44 of 51 with no refusals on `6135335`, PR #19 merged into main as f10cfef (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.5-real-model.md)
 - [x] Plan 2 step 6: whole-branch review and PR; #12 merged into main as 05eaea2 (docs/superpowers/plans/2026-12-09-model-and-data-evidence/2.6.md)
 - [x] Plan 3 step 1: the chat screen model and reply view; the sheet deleted (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.1.md)
 - [x] Plan 3 step 2: learning dishes and food choices (docs/superpowers/plans/2026-12-09-model-and-data-evidence/3.2.md)
@@ -82,7 +82,7 @@ box is ticked, `docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.m
 - [x] G1 unit tests: 273 Swift and 112 Python, 0 failures, the run's own `make test` on the tree of dbed3a6 (voice/input, which holds every plan); baseline 27
 - [x] G2 no domain data in code: `make nodata` exit 0, no finding, on acd11ed by the run; baseline 2 files, 224 lines
 - [x] G3 the walk: `make shots` 5 of 5 walks, 118 screenshots, the run's own on dbed3a6; baseline 1 passed
-- [ ] G4 match: waits on the owner's key; the real model has read no meal
+- [x] G4 match: the real model (`anthropic/claude-haiku-5.5`, the owner's key) on every row, the run's own `make match` on `6135335`: 44 of 51, no row refused by the app; on main before PR #19, 43 of 50 with changes refused; on-device baseline 6 of 50. The seven misses are named in PR #19
 - [x] G5 no key in the repo: gitleaks on 149b3b9, no leaks found
 - [x] G6 the chat walk: the steps of plan 3 step 4 pass inside the same `make shots`, with a recorded reader, not the real model
 - [x] G7 periods: the walk opens 4 of 4 periods and a day from the strip, same run
@@ -209,3 +209,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 04:35 UTC: PR #18 CI build failed on fc91f72 in 2 minutes: Swift 6.3 refused one test loop over untyped closures that Swift 6.4 here compiled; rewritten at 2f9854c, 297 Swift pass here, CI rerunning. Second time CI's older compiler refused what this Mac built
 - 2026-12-11 05:24 UTC: PR #18 (open a logged meal, This meal alone, change it in words, earlier versions) merged into main as ceac5a1: build, check-pr, design, secrets green on 2f9854c. Nothing in flight. Finished worktrees removed (ev, state, kit, land kept). Open: the key (G4, plan 2 step 5), PR #14 for the owner, the owner's questions under Waiting on; the simulator named Oat walk is E8B82B29
 - 2026-12-11 19:51 UTC: The owner put the key in .env (asked me to save it, 2026-12-11) and installed Oat on their phone with me. make match with the real model: 43 of 50 on main, changes refused by Oat's own check (the model gives a kept food the table's name as its words) and meals lost to repeated lookups; fixed on fix/change-read-fails, 44 of 51 with no refusals, PR #19 open at 53eb40c. Owner feedback from the phone (field editable after send, icons, progress not seen, card height jumps, meal details not a thread, thread ugly) is on fix/field-locked-while-read, built to the phone twice, not yet in a PR. Owner allowed up to four test simulators; 'Oat walk 2' created.
+- 2026-12-11 21:44 UTC: PR #19 (meals the real model read no longer refused by Oat's own check) passed CI and is merged into main as f10cfef. Plan 2 step 5 and G4 ticked: 44 of 51 with the real model, no refusals. Owner asked for the meal's title and food lines summarized: title by the model at read time (feat/meal-title), short food names in the database from a one-time model run the owner approved ('1. Short names in the food database').
