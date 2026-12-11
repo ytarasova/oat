@@ -79,11 +79,17 @@ struct HostedReader: Sendable {
         }
         do {
             var messages = [Message(role: "system", content: instructions), Message(role: "user", content: try input(text, waiting, taught))]
+            // The real model was seen asking for the same lookups over and over until the cap refused the meal. After a
+            // round that asked nothing new it is told to answer with what it has. A model still asking for new foods at
+            // the cap is stopped, not made to answer: it would leave a food out or guess one.
+            var asked = Set<String>(), answerNow = false
             for _ in 0..<settings.requests {
-                let reply = try await ask(messages, key: key)
+                let reply = try await ask(messages, key: key, answerNow: answerNow)
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
+                answerNow = calls.allSatisfy { asked.contains($0.function.arguments) }
+                asked.formUnion(calls.map(\.function.arguments))
                 await progress(.lookingUp)
                 messages.append(reply)
                 for call in calls {
@@ -144,13 +150,14 @@ struct HostedReader: Sendable {
         return decoder
     }()
 
-    /// One request with the conversation so far; the model's message, or the failure it comes to.
-    private func ask(_ messages: [Message], key: String?) async throws -> Message {
+    /// One request with the conversation so far; the model's message, or the failure it comes to. With `answerNow` the
+    /// model may not look anything up in this one.
+    private func ask(_ messages: [Message], key: String?, answerNow: Bool) async throws -> Message {
         var request = URLRequest(url: endpoint, timeoutInterval: settings.timeout)
         request.httpMethod = "POST"
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try body(messages)
+        request.httpBody = try body(messages, answerNow: answerNow)
         let data: Data, status: Int
         do {
             (data, status) = try await send(request)
@@ -204,11 +211,12 @@ struct HostedReader: Sendable {
     }
 
     /// The fixed parts of the request with the model, the answer's length and the conversation added.
-    private func body(_ messages: [Message]) throws -> Data {
+    private func body(_ messages: [Message], answerNow: Bool) throws -> Data {
         // The app's own file, read by a test: one that is not a JSON object is a broken build.
         var body = try JSONSerialization.jsonObject(with: requestParts) as! [String: Any]
         body["model"] = settings.model
         body["max_tokens"] = settings.answerTokens
+        if answerNow { body["tool_choice"] = "none" }
         body["messages"] = try JSONSerialization.jsonObject(with: Self.encoder.encode(messages))
         return try JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
     }
@@ -298,32 +306,44 @@ struct HostedReader: Sendable {
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
-    /// setting allows, each food's words are the person's own, every food is in the database and every amount is one a
-    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit and is no
+    /// setting allows, each food's words are the person's own or, for a food kept from the waiting meal, replaced by that
+    /// food's own, every food is in the database and every amount is one a person could eat. Any miss refuses the whole
+    /// answer. Its one line is shown only when it holds no digit and is no
     /// longer than the setting; a line that fails either is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
-        // Empty words are found in nothing, so they are refused too, but for a waiting food that had none: kept, its
-        // words stay unknown. Each such food takes empty words once, so a copy the change added cannot borrow them.
+        // Other words, and empty ones, are the model's: for a food kept from the waiting meal they are dropped and the
+        // waiting food's own words stand, or none if it had none (seen with the real model, which gave the food's name
+        // for a food that had no words). Each waiting food lends its words once, so a copy the change added cannot
+        // borrow them. For any other food such words refuse the answer.
         let said = [text] + (waiting?.items.compactMap(\.phrase) ?? [])
-        var wordless = Dictionary((waiting?.items.filter { $0.phrase == nil } ?? []).map { ($0.food.id, 1) }, uniquingKeysWith: +)
-        guard answer.foods.allSatisfy({ item in
-            guard item.words.isEmpty else { return said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil } }
-            guard let left = wordless[item.id], left > 0 else { return false }
-            wordless[item.id] = left - 1
-            return true
-        }) else { throw ReadFailure.malformed }
+        var kept = Dictionary(grouping: waiting?.items ?? [], by: \.food.id).mapValues { $0.map(\.phrase) }
+        var phrases: [String?] = []
+        for item in answer.foods {
+            // Empty words are found in nothing.
+            if said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
+                phrases.append(item.words)
+                // A waiting food kept with words of the person's has been kept: its words are not lent to a copy.
+                if kept[item.id]?.isEmpty == false { kept[item.id]?.removeFirst() }
+            } else if let waitingWords = kept[item.id]?.first {
+                kept[item.id]?.removeFirst()
+                phrases.append(waitingWords)
+            } else {
+                throw ReadFailure.malformed
+            }
+        }
         // The line is shown whole or not at all, on one line: its line breaks become spaces. A figure in it would be the
         // model's, not the database's, so a line holding a digit is not shown, nor one longer than the setting.
         let line = answer.reply.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         let reply = line.contains(where: \.isNumber) || line.count > settings.mostReplyCharacters ? nil : line
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
-        meal.items = try answer.foods.map { item in
-            guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood(words: item.words) }
-            return ProposedItem(phrase: item.words.isEmpty ? nil : item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
+        meal.items = try zip(answer.foods, phrases).map { item, phrase in
+            // The words named to the person are theirs, never the model's for a kept food.
+            guard let food = try foods.food(id: item.id) else { throw phrase.map { ReadFailure.unknownFood(words: $0) } ?? .malformed }
+            return ProposedItem(phrase: phrase, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }
         return meal.items.isEmpty ? .nothingFound : .meal(meal)

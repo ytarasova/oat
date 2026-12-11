@@ -224,8 +224,9 @@ private final class Told: @unchecked Sendable {
 }
 
 /// A food of a meal logged before the person's words for each food were kept has no words: none go for it, never the
-/// food's name in their place, and kept with empty words it stays without; empty words for any other food are refused,
-/// and so are a second copy of it with empty words and its name given as words.
+/// food's name in their place, and kept it stays without, whether the answer gives it empty words or its name (the real
+/// model gave the name). A waiting food that had words keeps them when the answer gives none. A second copy of a
+/// waiting food with words that are not the person's is refused: each waiting food lends its words once.
 @Test func aWaitingFoodWithNoWordsIsSentWithoutWordsAndKeptSo() async throws {
     let oats = try food(3), milk = try food(1)
     let waiting = ProposedMeal(text: "oats with milk", items: [ProposedItem(phrase: nil, food: oats, grams: 40, amountIsGuess: false),
@@ -239,7 +240,12 @@ private final class Told: @unchecked Sendable {
     // A logged meal's amounts are the person's: sent as said.
     #expect(sent.map { $0["amount_stated"] as? Bool } == [true, true])
     #expect(read.items.map(\.phrase) == [nil, "milk"])
-    for refused in [[(1, 200, true, "")], [(3, 40, true, oats.name)], [(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")]]
+    for milkWords in ["", milk.name + ", whole"] {
+        let named = Replay([ok(try answer([(3, 40, true, oats.name), (1, 200, true, milkWords)]))])
+        let kept = try meal(try await reader(named).read("sixty of the first", waiting: waiting, taught: []))
+        #expect(kept.items.map(\.phrase) == [nil, "milk"], "the model's words for a kept food were shown as the person's, or its own were lost")
+    }
+    for refused in [[(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")], [(1, 200, true, "milk"), (1, 50, true, milk.name)]]
         as [[(Int, Double, Bool, String)]] {
         let replay = Replay([ok(try answer(refused.map { (id: $0.0, grams: $0.1, stated: $0.2, words: $0.3) }))])
         #expect(try await reader(replay).read("sixty of the first", waiting: waiting, taught: []) == .failed(.malformed), "\(refused)")
@@ -264,9 +270,11 @@ private final class Told: @unchecked Sendable {
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {
     let oats = try food(3)
     let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true)], mostGrams: 5000)
-    // Words the person never said, words empty, and words from neither the sentence nor the waiting meal.
-    for (words, sentence, meal) in [("golden flakes", "a bowl of oats", nil), ("", "a bowl of oats", nil), ("granola", "no milk", waiting)] as [(String, String, ProposedMeal?)] {
-        let replay = Replay([ok(try answer([(3, 40, false, words)]))])
+    // Words the person never said, words empty, and, for a food the waiting meal does not hold, words from neither the
+    // sentence nor the waiting meal.
+    for (id, words, sentence, meal) in [(3, "golden flakes", "a bowl of oats", nil), (3, "", "a bowl of oats", nil), (1, "granola", "no milk", waiting)]
+        as [(Int, String, String, ProposedMeal?)] {
+        let replay = Replay([ok(try answer([(id, 40, false, words)]))])
         let reading = try await reader(replay).read(sentence, waiting: meal, taught: [])
         print("words \"\(words)\" for \"\(sentence)\"\(meal == nil ? "" : " with oats waiting") -> \(reading)")
         #expect(reading == .failed(.malformed), "\(words)")
@@ -692,6 +700,47 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
         let replay = Replay(try (0..<requests + 2).map { ok(try lookup("oats", call: "call_\($0)")) } + [ok(try openRouter("completion"))])
         #expect(try await reading("\(requests + 2) lookups with a cap of \(requests)", reader(replay) { $0.requests = requests }, "oats") == .failed(.tooManyRequests))
         #expect(replay.sent.count == requests)
+    }
+}
+
+/// The real model was seen asking for the same lookups until the cap refused the meal. After a round that asks nothing
+/// new the next request tells it to answer. One still asking for new foods is never told to: it would leave one out.
+@Test func aModelThatAsksNothingNewIsToldToAnswer() async throws {
+    func choices(_ replay: Replay) throws -> [String?] { try replay.sent.map { try body($0)["tool_choice"] as? String } }
+    let repeated = Replay([ok(try lookup("oats", call: "a")), ok(try lookup("oats", call: "b")), ok(try answer([(3, 40, false, "oats")]))])
+    #expect(try meal(try await reader(repeated).read("oats", waiting: nil, taught: [])).items.map(\.food.id) == [3])
+    #expect(try choices(repeated) == ["auto", "auto", "none"])
+    let fresh = Replay([ok(try lookup("oats", call: "a")), ok(try lookup("milk", call: "b")), ok(try answer([(3, 40, false, "oats")]))])
+    _ = try await reader(fresh) { $0.requests = 3 }.read("oats", waiting: nil, taught: [])
+    #expect(try choices(fresh) == ["auto", "auto", "auto"], "a model asking for a new food was told to answer without it")
+    // One lookup asked before and one new in the same round: it is still looking.
+    let both = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = ["oats", "milk"].map { ["id": "call_\($0)", "type": "function", "function": ["name": "find_foods", "arguments": "{\"words\":\"\($0)\"}"]] }
+        choice["message"] = message
+    }
+    let first = try completion("lookup") { choice in
+        var message = choice["message"] as! [String: Any]
+        message["tool_calls"] = [["id": "call_first", "type": "function", "function": ["name": "find_foods", "arguments": "{\"words\":\"oats\"}"]]]
+        choice["message"] = message
+    }
+    let mixed = Replay([ok(first), ok(both), ok(try answer([(3, 40, false, "oats")]))])
+    _ = try await reader(mixed).read("oats", waiting: nil, taught: [])
+    #expect(try choices(mixed) == ["auto", "auto", "auto"], "a round with one new lookup was taken for a round with none")
+}
+
+/// A food the change puts in place of a waiting one may carry the waiting food's words: they are the person's. A kept
+/// food that is no longer in the database is named by the waiting meal's words, never the model's, or not named.
+@Test func aWaitingFoodsWordsServeItsReplacementAndNameAFoodThatIsGone() async throws {
+    let milk = try food(1), skim = try food(2)
+    let waiting = ProposedMeal(text: "milk", items: [ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)], mostGrams: 5000)
+    let swapped = Replay([ok(try answer([(skim.id, 200, true, "milk")]))])
+    #expect(try meal(try await reader(swapped).read("skim, not whole", waiting: waiting, taught: [])).items.map(\.phrase) == ["milk"])
+    let gone = Food(id: 999_999, name: "Gone", values: [:], valuesPer: 100)
+    for (phrase, expected) in [("porridge", ReadFailure.unknownFood(words: "porridge")), (nil, .malformed)] as [(String?, ReadFailure)] {
+        let held = ProposedMeal(text: "porridge", items: [ProposedItem(phrase: phrase, food: gone, grams: 40, amountIsGuess: false)], mostGrams: 5000)
+        let replay = Replay([ok(try answer([(gone.id, 40, true, "Gone, as the table had it")]))])
+        #expect(try await reader(replay).read("more", waiting: held, taught: []) == .failed(expected))
     }
 }
 
