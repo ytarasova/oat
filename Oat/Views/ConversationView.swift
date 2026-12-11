@@ -170,11 +170,14 @@ struct MealAlone: View {
         if flat {
             Text("This meal alone").font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
             ForEach(showsAll ? pages : Array(pages.prefix(1)), id: \.id) { group in
-                if showsAll {
-                    Text(group.name).font(.caption2.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
-                        .accessibilityAddTraits(.isHeader)
+                // A group's name sits close over its own rows, so it is not read as the foot of the group before.
+                VStack(alignment: .leading, spacing: Theme.unit) {
+                    if showsAll {
+                        Text(group.name).font(.caption2.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    rows(group)
                 }
-                rows(group)
             }
             if pages.count > 1 {
                 Button { showsAll.toggle() } label: {
@@ -187,6 +190,9 @@ struct MealAlone: View {
                     .frame(minHeight: Theme.buttonHeight)
                     .contentShape(.rect)
                 }
+                // One line tall in the thread: the negative padding keeps the 44-point target without a gap over the
+                // button and a tail of thread line under it. Not at accessibility sizes, where the text fills the target.
+                .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -Theme.unit * 1.5)
                 .accessibilityValue(showsAll ? "expanded" : "collapsed")
                 .accessibilityIdentifier("allNutrients")
             }

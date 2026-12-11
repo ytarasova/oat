@@ -100,6 +100,9 @@ struct DayView: View {
         // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
         // stays in sight above the bar instead: the header at the top pushed it out.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            // While a meal is read the keyboard may go and come back (the simulator's does at each key typed for it), and
+            // the day then stood at its top with the reading line under the keyboard (seen in the walk): the line comes back.
+            if screen.reading { return withAnimation { scroll.scrollTo(ReadingRow.id, anchor: .bottom) } }
             guard let open = screen.openMeal else { return }
             withAnimation {
                 if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
@@ -350,10 +353,7 @@ struct DayView: View {
                         // field is given that text for a moment and then the screen's empty one again, which it follows as
                         // it follows any text set for it. Drawing it again (below) dropped the keyboard and with it the
                         // day's place, so the words sent and the line under them went out of sight (seen in the walk).
-                        if screen.reading {
-                            refusedKeys = edited
-                            Task { refusedKeys = nil }
-                        }
+                        if screen.reading { refusedKeys = edited }
                         // The screen ignores the return key while listening, but the field still showed the line break
                         // (seen in the walk): it is drawn again from the screen's text. Not fixed: the cursor then goes to
                         // the end of the text, the keyboard may drop and come back once, and VoiceOver focus leaves the field.
@@ -369,6 +369,9 @@ struct DayView: View {
                             screen.draft = now.split(whereSeparator: \.isNewline).joined(separator: " ")
                             if DayScreen.isReturn(from: before, to: now) { send() }
                         }
+                        // The refused key's text is taken back once the field has been given it: taken back at once, in
+                        // the same update, the field never saw a change and kept the key (seen in the walk).
+                        .onChange(of: refusedKeys) { refusedKeys = nil }
                         .focused($typing)
                         .accessibilityIdentifier("meal")
                         .id(fieldRedraws)
@@ -537,6 +540,7 @@ private struct MealCard: View {
     let screen: DayScreen
     let meal: LoggedMeal
     @State private var showsHistory = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The scroll position of Cancel and Save change in the open card.
     static let saveChange = "saveChange"
 
@@ -635,6 +639,8 @@ private struct MealCard: View {
                 .frame(minHeight: Theme.buttonHeight)
                 .contentShape(.rect)
             }
+            // One line tall, as "All nutrients" above it: the 44-point target stays, the thread's gaps stay even.
+            .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -Theme.unit * 1.5)
             .accessibilityValue(showsHistory ? "expanded" : "collapsed")
             .accessibilityIdentifier("changed")
             if showsHistory {

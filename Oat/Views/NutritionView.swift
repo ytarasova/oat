@@ -7,8 +7,6 @@ import SwiftUI
 struct NutritionView: View {
     let pages: [TrackerGroup]
     let nutrition: Nutrition
-    /// In an open meal's thread: the same pages with no glass of their own, each as wide as the thread, one in sight.
-    var flat = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,7 +26,7 @@ struct NutritionView: View {
                         // Narrower than the column (the scroller less its margins) by a card's padding, so the next
                         // page's edge shows. Known at the first layout: a width measured after it drew the pages 0 wide
                         // and very tall first.
-                        .containerRelativeFrame(.horizontal) { column, _ in max(0, column - (flat ? 0 : Theme.cardPadding)) }
+                        .containerRelativeFrame(.horizontal) { column, _ in max(0, column - Theme.cardPadding) }
                 }
             }
             // As tall as its tallest page needs and never squeezed: nothing inside the card scrolls up and down. Every
@@ -37,15 +35,14 @@ struct NutritionView: View {
             .scrollTargetLayout()
         }
         // Not clipped by the scroller: its clip cut the cards' shadows into a band across the screen (seen in the walk).
-        // Flat pages have no shadow, and the next one must not show beside the thread.
-        .scrollClipDisabled(!flat)
+        .scrollClipDisabled()
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition($position)
         .scrollIndicators(.hidden)
         // The pages run to the screen's edges, so the next one shows past the column's.
         // The last page stops at the right margin, with the one before it peeking at the left (frame B4).
-        .contentMargins(.horizontal, flat ? 0 : Theme.screenPadding, for: .scrollContent)
-        .padding(.horizontal, flat ? 0 : -Theme.screenPadding)
+        .contentMargins(.horizontal, Theme.screenPadding, for: .scrollContent)
+        .padding(.horizontal, -Theme.screenPadding)
         // A hidden group takes its page away: the page shown stays one of the pages, and the scroller goes to it at once.
         // Told every time: the scroller keeps its offset, not its page, so a group hidden before the page shown left the
         // card on the page after it (seen in the walk).
@@ -104,8 +101,8 @@ struct NutritionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(flat ? 0 : Theme.cardPadding)
-        .glassEffect(flat ? .identity : .regular, in: .rect(cornerRadius: Theme.cardRadius))
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
     }
 
     /// VoiceOver's swipe up or down on a page's name: the next or the one before, and VoiceOver goes with it.

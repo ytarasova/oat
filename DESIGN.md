@@ -382,20 +382,23 @@ nutrient, so the true amount may be higher."
   The whole card but the bin is one button, at least 44 points tall, that
   opens and closes it; VoiceOver reads the time, the words and the foods,
   then "expanded" or "collapsed". One meal is open at a time.
-- **Open meal**: the card gets a one-point ink outline
-  (`Theme.outlineWidth`), its one chevron turns to point up (one glyph
+- **Open meal**: the card's one chevron turns to point up (one glyph
   turned, never two crossfading into an X), and the other meals fade to
-  the faded opacity. Opening brings its header to the top of what shows
+  the faded opacity. The card gets no outline: the thread inside it says
+  it is open. Opening brings its header to the top of what shows
   (animated, not under Reduce Motion), so its details are seen without
   scrolling; closing moves nothing. The details hang under the header as a
   thread, inside the meal's own card: indented by `card-gap`, with one
   line in muted ink, 2 points wide (`Theme.threadLine`), down their leading
   edge to the last of them, as replies hang under a message. Nothing in
   the thread is a card of its own: no glass in glass. In order: "This meal
-  alone" in `body` ink and that meal against the daily targets, the same
-  pages and rows as the day's card drawn flat, one page in sight, as wide
-  as the thread, with the same dots and the same fixed height, hidden
-  trackers left out; a change being read or waiting to be saved (see
+  alone" in `label` muted and that meal against the daily targets in small
+  rows, two abreast (one at accessibility sizes): the name in `label` ink,
+  the bar, the amount under it in muted ink, hidden trackers left out. The
+  first group's rows show; "All nutrients" in `label` muted with a
+  chevron, at least 44 points tall, shows every group's rows with the
+  group's name over each, and then reads "Fewer nutrients". No pages and
+  no dots in the thread; a change being read or waiting to be saved (see
   Change bar); then, once it has changed, "Changed 1
   time" ("Changed 2 times") in `label` muted with a chevron, at least 44
   points tall, which opens the earlier versions under it: a line each, the

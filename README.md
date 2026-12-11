@@ -86,10 +86,10 @@ Photos, suggestions and Apple Health are not built yet.
    is waiting".
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see or change a logged meal, tap it (anywhere but the bin; the arrow
-   after its time shows it opens). It gets an outline, moves to the top of
+   after its time shows it opens). It moves to the top of
    the screen, and the other meals fade. Its details hang under it inside
    its card, beside a thin line: first "This meal alone", what that meal
-   gives toward each daily target, on the same pages as the day's card. The bar now reads
+   gives toward the main daily targets; "All nutrients" shows the rest. The bar now reads
    "Change this meal", with "Done" above it. Type or say what was different
    ("skim, not whole", "it was 60 g of oats") and send it: your words show
    inside the card with the moving line under them while Oat reads them with
