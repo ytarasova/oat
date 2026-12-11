@@ -976,9 +976,19 @@ final class DayFlowTests: XCTestCase {
         let stated = try XCTUnwrap((try JSONSerialization.jsonObject(with: said) as? [String: Any])?["waiting_meal"] as? [[String: Any]])
         XCTAssertEqual(stated.map { $0["amount_stated"] as? Bool }, [true, true], "the logged amounts went as guesses")
         XCTAssertEqual(calories.element(boundBy: 0).label, before, "the day changed before the change was saved")
+        // Save change just above the bar's fading edge, as the history rests at the day's end; a drag on to the end took
+        // the card's time and chevron under the clock.
         putKeyboardAway(app)
-        app.scroll(save, into: aboveBar(app))
+        let done = app.buttons["doneChanging"].frame.minY
+        app.scroll(save, into: 0.08...((done - 40) / app.frame.height))
+        XCTAssertLessThanOrEqual(app.settled(save).maxY, done - 32, "Save change rests in the bar's fading edge: \(save.frame), Done at \(done)")
         shot("10f-change-to-save")
+        // With the change waiting, the keyboard brought back keeps Save change in sight above the bar.
+        field(app).tap()
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no keyboard")
+        XCTAssertTrue(waitUntil { save.isHittable && app.settled(save).maxY <= app.buttons["doneChanging"].frame.minY },
+                      "Save change is out of sight with the keyboard up: \(save.frame), Done at \(app.buttons["doneChanging"].frame)")
+        putKeyboardAway(app)
         save.tap()
 
         // Saved in place: the day's numbers follow, the card lists the skim milk, and it says it changed once.
@@ -990,7 +1000,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(header.value as? String, "expanded", "saving closed the meal")
         toTop(app)
         shot("10g-changed-day")
-        app.scroll(changed, into: aboveBar(app))
+        restAtEnd(app, changed)
         shot("10h-changed-1-time")
         changed.tap()
         let versions = app.staticTexts.matching(identifier: "version")
@@ -1028,7 +1038,15 @@ final class DayFlowTests: XCTestCase {
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         XCTAssertFalse(header.isEnabled, "a logged meal can open while a meal waits in the chat")
+        // One frame holds both: the logged meal's header, its faded chevron at its top, near the top of the screen, and the
+        // waiting meal under it, its words, Oat's line and its first food clear of the bar.
         reveal(app, header)
+        app.scroll(header, into: 0.08...0.35)
+        let bar = app.staticTexts["notLogged"].frame.minY
+        for part in [self.said(app).element(boundBy: 0), app.staticTexts["reply"], app.staticTexts.matching(identifier: "food").element(boundBy: 0)] {
+            XCTAssertLessThanOrEqual(app.settled(part).maxY, bar - 8, "the waiting meal is under the bar: \(part.frame), the bar at \(bar)")
+        }
+        XCTAssertGreaterThanOrEqual(header.frame.minY, app.frame.height * 0.08, "the logged meal's chevron is under the clock: \(header.frame)")
         shot("10p-meal-waiting")
         app.buttons["cancel"].tap()
         XCTAssertTrue(app.buttons["log"].waitForNonExistence(timeout: 5))
@@ -1089,8 +1107,9 @@ final class DayFlowTests: XCTestCase {
         return condition()
     }
 
-    /// Scrolls the day to its end, where `last`, its last line, rests: clear of the bar's fading edge over Done, which
-    /// is at least the default text size's band (24 points) and the bar's own margin (8) above Done.
+    /// Scrolls the day toward its end, where `last` (its last line, or a control to show whole) rests: clear of the bar's
+    /// fading edge over Done, which is at least the default text size's band (24 points) and the bar's own margin (8)
+    /// above Done.
     @MainActor private func restAtEnd(_ app: XCUIApplication, _ last: XCUIElement, x: CGFloat = 0.07) {
         app.scroll(last, into: aboveBar(app), x: x)
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
