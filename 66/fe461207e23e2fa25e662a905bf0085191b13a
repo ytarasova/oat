@@ -1,0 +1,21 @@
+DESIGN.md
+  s_e6b77379870c85::t_2f7389d02f6ed1 381-385,406-407,411-415
+README.md
+  s_e6b77379870c85::t_257ee0cf5112c5 99-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66fe461207e23e2fa25e662a905bf0085191b13a",
+  "prompts": {},
+  "sessions": {
+    "s_e6b77379870c85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e6b77379870c85",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
