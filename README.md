@@ -96,11 +96,14 @@ Photos, suggestions and Apple Health are not built yet.
    how much. Saving a change also ends the "Undo" of a meal just logged.
    Tap the meal again, or "Done", to close it; moving to another day, Week,
    Month, Year, Settings or the calendar closes it too, and closing it stops
-   listening. When the keyboard comes up, the open meal moves to the top of
-   the screen. A meal cannot open while a new meal waits for "Log meal" or
-   "Cancel": finish that one first. Nor can one open while the bar holds
-   words for a new meal or Oat is listening for one: send or clear them
-   first, so they never become a change.
+   listening. Words typed or said for a change and not sent go when the meal
+   closes. When the keyboard comes up, the open meal moves to the top of
+   the screen; with a change waiting, "Save change" stays in sight instead.
+   A meal cannot open while a new meal waits for "Log meal" or
+   "Cancel": finish that one first. Nor can one open on today while the bar
+   holds words for a new meal or Oat is listening for one: send or clear them
+   first, so they never become a change. On an earlier day its meals still
+   open, and those words wait in today's bar.
    If a change cannot be read, the message says why, your words stay in the
    bar and the meal stays as it was.
 8. To see an earlier day, tap the arrow beside "Today". "Back to today"

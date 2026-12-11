@@ -378,10 +378,11 @@ nutrient, so the true amount may be higher."
   oldest first. Open on any day; any move (another day, a week, month or
   year, Settings, the calendar), Done or a second tap closes it, and the bar
   goes back to "What did you eat?"; closing it, however it closes, ends
-  listening. At the largest text the open card is as tall as it needs and the
-  day scrolls. When the keyboard comes up, the open card's header scrolls to
-  the top of what shows, so the meal "Change this meal" is about stays in
-  sight.
+  listening and drops the words typed or heard for a change and not sent. At
+  the largest text the open card is as tall as it needs and the day scrolls.
+  When the keyboard comes up, the open card's header scrolls to the top of
+  what shows, so the meal "Change this meal" is about stays in sight; with a
+  change waiting, "Save change" is kept in sight instead.
 - **Change bar**: while a meal is open the field's prompt is "Change this
   meal", with the microphone as always, and a "Done" glass pill at least 44
   points tall above the field at the right; VoiceOver calls it "Done changing
@@ -402,14 +403,16 @@ nutrient, so the true amount may be higher."
   logged or changed with those words wins. A meal logged before Oat kept the
   person's words for each food teaches only the dish, with no words for its
   foods and no food choice, and its foods go to the model with no words.
-  Cancel or Done leaves the meal as it was. A
+  Cancel or Done leaves the meal as it was; Done drops a change not saved
+  and the words not sent with it. A
   refusal is the message line, the words stay in the field, the meal as it
   was; a refusal that comes after the meal closed or the day moved is not
   shown. One meaning for the bar: no meal opens while a meal waits in the
-  chat, nor while the field holds words or Oat listens for a new meal (its
-  chevron is faded and the header does nothing): those words stay a new
-  meal's until they are sent or cleared. While a meal is open, a send changes
-  it, so no meal waits in the chat.
+  chat, nor on today while the field holds words or Oat listens for a new
+  meal (its chevron is faded and the header does nothing): those words stay
+  a new meal's until they are sent or cleared. A past day's meals still
+  open: the new meal's words wait, out of sight, in today's bar. While a
+  meal is open, a send changes it, so no meal waits in the chat.
 - **Primary button**: the single filled pill on a screen.
 - **Title menu**: the title is the way to the other views. It reads
   "Today", the day's name, "This week" and so on, in `title` ink, with a
