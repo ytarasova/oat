@@ -1514,10 +1514,13 @@ private func skim() throws -> ProposedMeal { try readMeal("skim, not whole", [("
     #expect(day.revision == nil && day.conversation.isEmpty && day.dayMeals == [meal])
 }
 
-/// A meal logged before each food kept its database id cannot be read again.
+/// A meal logged before each food kept its database id cannot be read again, one food without its id being enough.
 @MainActor @Test func aMealWithAFoodWithNoIdCannotBeChanged() async throws {
     let store = try emptyPersonStore()
-    try mealStore(store).log(LoggedMeal(eatenAt: noon - 60, text: "old", items: [LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100)]))
+    try mealStore(store).log(LoggedMeal(eatenAt: noon - 60, text: "old", items: [
+        LoggedItem(name: "Both", grams: 100, values: both.values, valuesPer: 100),
+        LoggedItem(name: "Only a", grams: 50, values: onlyA.values, valuesPer: 100, foodID: onlyA.id),
+    ]))
     let day = try screen(store: store) { _, _, _ in Issue.record("a meal that cannot be changed went to the reader"); return .nothingFound }
     day.draft = ""
     day.toggle(try #require(day.dayMeals.first))
