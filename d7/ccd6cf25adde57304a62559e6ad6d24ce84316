@@ -1,0 +1,53 @@
+DESIGN.md
+  s_46898782857530::t_379180998ad880 226-227,236-241,264-276,288-294,305,329-330,388-399,419-423,426,436-437
+Oat/Model/Reader.swift
+  s_46898782857530::t_a02ddc5a253509 11-20
+Oat/OatApp.swift
+  s_46898782857530::t_84be50b5e6b669 83
+Oat/Screens/DayScreen.swift
+  s_46898782857530::t_1f7912211e590c 27-29,52-53,57,64-75,109,360-362,370-372,382-389,391-392,394-420,422-427,429-434,436-437
+Oat/Screens/ReadingText.swift
+  s_46898782857530::t_f333c2e6ff670d 5
+Oat/Screens/ReplyText.swift
+  s_46898782857530::t_71885041062697 15-23
+Oat/Services/HostedReader.swift
+  s_46898782857530::t_57c4a2fcff0bc9 66-69,93,98
+Oat/Theme.swift
+  s_46898782857530::t_4b22f901affc44 36-37
+Oat/Views/ConversationView.swift
+  s_46898782857530::t_48232012ca2f79 23-52,90-91,94,106,161-162,166
+Oat/Views/DayView.swift
+  s_46898782857530::t_990f49fd848e99 12-13,17,76-82,93-98,347,349-356,360,378-379,383-386,388,393-400,410-412,533-535,547,549-553,556-561,566-589
+Oat/Views/NutritionView.swift
+  s_46898782857530::t_859d0ff9aa0fef 5-6,10-11,31,34-36,40-41,47-48,101-102,107-108
+OatTests/DayScreenTests.swift
+  s_46898782857530::t_df45433add8c93 65,69,71-74,196-198,204,207-210,212,216-303
+OatTests/HostedReaderTests.swift
+  s_46898782857530::t_3f0961f8d1af1c 143-147,151-152,157-161
+OatTests/OverviewTests.swift
+  s_46898782857530::t_f4a851249aea82 54,387
+OatTests/TargetsScreenTests.swift
+  s_46898782857530::t_c8f1ff45f848e2 313
+OatUITests/DayFlowTests.swift
+  s_46898782857530::t_c559abb0efd276 47-48,51-55,57-69,71-79,81-82,105,108-112,115-116,206-208,213,381,400,763-764,768-773,975-982,1008,1011-1018,1206-1213
+OatUITests/TrackersFlowTests.swift
+  s_46898782857530::t_1f1ea1a038d9b3 140-141,146,148,162,166,181
+README.md
+  s_46898782857530::t_4517e6b37eba05 24-25,30-39,77-79,89-92,94-96,116-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d7ccd6cf25adde57304a62559e6ad6d24ce84316",
+  "prompts": {},
+  "sessions": {
+    "s_46898782857530": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_46898782857530",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
