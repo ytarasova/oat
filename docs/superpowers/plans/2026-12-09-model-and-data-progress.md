@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-10 23:59 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 00:01 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-10 23:59 UTC
+Watched: 2026-12-11 00:01 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -189,3 +189,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-10 23:35 UTC: Paged card at 47e5b7f (second fix round done): my rerun 112 Python, 276 Swift pass; walk 5 of 5, 125 frames (evidence 5547888); on the owner's simulator. PR body written; planted-fault run dispatched before opening the PR. Meal thread (meal/thread) on its walk
 - 2026-12-10 23:58 UTC: PR #17 opened (home/paged-card at 47e5b7f): title menu, paged nutrition card, rings under it; check-pr ok locally; planted faults 9 of 9 killed; CI running
 - 2026-12-10 23:59 UTC: PR #17 conflicted with main (branch predates the squash of #16); joined main with a merge that changes no file (1ef10ec, tree equal to 47e5b7f); check-pr, design, secrets green, build pending
+- 2026-12-11 00:01 UTC: PR #17 build failed on CI in 1m15s: Swift 6.3.3 (Xcode 26.6) crashed compiling DayView.swift on a method passed as a binding's setter; local Xcode 27.2 compiled it. Fixed with a closure at 9bcbdba, pushed, body updated
