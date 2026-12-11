@@ -80,6 +80,12 @@ struct DayView: View {
                 withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
             }
         }
+        // The keyboard came up over the open meal while the bar said "Change this meal": its header goes to the top of what
+        // shows, once the keyboard is up, so the meal the change is about stays in sight.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            guard let open = screen.openMeal else { return }
+            withAnimation { scroll.scrollTo(open, anchor: .top) }
+        }
         // A change read for an open meal waits in its card: the card comes into view from its top, and VoiceOver is told,
         // as for a new reply; at accessibility sizes the keyboard goes so the card has the room.
         .onChange(of: screen.revision?.id) {
@@ -303,6 +309,8 @@ struct DayView: View {
                 }
                 .glassEffect(in: .capsule)
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                // "Done" alone did not say what it finishes.
+                .accessibilityLabel("Done changing this meal")
                 .accessibilityIdentifier("doneChanging")
             }
             if !screen.canType {
@@ -550,7 +558,9 @@ private struct MealCard: View {
             VStack(alignment: .leading, spacing: Theme.unit / 2) {
                 HStack(spacing: Theme.unit / 2) {
                     Text(meal.eatenAt, style: .time).font(.caption.weight(.medium))
-                    Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
+                    // One glyph turned: two symbols swapped crossfaded through an X (seen in the walk).
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
                         .opacity(screen.canOpenMeals ? 1 : Theme.disabledOpacity)
                 }
                 .foregroundStyle(Theme.onSurfaceMuted)
@@ -583,7 +593,8 @@ private struct MealCard: View {
             Button { showsHistory.toggle() } label: {
                 HStack(spacing: Theme.unit / 2) {
                     Text(changed)
-                    Image(systemName: showsHistory ? "chevron.up" : "chevron.down").font(.caption2.weight(.semibold))
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(showsHistory ? 180 : 0))
                 }
                 .font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
                 .multilineTextAlignment(.leading)
