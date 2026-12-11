@@ -1407,6 +1407,58 @@ private func skim() throws -> ProposedMeal { try readMeal("skim, not whole", [("
     }
 }
 
+/// The reader's title heads the logged meal, while the chat's turn and the meal's own words stay the person's. A saved
+/// change puts its own title in place, or the person's words when it came with none. The dish said again in the same
+/// words comes back under the title it was last logged or changed with, with no reader.
+@MainActor @Test func aMealsTitleIsKeptThroughLogChangeAndRecall() async throws {
+    let store = try emptyPersonStore(), clock = Clock()
+    var first = try oatsWithMilk(), change = try skim()
+    first.title = "Oats with milk"
+    change.title = "Oats with skim milk"
+    let reader = Reader(.meal(first), .meal(change), .meal(try skim()))
+    let day = try screen(clock: clock, store: store) { reader.read($0, $1, $2) }
+    day.draft = "oats with milk"
+    await day.send()
+    #expect(day.conversation.map(\.said) == ["oats with milk"], "the person's turn is not their own words")
+    day.log()
+    let logged = try #require(day.dayMeals.first)
+    #expect(logged.title == "Oats with milk" && logged.shownTitle == "Oats with milk")
+    #expect(logged.text == "oats with milk", "the person's words were not kept beside the title")
+    #expect(try mealStore(store).meals(on: noon).first?.shownTitle == "Oats with milk", "the title was not stored")
+    #expect(try MemoryStore(store).dish("oats with milk")?.title == "Oats with milk", "the dish was learned without its title")
+    // A meal removed and brought back keeps its title.
+    day.remove(logged)
+    day.undo()
+    #expect(day.dayMeals.first?.shownTitle == "Oats with milk")
+
+    day.toggle(try #require(day.dayMeals.first))
+    clock.now += 60
+    day.draft = "skim, not whole"
+    await day.send()
+    #expect(day.dayMeals.first?.shownTitle == "Oats with milk", "the title changed before the change was saved")
+    day.saveChange()
+    #expect(day.dayMeals.first?.shownTitle == "Oats with skim milk", "the saved change kept the earlier title")
+    #expect(day.dayMeals.first?.text == "oats with milk")
+    #expect(day.history(of: try #require(day.dayMeals.first)).last?.what == "“skim, not whole”", "the change's history is not the person's words")
+    #expect(try mealStore(store).meals(on: noon).first?.title == "Oats with skim milk")
+    day.closeMeal()
+
+    // Said again in the same words: the dish as last changed, under that title, and the reader is not asked.
+    day.draft = "oats with milk"
+    await day.send()
+    #expect(reader.asked.count == 2, "a dish said again went to the reader")
+    #expect(day.pending?.title == "Oats with skim milk")
+    day.cancel()
+
+    // A change that came with no title: the earlier title named the foods it had, so the person's words head the card.
+    day.toggle(try #require(day.dayMeals.first))
+    day.draft = "skim, not whole"
+    await day.send()
+    day.saveChange()
+    #expect(day.dayMeals.first?.title == nil)
+    #expect(day.dayMeals.first?.shownTitle == "oats with milk")
+}
+
 @MainActor @Test func aChangeToAnOpenMealIsReadWithItAndReplacesItOnlyOnceSaved() async throws {
     let store = try emptyPersonStore(), clock = Clock()
     let reader = Reader(.meal(try oatsWithMilk()), .meal(try skim()))

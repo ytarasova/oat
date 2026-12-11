@@ -522,14 +522,14 @@ struct Exchange: Identifiable, Equatable {
         revision = nil
     }
 
-    /// Saves the change shown in place of the open meal's foods and grams, the meal as it was kept in its changes; the
+    /// Saves the change shown in place of the open meal's foods, grams and title, the meal as it was kept in its changes; the
     /// day's numbers follow. Oat learns the changed meal for the meal's own words, as logging it would: the last meal
     /// logged or changed with those words wins. The newest action owns the capsule, as with Cancel: an earlier "Meal
     /// logged" and its Undo go, so Undo cannot take the changed meal away.
     func saveChange() {
         let moment = now()
         guard canSaveChange, let meal = opened, let revision, let items = revision.reply.logged(at: moment)?.items else { return }
-        change({ try meals.replace(meal.changed(to: items, by: revision.said, at: moment)) }) {
+        change({ try meals.replace(meal.changed(to: items, title: revision.reply.title, by: revision.said, at: moment)) }) {
             self.revision = nil
             logged = nil
             removed = nil

@@ -4,9 +4,9 @@ import Foundation
 /// understanding: this code carries the words to it, answers its food lookups from the food store, and checks what it
 /// says before anything is shown. Only the sentence, the meal waiting for approval or the logged meal being changed,
 /// and what the person taught Oat leave the phone, to providers that keep none of it. Every food's name and every amount and nutrition number shown comes
-/// from the food store, never from the model's text. The one exception is the model's own line to the person, shown as
-/// it wrote it when it holds no digit and is short enough: the instructions forbid any amount or figure in it, and no
-/// check can tell a number written in words.
+/// from the food store, never from the model's text. The one exception is the model's own line to the person and its
+/// title for the meal, each shown as it wrote it when it holds no digit and is short enough: the instructions forbid
+/// any amount or figure in them, and no check can tell a number written in words.
 struct HostedReader: Sendable {
     /// Sends one request and gives the body with its HTTP status, or throws when no answer came.
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
@@ -299,13 +299,23 @@ struct HostedReader: Sendable {
         let reply: String
         /// The model's word that the sentence began another meal rather than changing the waiting one.
         let newMeal: Bool
+        /// The request's shape requires it; an answer without one still reads, and the person's words name the meal.
+        let title: String?
+    }
+
+    /// The model's own words as the screen may show them: on one line, its line breaks become spaces, and whole or not
+    /// at all. A figure in them would be the model's, not the database's, so words holding a digit are not shown, nor
+    /// words longer than `most`.
+    private static func shown(_ words: String, most: Int) -> String? {
+        let line = words.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return line.contains(where: \.isNumber) || line.count > most ? nil : line
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
     /// setting allows, each food's words are the person's own or, for a food kept from the waiting meal, replaced by that
     /// food's own, every food is in the database and every amount is one a person could eat. Any miss refuses the whole
-    /// answer. Its one line is shown only when it holds no digit and is no
-    /// longer than the setting; a line that fails either is dropped and the meal kept.
+    /// answer. Its one line and its title are each shown only when they hold no digit and are no
+    /// longer than their setting; one that fails either is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
@@ -330,12 +340,11 @@ struct HostedReader: Sendable {
                 throw ReadFailure.malformed
             }
         }
-        // The line is shown whole or not at all, on one line: its line breaks become spaces. A figure in it would be the
-        // model's, not the database's, so a line holding a digit is not shown, nor one longer than the setting.
-        let line = answer.reply.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        let reply = line.contains(where: \.isNumber) || line.count > settings.mostReplyCharacters ? nil : line
+        let reply: String? = Self.shown(answer.reply, most: settings.mostReplyCharacters)
+        // An empty title names nothing: the person's words stand, as for one missing or not shown.
+        let title: String? = answer.title.flatMap { Self.shown($0, most: settings.mostTitleCharacters) }.flatMap { $0.isEmpty ? nil : $0 }
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
-        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
+        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, title: title, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try zip(answer.foods, phrases).map { item, phrase in
             // The words named to the person are theirs, never the model's for a kept food.
             guard let food = try foods.food(id: item.id) else { throw phrase.map { ReadFailure.unknownFood(words: $0) } ?? .malformed }

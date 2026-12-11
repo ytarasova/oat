@@ -19,18 +19,18 @@ import Foundation
         let items = meal.items.compactMap { item in item.grams.map { DishItem(words: item.phrase ?? "", foodID: item.food.id, grams: $0) } }
         // The same words twice in one meal: the later food is the choice.
         let choices = Dictionary(meal.items.compactMap { item in item.phrase.map { (Self.key($0), item.food.id) } }, uniquingKeysWith: { _, later in later })
-        return try memory.learn(dish: Self.key(meal.text), items: items, choices: choices, at: moment)
+        return try memory.learn(dish: Self.key(meal.text), items: items, title: meal.title, choices: choices, at: moment)
     }
 
     /// The dish logged before under these same words, as a meal to approve: its foods at the grams approved, none a
-    /// guess. Nil when no dish has these words, or none of its foods is in the database any more. A food the database
+    /// guess, under the title it was logged with. Nil when no dish has these words, or none of its foods is in the database any more. A food the database
     /// no longer has is left out, and `lostFood` says one was.
     func recall(_ sentence: String) throws -> (meal: ProposedMeal, lostFood: Bool)? {
         guard let dish = try memory.dish(Self.key(sentence)) else { return nil }
         let items = try dish.items.compactMap { item in
             try foods.food(id: item.foodID).map { ProposedItem(phrase: item.words.isEmpty ? nil : item.words, food: $0, grams: item.grams, amountIsGuess: false) }
         }
-        return items.isEmpty ? nil : (ProposedMeal(text: sentence, items: items, mostGrams: foods.mostGrams), items.count < dish.items.count)
+        return items.isEmpty ? nil : (ProposedMeal(text: sentence, items: items, mostGrams: foods.mostGrams, title: dish.title), items.count < dish.items.count)
     }
 
     /// Every dish and food choice, the most recently used first, as many as the setting sends; a food the database no

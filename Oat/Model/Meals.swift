@@ -43,6 +43,8 @@ struct ProposedMeal: Equatable, Sendable {
     var items: [ProposedItem]
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double
+    /// A few words naming the meal, the reader's; nil when it gave none that can be shown, and the person's words name it.
+    var title: String? = nil
     /// The reader's one line to the person about what it read. It holds no number: every amount shown is the meal's own.
     var reply: String? = nil
     /// The model's word that these words began another meal rather than changing the one waiting, which is then
@@ -65,7 +67,7 @@ struct ProposedMeal: Equatable, Sendable {
         let items = items.compactMap { item in
             item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer, foodID: item.food.id, words: item.phrase) }
         }
-        return LoggedMeal(eatenAt: moment, text: text, items: items)  // a new meal gets its own id
+        return LoggedMeal(eatenAt: moment, text: text, items: items, title: title)  // a new meal gets its own id
     }
 }
 
@@ -113,15 +115,22 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
     let items: [LoggedItem]
     /// Every change made to it since it was logged, oldest first.
     var changes: [MealChange] = []
+    /// A few words naming the meal as it stands; nil for a meal read with none, and one logged before titles were kept.
+    var title: String? = nil
+
+    /// What the meal's card is headed with: its title, or the person's words when it has none.
+    var shownTitle: String { title ?? text }
 
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
     /// Each food on its own line, as the meal's card shows them.
     func lines(unit: String) -> String { items.map { $0.line(unit: unit) }.joined(separator: "\n") }
 
-    /// The same meal, eaten at the same time under the same words, with `items` in place of its foods; the foods it had
-    /// are kept in its changes with the words that changed them.
-    func changed(to items: [LoggedItem], by words: String, at moment: Date) -> LoggedMeal {
-        LoggedMeal(id: id, eatenAt: eatenAt, text: text, items: items, changes: changes + [MealChange(at: moment, words: words, before: self.items)])
+    /// The same meal, eaten at the same time under the same words, with `items` in place of its foods and `title` in
+    /// place of its title, which named the foods it had; those foods are kept in its changes with the words that
+    /// changed them.
+    func changed(to items: [LoggedItem], title: String?, by words: String, at moment: Date) -> LoggedMeal {
+        LoggedMeal(id: id, eatenAt: eatenAt, text: text, items: items, changes: changes + [MealChange(at: moment, words: words, before: self.items)],
+                   title: title)
     }
 
     /// The meal as it stands, as a meal waiting for a change: each food at its grams, said, since a logged amount is the

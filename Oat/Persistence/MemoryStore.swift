@@ -8,11 +8,14 @@ import SwiftData
     /// Stored with the dish, not as a relationship: they are read and written only with it.
     var items: [DishItem]
     var lastUsed: Date
+    /// The title of the meal that taught it. Optional with a default, so a store written before dishes had one opens as it is.
+    var title: String? = nil
 
-    init(words: String, items: [DishItem], lastUsed: Date) {
+    init(words: String, items: [DishItem], lastUsed: Date, title: String?) {
         self.words = words
         self.items = items
         self.lastUsed = lastUsed
+        self.title = title
     }
 }
 
@@ -42,6 +45,7 @@ struct LearnedDish: Equatable, Sendable {
     let words: String
     let items: [DishItem]
     let lastUsed: Date
+    var title: String? = nil
 }
 
 /// A food choice as the store gives it back.
@@ -68,9 +72,9 @@ struct LearnedChoice: Equatable, Sendable {
         fileprivate let choices: [LearnedChoice]
     }
 
-    /// Keeps the dish under `words` with these foods, replacing the ones it had, and each food choice, replacing any
-    /// earlier choice for the same words; all used `at` this moment.
-    func learn(dish words: String, items: [DishItem], choices: [String: Int], at moment: Date) throws -> Before {
+    /// Keeps the dish under `words` with these foods and this title, replacing the ones it had, and each food choice,
+    /// replacing any earlier choice for the same words; all used `at` this moment.
+    func learn(dish words: String, items: [DishItem], title: String? = nil, choices: [String: Int], at moment: Date) throws -> Before {
         let change = ModelContext(container)
         let choiceWords = Array(choices.keys)
         let dish = try change.fetch(FetchDescriptor<Dish>(predicate: #Predicate { $0.words == words })).first
@@ -78,9 +82,10 @@ struct LearnedChoice: Equatable, Sendable {
         let before = Before(dishWords: words, choiceWords: choiceWords, dish: dish.map(LearnedDish.init), choices: chosen.map(LearnedChoice.init))
         if let dish {
             dish.items = items
+            dish.title = title
             dish.lastUsed = moment
         } else {
-            change.insert(Dish(words: words, items: items, lastUsed: moment))
+            change.insert(Dish(words: words, items: items, lastUsed: moment, title: title))
         }
         for (words, food) in choices {
             if let choice = chosen.first(where: { $0.words == words }) {
@@ -102,7 +107,7 @@ struct LearnedChoice: Equatable, Sendable {
         for dish in try change.fetch(FetchDescriptor<Dish>(predicate: #Predicate { $0.words == dishWords })) { change.delete(dish) }
         for choice in try change.fetch(FetchDescriptor<FoodChoice>(predicate: #Predicate { choiceWords.contains($0.words) })) { change.delete(choice) }
         if let dish = before.dish {
-            change.insert(Dish(words: dish.words, items: dish.items, lastUsed: dish.lastUsed))
+            change.insert(Dish(words: dish.words, items: dish.items, lastUsed: dish.lastUsed, title: dish.title))
         }
         for choice in before.choices { change.insert(FoodChoice(words: choice.words, foodID: choice.foodID, lastUsed: choice.lastUsed)) }
         try change.save()
@@ -140,7 +145,7 @@ struct LearnedChoice: Equatable, Sendable {
 }
 
 private extension LearnedDish {
-    init(_ dish: Dish) { self.init(words: dish.words, items: dish.items, lastUsed: dish.lastUsed) }
+    init(_ dish: Dish) { self.init(words: dish.words, items: dish.items, lastUsed: dish.lastUsed, title: dish.title) }
 }
 
 private extension LearnedChoice {

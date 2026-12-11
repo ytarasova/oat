@@ -71,8 +71,9 @@ Photos, suggestions and Apple Health are not built yet.
    the amounts cannot be edited. If a change cannot be read, the message
    says why, your change stays in the bar and the meal waits as it was.
 5. Tap "Log meal" above the bar. The chat goes, "Meal logged" shows above
-   the bar, the meal appears under the nutrition card, named by the words
-   you began it with, and every nutrient bar moves. "Cancel" drops the
+   the bar, the meal appears under the nutrition card under a short title
+   that names it ("Oats with milk"; your own words when Oat has no title
+   for it), and every nutrient bar moves. "Cancel" drops the
    meal and the chat and logs nothing. The chat is not saved: closing Oat
    drops a meal waiting, unlogged. A meal waiting stays with today: an
    earlier day shows none of it and its button says "Back to today, a meal
@@ -87,7 +88,8 @@ Photos, suggestions and Apple Health are not built yet.
    the meal as it is and shows the changed foods inside the card, with
    "Not saved yet.", "Cancel" and "Save change". Fix an amount or remove a
    food there if you need to. "Save change" puts the new foods and amounts
-   in the meal, at the same time of day, and the day's numbers follow;
+   in the meal, at the same time of day, under a title for the changed
+   meal, and the day's numbers follow;
    "Cancel" or "Done" keeps the meal as it was. Under a changed meal,
    "Changed 1 time" (then 2 times, and so on) opens its earlier versions:
    when each was made, its foods and amounts, and the words that changed it.
@@ -163,7 +165,7 @@ Each time you tap "Log meal", Oat keeps two things from that meal, and
 nothing when you tap "Cancel":
 
 - The meal as a dish: the words you began it with, with its foods and
-  amounts as you logged them. Type exactly those words again as a new meal
+  amounts as you logged them, and its title. Type exactly those words again as a new meal
   and the reply comes at once, with no key or connection needed. Capitals,
   spaces at the ends and extra spaces between words do not matter; any other
   difference ("oats with milk" and "oats and milk") is a new sentence, read
@@ -234,7 +236,10 @@ from the food table on the phone, never from the model. The one line above
 the foods in Oat's reply is the model's own words: it is told to name what it
 understood and never to give an amount, a figure or a word on health, and Oat
 hides a line that holds a digit or runs long, but nothing in Oat can catch a
-number written out in words there.
+number written out in words there. A logged meal's title is the model's own
+words too, a few of them naming the meal, held to the same two checks; a
+title that fails one is not shown and your own words head the meal. A title
+stays on the phone with its meal and its dish and is never sent.
 
 What goes, over https to `openrouter.ai`, in one request and one more each
 time the model looks a food up:

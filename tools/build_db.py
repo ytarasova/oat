@@ -27,7 +27,8 @@ SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_pe
             "learned_items_sent_to_the_model": (int, READER), "reader_model": (str, READER),
             "most_requests_to_the_model_for_one_meal": (int, READER), "seconds_to_wait_for_the_model": (float, READER),
             "most_tokens_the_model_may_answer_with": (int, READER), "most_foods_in_one_answer": (int, READER),
-            "most_characters_in_one_meal": (int, READER), "most_characters_in_one_reply": (int, READER)}
+            "most_characters_in_one_meal": (int, READER), "most_characters_in_one_reply": (int, READER),
+            "most_characters_in_one_title": (int, READER)}
 
 
 def positive(text, kind):

@@ -105,6 +105,8 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     }
     let opened = try open()
     #expect(opened.map(\.text) == ["a bowl of oats with milk", "a banana"])
+    // That version kept no title: each meal is headed by the person's words.
+    #expect(opened.map(\.shownTitle) == ["a bowl of oats with milk", "a banana"])
     #expect(opened[0].items.map(\.name) == ["Oats", "Milk, whole, 3.25% milkfat, with added vitamin D"])
     #expect(opened[0].items.map(\.grams) == [80, 250])
     // The items were stored without the weight their values are for; they read as the setting's, 100 g here.
@@ -182,10 +184,11 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     let logged = meal("both", at: noon)
     try meals.log(logged)
     let changed = logged.changed(to: [LoggedItem(name: "Only a", grams: 30, values: onlyA.values, valuesPer: 100, foodID: onlyA.id, words: "a")],
-                                 by: "only a", at: noon + 60)
+                                 title: "Only a", by: "only a", at: noon + 60)
     try meals.replace(changed)
     #expect(try meals.meals(on: noon) == [changed])
     #expect(changed.changes == [MealChange(at: noon + 60, words: "only a", before: logged.items)])
+    #expect(try meals.meals(on: noon).first?.shownTitle == "Only a", "the change's title was not kept")
     #expect(throws: (any Error).self) { try meals.replace(meal("never logged", at: noon)) }
 }
 
@@ -206,11 +209,24 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(opened.items.map(\.foodID) == [both.id, onlyA.id])
     #expect(opened.items.map(\.words) == [nil, nil])
     #expect(opened.changes.isEmpty)
+    // The store had no titles: its meal is headed by the person's words, and its dish comes back with none.
+    #expect(opened.title == nil)
+    #expect(opened.shownTitle == "both and a")
+    #expect(try MemoryStore(container).recent(10).dishes.map(\.title) == [nil])
     #expect(try MemoryStore(container).count() == (1, 2))
     #expect(try TargetStore(container).all() == [TargetChoice(nutrient: "a", target: 60, hidden: false)])
-    let changed = opened.changed(to: [opened.items[0]], by: "no a", at: noon + 60)
+    let changed = opened.changed(to: [opened.items[0]], title: "Both alone", by: "no a", at: noon + 60)
     try mealStore(container).replace(changed)
-    #expect(try mealStore(try .person(ModelConfiguration(url: copy))).meals(on: noon) == [changed], "the change was not kept in the earlier store")
+    let reopened = try ModelContainer.person(ModelConfiguration(url: copy))
+    #expect(try mealStore(reopened).meals(on: noon) == [changed], "the change was not kept in the earlier store")
+    #expect(try mealStore(reopened).meals(on: noon).first?.shownTitle == "Both alone", "a title was not kept in the earlier store")
+    // A meal logged into it keeps its title, and a dish learned in it too.
+    var titled = meal("both", at: noon + 120)
+    titled.title = "Both"
+    try mealStore(reopened).log(titled)
+    #expect(try mealStore(try .person(ModelConfiguration(url: copy))).meals(on: noon).first == titled)
+    _ = try MemoryStore(reopened).learn(dish: "both", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: "Both", choices: [:], at: noon + 120)
+    #expect(try MemoryStore(try .person(ModelConfiguration(url: copy))).dish("both")?.title == "Both")
 }
 
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.

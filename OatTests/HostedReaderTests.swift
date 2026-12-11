@@ -48,9 +48,12 @@ private func answer(_ content: String) throws -> Data {
 
 /// An answer holding these foods, each `[id, grams, stated, words]`.
 private func answer(_ foods: [(id: Int, grams: Double, stated: Bool, words: String)], reply: String = "That is what I read.",
-                    newMeal: Bool = false) throws -> Data {
+                    newMeal: Bool = false, title: String? = nil) throws -> Data {
     let items = foods.map { ["id": $0.id, "grams": $0.grams, "amount_stated": $0.stated, "words": $0.words] as [String: Any] }
-    return try answer(String(decoding: JSONSerialization.data(withJSONObject: ["foods": items, "reply": reply, "new_meal": newMeal]), as: UTF8.self))
+    var content: [String: Any] = ["foods": items, "reply": reply, "new_meal": newMeal]
+    // With no title the answer is one written before titles, which still reads.
+    if let title { content["title"] = title }
+    return try answer(String(decoding: JSONSerialization.data(withJSONObject: content), as: UTF8.self))
 }
 
 /// The hand-made lookup with the model asking find_foods for `words`.
@@ -628,6 +631,38 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     }
 }
 
+/// The model's title is checked as its line is: shown whole on one line, or dropped with the meal kept, and the
+/// person's words then name the meal. An answer with no title at all, as before titles, reads the same way.
+@Test func aTitleIsShownWholeOnOneLineOrDroppedAndTheMealKept() async throws {
+    let most = try fixtureFoods().reader.mostTitleCharacters
+    let atMost: String = String(String(repeating: "Oats ", count: most / 5 + 1).prefix(most)).trimmingCharacters(in: .whitespaces)
+    let cases: [(title: String?, shown: String?)] = [
+        ("Oats with milk", "Oats with milk"), (atMost, atMost), (atMost + " and milk", nil), ("Oats, 40 g", nil), ("Oats, ½ a cup", nil),
+        ("  Oats\nwith milk\r\n", "Oats with milk"), ("", nil), (" \n", nil), (nil, nil)]
+    for (title, shown) in cases {
+        let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: "Oats.", title: title))])
+        let read = try meal(try await reading("title \(title.map { $0.debugDescription } ?? "missing")", reader(replay)))
+        let heading: String = read.logged(at: noon)?.shownTitle ?? ""
+        print("  title kept: \(read.title ?? "none"); the card is headed: \(heading)")
+        #expect(read.title == shown, "\(title.debugDescription)")
+        #expect(read.items.map(\.food.id) == [3], "the meal went with its title")
+        #expect(read.reply == "Oats.", "the line went with the title")
+        #expect(read.logged(at: noon)?.shownTitle == shown ?? "a bowl of oats")
+    }
+}
+
+/// The answer's shape sent to the model requires a title, so a model that honours the shape always gives one.
+@Test func theAnswersShapeRequiresATitle() async throws {
+    let replay = Replay([ok(try openRouter("completion"))])
+    _ = try await reader(replay).read("a bowl of oats", waiting: nil, taught: [])
+    let request = try #require(replay.sent.first)
+    let format = try #require(try body(request)["response_format"] as? [String: Any])
+    let schema = try #require((format["json_schema"] as? [String: Any])?["schema"] as? [String: Any])
+    #expect((schema["required"] as? [String])?.contains("title") == true)
+    #expect(((schema["properties"] as? [String: Any])?["title"] as? [String: Any])?["type"] as? String == "string")
+    #expect(OatApp.hostedReader(foods: try fixtureFoods()).instructions.contains("- title:"), "the instructions do not say what a title is")
+}
+
 @Test func anAnswerWithMoreFoodsThanTheSettingIsRefused() async throws {
     let most = try fixtureFoods().reader.mostFoods
     let oats = (id: 3, grams: 40.0, stated: false, words: "oats")
@@ -1018,5 +1053,6 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
                                                          answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!,
                                                          mostFoods: Int(rows["most_foods_in_one_answer"]!)!,
                                                          mostCharacters: Int(rows["most_characters_in_one_meal"]!)!,
-                                                         mostReplyCharacters: Int(rows["most_characters_in_one_reply"]!)!))
+                                                         mostReplyCharacters: Int(rows["most_characters_in_one_reply"]!)!,
+                                                         mostTitleCharacters: Int(rows["most_characters_in_one_title"]!)!))
 }

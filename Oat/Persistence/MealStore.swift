@@ -14,13 +14,16 @@ import os
     /// The meal's changes, oldest first. Optional, so a store written before meals could change opens as it is: its
     /// meals read with none.
     var changes: [MealChange]?
+    /// A few words naming the meal. Optional with a default, so a store written before meals had one opens as it is.
+    var title: String? = nil
 
-    init(id: UUID, text: String, items: [LoggedItem], eatenAt: Date, changes: [MealChange]) {
+    init(id: UUID, text: String, items: [LoggedItem], eatenAt: Date, changes: [MealChange], title: String?) {
         self.id = id
         self.text = text
         self.eatenAt = eatenAt
         self.items = items
         self.changes = changes
+        self.title = title
     }
 }
 
@@ -53,7 +56,7 @@ import os
                 item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
                 return item
             }
-            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items, changes: meal.changes ?? [])
+            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items, changes: meal.changes ?? [], title: meal.title)
         }
         // Kept so the same meal has the same id next time. If the store cannot be written the meals still read and
         // the id lasts until the app closes, so this is logged, never shown: the error kind only, never a meal.
@@ -73,7 +76,7 @@ import os
     // undo the change on every iOS version (seen on CI's simulator): this context is simply dropped.
     func log(_ meal: LoggedMeal) throws {
         let change = ModelContext(container)
-        change.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt, changes: meal.changes))
+        change.insert(Meal(id: meal.id, text: meal.text, items: meal.items, eatenAt: meal.eatenAt, changes: meal.changes, title: meal.title))
         try change.save()
     }
 
@@ -84,12 +87,13 @@ import os
         try change.save()
     }
 
-    /// Puts `meal`'s foods and changes in place of the stored meal with its id.
+    /// Puts `meal`'s foods, changes and title in place of the stored meal with its id.
     func replace(_ meal: LoggedMeal) throws {
         let change = ModelContext(container)
         for stored in try stored(meal, in: change) {
             stored.items = meal.items
             stored.changes = meal.changes
+            stored.title = meal.title
         }
         try change.save()
     }

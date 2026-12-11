@@ -360,10 +360,14 @@ nutrient, so the true amount may be higher."
   track's opacity, with `on-surface-muted` text: a faded ink fill read grey on
   grey.
 - **Meal card**: a logged meal, one glass card: its time in `label` muted
-  with a `chevron.down` after it, the person's words in `body`, each food
+  with a `chevron.down` after it, the meal's title in `body`, each food
   and its grams on a line in `label` muted, and the bin at the top right.
+  The title is a few words naming the meal ("Oats with milk"), written
+  when the meal is read and again when a change to it is saved; a meal
+  read with no title that can be shown is headed by the person's own
+  words. In the chat the person's turn is always their own words.
   The whole card but the bin is one button, at least 44 points tall, that
-  opens and closes it; VoiceOver reads the time, the words and the foods,
+  opens and closes it; VoiceOver reads the time, the title and the foods,
   then "expanded" or "collapsed". One meal is open at a time.
 - **Open meal**: the card gets a one-point ink outline
   (`Theme.outlineWidth`), its one chevron turns to point up (one glyph

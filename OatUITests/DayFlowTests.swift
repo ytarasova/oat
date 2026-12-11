@@ -157,7 +157,8 @@ final class DayFlowTests: XCTestCase {
         // The card's header is one button, read as the time, the words, then the foods.
         let card = app.buttons["mealHeader"].label
         XCTAssertTrue(card.contains(", 250 g"), "the meal's card lacks the amount set by hand: \(card)")
-        // The card names the meal by the sentence that began it; the changes are not things eaten.
+        // The last change's recorded answer has no title, as an answer whose title cannot be shown has none: the card
+        // then names the meal by the sentence that began it; the changes are not things eaten.
         XCTAssertTrue(card.contains(", \(meal), "), "the meal's card does not show the sentence that began it: \(card)")
         XCTAssertFalse(card.contains("skim, not whole"), "the card lists a change as eaten")
         shot("3f-logged")  // before the "Meal logged" offer goes, after five seconds
@@ -915,11 +916,16 @@ final class DayFlowTests: XCTestCase {
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        // While the meal waits, the person's turn is their own words, not the meal's title.
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: \(meal)")
         app.buttons["log"].tap()
 
         // Logged: the card as it always was, with a chevron; the whole header is one button that says it is collapsed.
+        // It is headed by the meal's title, not by the sentence typed.
         let header = app.buttons["mealHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 10), "meal not in the day")
+        XCTAssertTrue(header.label.contains(", Oats with milk, "), "the meal's card is not headed by its title: \(header.label)")
+        XCTAssertFalse(header.label.contains(meal), "the meal's card still shows the sentence typed: \(header.label)")
         XCTAssertTrue(app.staticTexts["undoText"].waitForNonExistence(timeout: 10), "\"Meal logged\" stays")
         XCTAssertEqual(header.value as? String, "collapsed")
         XCTAssertEqual(field(app).label, "What did you eat?")
@@ -995,6 +1001,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(changed.label, "Changed 1 time")
         XCTAssertNotEqual(calories.element(boundBy: 0).label, before, "the day's numbers did not follow the change")
         XCTAssertTrue(header.label.contains(try foodName(171269)), "the card does not list the changed food: \(header.label)")
+        XCTAssertTrue(header.label.contains(", Oats with skim milk, "), "the card is not headed by the changed meal's title: \(header.label)")
         XCTAssertEqual(header.value as? String, "expanded", "saving closed the meal")
         toTop(app)
         shot("10g-changed-day")
