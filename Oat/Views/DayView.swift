@@ -81,10 +81,13 @@ struct DayView: View {
             }
         }
         // The keyboard came up over the open meal while the bar said "Change this meal": its header goes to the top of what
-        // shows, once the keyboard is up, so the meal the change is about stays in sight.
+        // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
+        // stays in sight above the bar instead: the header at the top pushed it out.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
             guard let open = screen.openMeal else { return }
-            withAnimation { scroll.scrollTo(open, anchor: .top) }
+            withAnimation {
+                if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
+            }
         }
         // A change read for an open meal waits in its card: the card comes into view from its top, and VoiceOver is told,
         // as for a new reply; at accessibility sizes the keyboard goes so the card has the room.
@@ -521,6 +524,8 @@ private struct MealCard: View {
     let screen: DayScreen
     let meal: LoggedMeal
     @State private var showsHistory = false
+    /// The scroll position of Cancel and Save change in the open card.
+    static let saveChange = "saveChange"
 
     private var isOpen: Bool { screen.openMeal == meal.id }
 
@@ -534,6 +539,7 @@ private struct MealCard: View {
                         .accessibilityIdentifier("notSaved")
                     ReplyButtons(approve: "Save change", ids: ("cancelChange", "saveChange"), canCancel: screen.canEdit,
                                  canApprove: screen.canSaveChange, cancel: screen.cancelChange, approved: screen.saveChange)
+                        .id(Self.saveChange)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
