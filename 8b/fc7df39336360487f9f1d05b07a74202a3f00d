@@ -1,0 +1,65 @@
+DESIGN.md
+  s_90e95e223ac7b7::t_db5f245ff23151 324,369-372
+Oat/Model/Meals.swift
+  s_90e95e223ac7b7::t_d9b7274e50c903 92-94,107-108,146
+Oat/Model/Nutrition.swift
+  s_90e95e223ac7b7::t_f12ac0e9e85f99 38,40-41
+Oat/OatApp.swift
+  s_90e95e223ac7b7::t_f1d5df5a130312 81
+Oat/Persistence/FoodStore.swift
+  s_90e95e223ac7b7::t_520c9ea2cf5f1d 33-34,55-57,94,124-129
+Oat/Persistence/MealStore.swift
+  s_90e95e223ac7b7::t_2d71c537bf3cb4 37-38,44,47-55,65-67
+Oat/Screens/ReplyText.swift
+  s_90e95e223ac7b7::t_fa13fd6a0c23dd 6-7
+Oat/Views/ConversationView.swift
+  s_90e95e223ac7b7::t_078f9a9203099c 194,197,210
+OatTests/DayScreenTests.swift
+  s_90e95e223ac7b7::t_793f40f247b0f6 1332-1333
+OatTests/Fixtures/data/short_names.tsv
+  s_90e95e223ac7b7::t_d90baac6051644 1-12
+OatTests/FoodStoreTests.swift
+  s_90e95e223ac7b7::t_15f8a1d14c86d5 189-195
+OatTests/HostedReaderTests.swift
+  s_90e95e223ac7b7::t_cf8e0312aa2b5e 128,764
+OatTests/ModelTests.swift
+  s_90e95e223ac7b7::t_bcc4d71bf3d83a 8-9,16,30,53-67,82-83
+OatTests/PeriodTests.swift
+  s_90e95e223ac7b7::t_4eb8b364055f55 236
+OatTests/PersonStoreTests.swift
+  s_90e95e223ac7b7::t_0b96bd4ecef5be 10-14,126-128,229-235,254
+OatUITests/DayFlowTests.swift
+  s_90e95e223ac7b7::t_a6875f9481ab9f 8,875,893,895,897,1316
+README.md
+  s_90e95e223ac7b7::t_60d5b4f308b253 53-54
+data/README.md
+  s_90e95e223ac7b7::t_c450e1170fe78f 3,13-19
+data/short_names.tsv
+  s_90e95e223ac7b7::t_18f77739cfa246 1-7794
+tools/build_db.py
+  s_90e95e223ac7b7::t_c7df1c75bf3ed8 6,32-33,115,150,158,165-182
+tools/nodata.py
+  s_90e95e223ac7b7::t_9976009c312593 221-223
+tools/short_names.py
+  s_90e95e223ac7b7::t_57f3c8f77ea592 1-155
+tools/test_build_db.py
+  s_90e95e223ac7b7::t_5a2c0f17800ea7 27-28,34-35,62-64,71,210-211,226-227,267,272-291
+tools/test_nodata.py
+  s_90e95e223ac7b7::t_2a918cd995844a 185-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8bfc7df39336360487f9f1d05b07a74202a3f00d",
+  "prompts": {},
+  "sessions": {
+    "s_90e95e223ac7b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_90e95e223ac7b7",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
