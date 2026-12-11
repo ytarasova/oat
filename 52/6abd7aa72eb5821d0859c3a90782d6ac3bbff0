@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-09-model-and-data-progress.md
+  s_b1905cb5bd7700::t_de780ce9b6efe3 6,8,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "526abd7aa72eb5821d0859c3a90782d6ac3bbff0",
+  "prompts": {},
+  "sessions": {
+    "s_b1905cb5bd7700": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b1905cb5bd7700",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
