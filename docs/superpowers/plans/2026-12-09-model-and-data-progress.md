@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 05:24 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 19:51 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-11 05:24 UTC
 
@@ -15,7 +15,8 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
-- An OpenRouter key in `.env` at the repo root, as `OPENROUTER_API_KEY`. It unblocks plan 2 step 5 and G4 (the real model has not read a single meal; the hosted reader is on main since PR #12 with that stated), and the real-model part of plan 3's walk (G6). Recommended: a key with a small credit limit, made for Oat alone.
+- PR #19's three questions (a misheard "diet coke" read as regular cola and food-word hints for speech; a model still looking at the cap stays refused; the seven rows the model misses left as they are). Hold nothing.
+- PR #20, when it opens: the look of the meal thread, the progress turn, the bar's icons and the fixed-height card are on your phone since 2026-12-11 for you to judge; say what is still off.
 - Chat approval, your call: with the keyboard up the reply shows the foods and amounts but not the meal's totals ("This meal alone" is one scroll down). A one-line total inside the reply needs a choice of which nutrients stand for a meal; not built. Holds nothing.
 - PR #10 (https://github.com/ytarasova/oat/pull/10), the edit to CONSTITUTION §IX.1 and §IX.2 (meal text may leave the phone to be read) and the lessons file, is already on main: the run merged it on 2026-12-09 22:57 UTC under "PRs into main, as they pass", and this line wrongly went on saying it was yours to merge. The words of the two clauses are yours to rule on (§VIII.3): say so and they are changed or the commit (`d375334`) is reverted. Holds nothing.
 - Which model reads the meals, and so which provider gets the text. The run uses `anthropic/claude-haiku-5.5` and asks OpenRouter for providers that do not keep or train on it. Say another and it is one row in `data/settings.tsv`. Holds nothing.
@@ -29,6 +30,9 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
+- PR #19 (the real model's meals no longer refused by Oat's own check; https://github.com/ytarasova/oat/pull/19), branch `fix/change-read-fails`, worktree `readfix`, head `53eb40c`: CI running, then `land-stack.py 19 --run`. 50m
+- Owner's phone feedback of 2026-12-11 (words leave the field on send with a progress turn in the chat, the bar's icons paired, the top card one height, meal details as a thread), branch `fix/field-locked-while-read`, worktree `lock`: a Fable 5.2 implementer is finishing the thread restyle, the walk and the read of every frame; then a fresh code read, planted faults, PR #20. 2h
+
 
 ## What is left
 
@@ -37,7 +41,9 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Plan 2 step 5 and G4: the real model on every row of the match list (fifty today). Plan 2's PR #12 is merged | the key | 30m |
+| Plan 2 step 5 and G4: the real model ran on every row of the match list (44 of 51 on `6135335`, no refusals); the evidence file and the ticks follow PR #19's merge | PR #19 | 1h |
+| PR #20, the owner's phone feedback: finish, review, land | the implementer | 3h |
+| The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"), after PR #20 | PR #20 | 1h |
 | Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
 
@@ -202,3 +208,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 04:31 UTC: PR #18 at fc91f72: all 142 frames read by a fresh opus (no fault in the new frames; older faults and two wording points listed in the PR); planted faults 17 of 18 killed, the one that lived got its test (one commit, test only, seen failing on the fault), 297 Swift pass; CI restarted on fc91f72
 - 2026-12-11 04:35 UTC: PR #18 CI build failed on fc91f72 in 2 minutes: Swift 6.3 refused one test loop over untyped closures that Swift 6.4 here compiled; rewritten at 2f9854c, 297 Swift pass here, CI rerunning. Second time CI's older compiler refused what this Mac built
 - 2026-12-11 05:24 UTC: PR #18 (open a logged meal, This meal alone, change it in words, earlier versions) merged into main as ceac5a1: build, check-pr, design, secrets green on 2f9854c. Nothing in flight. Finished worktrees removed (ev, state, kit, land kept). Open: the key (G4, plan 2 step 5), PR #14 for the owner, the owner's questions under Waiting on; the simulator named Oat walk is E8B82B29
+- 2026-12-11 19:51 UTC: The owner put the key in .env (asked me to save it, 2026-12-11) and installed Oat on their phone with me. make match with the real model: 43 of 50 on main, changes refused by Oat's own check (the model gives a kept food the table's name as its words) and meals lost to repeated lookups; fixed on fix/change-read-fails, 44 of 51 with no refusals, PR #19 open at 53eb40c. Owner feedback from the phone (field editable after send, icons, progress not seen, card height jumps, meal details not a thread, thread ugly) is on fix/field-locked-while-read, built to the phone twice, not yet in a PR. Owner allowed up to four test simulators; 'Oat walk 2' created.
