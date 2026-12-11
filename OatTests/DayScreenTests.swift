@@ -1329,7 +1329,8 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     // The line stays short, so the first amount stays in sight at the largest text; the note comes after the foods.
     #expect(day.pending?.reply == "From what Oat learned.")
     #expect(day.pending?.note == "A food you logged before is no longer in Oat.")
-    #expect(day.pending?.spoken(unit: "g") == "Oat replied: From what Oat learned. Oats, 40 g. A food you logged before is no longer in Oat.")
+    // VoiceOver hears the food by its short name, as the reply shows it.
+    #expect(day.pending?.spoken(unit: "g") == "Oat replied: From what Oat learned. Oats, dry, 40 g. A food you logged before is no longer in Oat.")
 }
 
 /// What a person ate is theirs: learning it, recalling it and taking it back write no line holding it to the log.

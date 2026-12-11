@@ -3,8 +3,8 @@ import Foundation
 extension ProposedItem {
     /// "Oats, 40 g", with "a guess" when the person gave no amount, as an earlier reply lists a food.
     func line(unit: String) -> String {
-        guard grams != nil else { return "\(food.name), no amount" }
-        return "\(food.name), \(amountText) \(unit)" + (amountIsGuess ? ", a guess" : "")
+        guard grams != nil else { return "\(food.shortName), no amount" }
+        return "\(food.shortName), \(amountText) \(unit)" + (amountIsGuess ? ", a guess" : "")
     }
 }
 

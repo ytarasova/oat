@@ -125,6 +125,7 @@ private func show(_ meal: ProposedMeal) throws {
     // The answer calls the food "Golden flakes"; the name shown is the database's.
     #expect(read.items.map(\.food) == [oats])
     #expect(read.items.map(\.food.name) == ["Oats"])
+    #expect(read.items.map(\.food.shortName) == ["Oats, dry"], "the food read lacks the name a person reads")
     #expect(read.items.map(\.grams) == [40])
     #expect(read.items.map(\.amountIsGuess) == [true])
     #expect(read.items.map(\.phrase) == ["a bowl of oats"])
@@ -760,7 +761,7 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
     let waiting = ProposedMeal(text: "milk", items: [ProposedItem(phrase: "milk", food: milk, grams: 200, amountIsGuess: false)], mostGrams: 5000)
     let swapped = Replay([ok(try answer([(skim.id, 200, true, "milk")]))])
     #expect(try meal(try await reader(swapped).read("skim, not whole", waiting: waiting, taught: [])).items.map(\.phrase) == ["milk"])
-    let gone = Food(id: 999_999, name: "Gone", values: [:], valuesPer: 100)
+    let gone = Food(id: 999_999, name: "Gone", shortName: "Gone", values: [:], valuesPer: 100)
     for (phrase, expected) in [("porridge", ReadFailure.unknownFood(words: "porridge")), (nil, .malformed)] as [(String?, ReadFailure)] {
         let held = ProposedMeal(text: "porridge", items: [ProposedItem(phrase: phrase, food: gone, grams: 40, amountIsGuess: false)], mostGrams: 5000)
         let replay = Replay([ok(try answer([(gone.id, 40, true, "Gone, as the table had it")]))])

@@ -1,6 +1,6 @@
 # The data folder
 
-Five tab-separated files with a header row, and `match.tsv` beside them. `make data` builds the five into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
+Six tab-separated files with a header row, and `match.tsv` beside them. `make data` builds the six into `Oat/oat.sqlite`, the database the app bundles. Change a file, run `make data`, and the app follows with no code changed. A bad row stops the build and names the file and line.
 
 ## foods.tsv
 
@@ -9,6 +9,13 @@ One row per food. It comes from USDA FoodData Central, SR Legacy, through `make 
 - `id`: USDA's food number.
 - `name`: USDA's description, with the school-food-programme note USDA appends to some names removed.
 - Every other column is a nutrient `key` from `nutrients.tsv`, in the same order: the amount in the weight the `grams_the_nutrient_values_are_for` setting names (100 g, as USDA gives them), in that nutrient's `unit`. An empty cell means USDA has no value, which is unknown, not zero.
+
+## short_names.tsv
+
+One row per food in `foods.tsv`: the name a person reads for it in the app ("Whole milk" for "Milk, whole, 3.25% milkfat, with added vitamin D"). The food table's own name stays what the model searches and is sent, since it tells one food from the next; the short name is only shown. The names were written once by a model from the table's names, with `tools/short_names.py`. That script is run by hand, never by `make` or CI: it needs an OpenRouter key and sends only the food table's names. When a food is added to `foods.tsv`, add its row here, by hand or by running the script again, which keeps the rows already written and asks only for the missing ones. A row may be edited by hand.
+
+- `id`: the food's `id` in `foods.tsv`. Every food has exactly one row; a row for an id that is not a food stops the build, and so does a food with no row.
+- `short_name`: one to 40 characters. An empty or longer one stops the build and names the line.
 
 ## nutrients.tsv
 

@@ -5,7 +5,7 @@ import XCTest
 /// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
 /// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
 /// needs no key and reaches no network. The answers are written by hand and name foods by their ids in the database;
-/// the walk reads the names from `data/foods.tsv`. Speaking a meal is walked with scripted words, never heard ones.
+/// the walk reads the names a person sees from `data/short_names.tsv`. Speaking a meal is walked with scripted words, never heard ones.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
     private let noFood = "Oat found no food in that. Try naming what you ate."
@@ -872,7 +872,7 @@ final class DayFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "meal").firstMatch
     }
 
-    /// The foods and grams the recorded answer `file` gives, each food by its name in `data/foods.tsv`.
+    /// The foods and grams the recorded answer `file` gives, each food by its short name in `data/short_names.tsv`.
     private func recordedFoods(_ file: String) throws -> [(name: String, grams: Double)] {
         let url = try XCTUnwrap(Bundle(for: RecordedReader.self).url(forResource: file, withExtension: "json"))
         let completion = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
@@ -890,11 +890,11 @@ final class DayFlowTests: XCTestCase {
         return try String(contentsOf: data, encoding: .utf8).split(separator: "\n").dropFirst().map { String($0.split(separator: "\t")[0]) }
     }
 
-    /// The food's name in `data/foods.tsv`.
+    /// The name a person reads for the food: its short name in `data/short_names.tsv`.
     private func foodName(_ id: Int) throws -> String {
-        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
+        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/short_names.tsv")
         let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
-        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
+        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/short_names.tsv")
         return String(row.split(separator: "\t")[1])
     }
 
@@ -1313,7 +1313,7 @@ final class DayFlowTests: XCTestCase {
         let dinner = [try item(175168, 150)]
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).store")
-        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames)
         let calendar = Calendar.current, now = Date.now, today = calendar.startOfDay(for: now)
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: calendar.dateInterval(of: .weekOfYear, for: now)!.start)!
         func at(_ days: Int, _ hour: Int) -> Date {

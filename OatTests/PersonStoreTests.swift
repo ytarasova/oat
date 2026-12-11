@@ -7,8 +7,11 @@ import Testing
     try .person(ModelConfiguration(isStoredInMemoryOnly: true))
 }
 
-/// A meal store whose earlier meals' values are for 100 g, the USDA weight the app used before it was a setting.
-@MainActor func mealStore(_ container: ModelContainer) -> MealStore { MealStore(container, valuesPerOfEarlierMeals: 100) }
+/// A meal store whose earlier meals' values are for 100 g, the USDA weight the app used before it was a setting. With
+/// no short names unless a test gives some, so a meal reads back as it was logged: its foods by the table's names.
+@MainActor func mealStore(_ container: ModelContainer, shortNames: [Int: String] = [:]) -> MealStore {
+    MealStore(container, valuesPerOfEarlierMeals: 100, shortNames: shortNames)
+}
 
 extension MealStore {
     /// The meals of the calendar day that holds `moment`, as the day screen asks for them.
@@ -120,6 +123,9 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     // The meals had no id and their foods no database id: each meal now has an id of its own, and the foods have none.
     #expect(opened[0].id != opened[1].id)
     #expect(opened.flatMap(\.items).allSatisfy { $0.foodID == nil })
+    // With no id there is no short name to look up: these foods are shown by the name they were logged under.
+    #expect(opened.flatMap(\.items).allSatisfy { $0.shortName == nil })
+    #expect(opened[1].lines(unit: "g").hasPrefix(opened[1].items[0].name))
     // Opened a second time, the meals read back the same, ids included: an old meal's id is kept from its first read.
     #expect(try open() == opened)
     // A target set in that store is kept beside its meals.
@@ -220,6 +226,13 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     let reopened = try ModelContainer.person(ModelConfiguration(url: copy))
     #expect(try mealStore(reopened).meals(on: noon) == [changed], "the change was not kept in the earlier store")
     #expect(try mealStore(reopened).meals(on: noon).first?.shownTitle == "Both alone", "a title was not kept in the earlier store")
+    // Its foods were stored by the table's names with their ids: read with the database's short names, each is shown
+    // by its short name, in the meal and in its history, and the table's name stays stored beside it.
+    let named = try #require(try mealStore(reopened, shortNames: [both.id: "Short both", onlyA.id: "Short a"]).meals(on: noon).first)
+    #expect(named.items.map(\.shortName) == ["Short both"])
+    #expect(named.lines(unit: "g").hasPrefix("Short both, "))
+    #expect(named.changes.first?.before.map(\.shortName) == ["Short both", "Short a"])
+    #expect(named.items.map(\.name) == [opened.items[0].name])
     // A meal logged into it keeps its title, and a dish learned in it too.
     var titled = meal("both", at: noon + 120)
     titled.title = "Both"
@@ -238,7 +251,7 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
 
     func calories(_ foods: FoodStore) throws -> Double {
-        let meals = MealStore(try .person(ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let meals = MealStore(try .person(ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames)
         return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)).first!.nutrition.amount("calories")
     }
     let before = try calories(try fixtureFoods())

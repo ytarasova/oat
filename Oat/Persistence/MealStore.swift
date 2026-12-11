@@ -34,14 +34,25 @@ import os
     private var context: ModelContext { container.mainContext }
     /// The grams the nutrient values of a meal logged before that weight was stored are for: the database's setting of their own.
     private let valuesPerOfEarlierMeals: Double
+    /// The name a person reads for each food, by its id, from the food database.
+    private let shortNames: [Int: String]
     private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
 
     /// A meal to remove that the store does not hold.
     struct NoSuchMeal: Error {}
 
-    init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double) {
+    init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double, shortNames: [Int: String]) {
         self.container = container
         self.valuesPerOfEarlierMeals = valuesPerOfEarlierMeals
+        self.shortNames = shortNames
+    }
+
+    /// A stored food as the screen shows it: with the weight its values are for, and its short name by its id.
+    private func shown(_ item: LoggedItem) -> LoggedItem {
+        var item = item
+        item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
+        item.shortName = item.foodID.flatMap { shortNames[$0] }
+        return item
     }
 
     /// The meals eaten from `start` up to, not at, `end`, newest first. Where a day starts is the screen's to say.
@@ -51,12 +62,9 @@ import os
         var gaveAnId = false
         let read = stored.map { meal in
             if meal.id == nil { meal.id = UUID(); gaveAnId = true }
-            let items = meal.items.map { item in
-                var item = item
-                item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
-                return item
-            }
-            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: items, changes: meal.changes ?? [], title: meal.title)
+            // The foods a change replaced are shown in the meal's history, so they are named the same way.
+            let changes: [MealChange] = (meal.changes ?? []).map { MealChange(at: $0.at, words: $0.words, before: $0.before.map(shown)) }
+            return LoggedMeal(id: meal.id!, eatenAt: meal.eatenAt, text: meal.text, items: meal.items.map(shown), changes: changes, title: meal.title)
         }
         // Kept so the same meal has the same id next time. If the store cannot be written the meals still read and
         // the id lasts until the app closes, so this is logged, never shown: the error kind only, never a meal.

@@ -89,6 +89,9 @@ struct LoggedItem: Codable, Equatable, Sendable {
     /// The person's own words for this food, so a change to the meal is read with them. Meals logged before they were
     /// kept decode without them.
     var words: String? = nil
+    /// The name a person reads. Not stored: the meal store looks it up by `foodID` as it reads a meal, so a meal logged
+    /// before foods had short names shows them too. Nil for a food with no id, or one the database no longer has.
+    var shortName: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case name, grams, valuesPer, foodID, words
@@ -101,8 +104,8 @@ struct LoggedItem: Codable, Equatable, Sendable {
         valuesPer.map { Nutrition(values: values, per: $0, grams: grams) } ?? Nutrition(values: [:], per: 1, grams: grams)
     }
 
-    /// "Oats, 80" and the unit, as a logged meal lists it.
-    func line(unit: String) -> String { "\(name), \(grams.formatted()) \(unit)" }
+    /// "Oats, 80" and the unit, as a logged meal lists it: by its short name, or the table's name when it has none.
+    func line(unit: String) -> String { "\(shortName ?? name), \(grams.formatted()) \(unit)" }
 }
 
 /// A meal the person confirmed.
@@ -140,7 +143,7 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
     func waiting(mostGrams: Double) -> ProposedMeal? {
         let waiting = items.compactMap { item -> ProposedItem? in
             guard let id = item.foodID, let per = item.valuesPer else { return nil }
-            return ProposedItem(phrase: item.words, food: Food(id: id, name: item.name, values: item.values, valuesPer: per),
+            return ProposedItem(phrase: item.words, food: Food(id: id, name: item.name, shortName: item.shortName ?? item.name, values: item.values, valuesPer: per),
                                 grams: item.grams, amountIsGuess: false)
         }
         return waiting.count == items.count ? ProposedMeal(text: text, items: waiting, mostGrams: mostGrams) : nil

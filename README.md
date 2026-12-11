@@ -50,8 +50,8 @@ Photos, suggestions and Apple Health are not built yet.
    meal. The microphone works the same while a meal waits: what you say is
    sent as a change.
 3. Your words show at the foot of the day, and Oat's reply under them: a
-   line saying what it understood, each food by its name in the food table
-   with an amount, and what this meal alone adds to the trackers. "This is
+   line saying what it understood, each food by a short name ("Whole
+   milk", "Oats, dry") with an amount, and what this meal alone adds to the trackers. "This is
    a guess" under an amount means you did not say how much. "Not logged
    yet." over the buttons says nothing is in your day until you log it.
    Scroll down for what this meal alone adds to the trackers: a nutrition

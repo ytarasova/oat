@@ -321,7 +321,7 @@ nutrient, so the true amount may be higher."
   - **Said**: the person's words, `body` ink, right-aligned in a glass box
     with `rounded.control` corners, two `screen-padding`s in from the left.
   - **Reply**: a glass card: Oat's one line in `body` ink, then each food:
-    the person's words in `label` muted, the food's name, its amount field
+    the person's words in `label` muted, the food's short name, its amount field
     and unit, and a hint under a guessed or missing amount ("How much was
     it? This is a guess."). Under the card, "This meal alone" and a
     nutrition card for the meal, with its own pages. Only the newest reply
@@ -366,6 +366,10 @@ nutrient, so the true amount may be higher."
   when the meal is read and again when a change to it is saved; a meal
   read with no title that can be shown is headed by the person's own
   words. In the chat the person's turn is always their own words.
+  A food is named by its short name ("Whole milk", never the food
+  table's "Milk, whole, 3.25% milkfat, with added vitamin D"), here, in
+  the reply and in a changed meal's earlier versions; a meal logged
+  before short names shows them too.
   The whole card but the bin is one button, at least 44 points tall, that
   opens and closes it; VoiceOver reads the time, the title and the foods,
   then "expanded" or "collapsed". One meal is open at a time.

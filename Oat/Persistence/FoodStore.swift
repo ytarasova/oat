@@ -30,6 +30,8 @@ final class FoodStore: @unchecked Sendable {
     let valuesPerOfEarlierMeals: Double
     /// How the hosted reader asks its model.
     let reader: ReaderSettings
+    /// The name a person reads for each food, by its id. Read once: the meal store names every food of every meal by it.
+    let shortNames: [Int: String]
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -50,6 +52,9 @@ final class FoodStore: @unchecked Sendable {
                                      defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
             }
             nutrients = read
+            var short: [Int: String] = [:]
+            try Self.query(db, "select id, short_name from food", []) { short[Int($0.number(0))] = $0.text(1) }
+            shortNames = short
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
@@ -86,7 +91,7 @@ final class FoodStore: @unchecked Sendable {
         // Names holding every word; when none does, names holding any of them, those holding the most first.
         var found = try ranked(terms.joined(separator: " "), terms, limit: limit)
         if found.isEmpty && terms.count > 1 { found = try ranked(terms.joined(separator: " OR "), terms, limit: limit) }
-        return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
+        return try found.map { try food($0.id, $0.name) }
     }
 
     /// The foods `match` finds, closest first: those holding the most of `terms`, then those whose name begins with the
@@ -116,7 +121,12 @@ final class FoodStore: @unchecked Sendable {
     func food(id: Int) throws -> Food? {
         var name: String?
         try Self.query(db, "select name from food where id = ?", [id]) { name = $0.text(0) }
-        return try name.map { Food(id: id, name: $0, values: try values(id), valuesPer: valuesPer) }
+        return try name.map { try food(id, $0) }
+    }
+
+    /// The build gives every food a short name, so the table's name stands in for one only in a database built without.
+    private func food(_ id: Int, _ name: String) throws -> Food {
+        Food(id: id, name: name, shortName: shortNames[id] ?? name, values: try values(id), valuesPer: valuesPer)
     }
 
     private func portions(_ food: Int) throws -> [Portion] {

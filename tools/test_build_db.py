@@ -24,12 +24,15 @@ APP_SETTINGS = ("most_grams_of_one_food_in_a_meal", "foods_returned_per_search",
                 "grams_the_nutrient_values_are_for", "grams_the_values_of_earlier_meals_are_for", "most_words_in_one_search",
                 "most_times_its_default_a_target_may_be")
 PORTIONS = "food\tname\tgrams\n1\t1 egg\t50\n"
+SHORT = "id\tshort_name\n1\tEgg\n2\tOats, dry\n"
+ONLY_EGG = "id\tshort_name\n1\tEgg\n"
 
 
 def build(files):
     """Write the given data files to a temporary folder and run the build; return (result, database path)."""
     folder = tempfile.mkdtemp()
-    data = {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "foods.tsv": FOODS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS, **files}
+    data = {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "foods.tsv": FOODS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS,
+            "short_names.tsv": SHORT, **files}
     for name, text in data.items():
         with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
             f.write(text)
@@ -56,15 +59,16 @@ class BuildDb(unittest.TestCase):
     def test_added_nutrient_appears_in_file_order(self):
         nutrients = NUTRIENTS + IRON
         foods = "id\tname\tprotein\tsodium\tiron\n1\tEgg, whole\t12.5\t\t1.2\n"
-        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
-        self.assertEqual(query({"nutrients.tsv": nutrients, "foods.tsv": foods}, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
+        files = {"nutrients.tsv": nutrients, "foods.tsv": foods, "short_names.tsv": ONLY_EGG}
+        self.assertEqual(query(files, "select key from nutrient order by position"), [("protein",), ("sodium",), ("iron",)])
+        self.assertEqual(query(files, "select amount from food_nutrient where nutrient='iron'"), [(1.2,)])
 
     def test_empty_cell_makes_no_row(self):
         self.assertEqual(query({}, "select food, nutrient from food_nutrient order by food"), [(1, "protein"), (2, "sodium")])
 
     def test_short_row_means_unknown(self):
         foods = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\n"
-        self.assertEqual(query({"foods.tsv": foods}, "select nutrient from food_nutrient"), [("protein",)])
+        self.assertEqual(query({"foods.tsv": foods, "short_names.tsv": ONLY_EGG}, "select nutrient from food_nutrient"), [("protein",)])
 
     def test_bad_kind_fails(self):
         result, _ = build({"nutrients.tsv": NUTRIENTS.replace("reach", "goal")})
@@ -203,7 +207,8 @@ class BuildDb(unittest.TestCase):
         for name, text, column in (("nutrients.tsv", NUTRIENTS.replace("\tcolour", ""), "colour"),
                                    ("settings.tsv", SETTINGS.replace("\tvalue", ""), "value"),
                                    ("portions.tsv", PORTIONS.replace("\tgrams", ""), "grams"),
-                                   ("foods.tsv", FOODS.replace("name\t", "", 1), "name")):
+                                   ("foods.tsv", FOODS.replace("name\t", "", 1), "name"),
+                                   ("short_names.tsv", SHORT.replace("\tshort_name", ""), "short_name")):
             with self.subTest(file=name):
                 self.assert_names({name: text}, f"{name} line 1", column)
 
@@ -218,7 +223,8 @@ class BuildDb(unittest.TestCase):
         for what, raw in (("not UTF-8", b"id\tname\tprotein\tsodium\n1\tEgg\t1\t\n2\tOa\xffts\t1\t\n"), ("NUL", b"id\tname\tprotein\tsodium\n1\tEgg\t1\t\n2\tOa\x00ts\t1\t\n")):
             with self.subTest(what=what):
                 folder = tempfile.mkdtemp()
-                for name, text in {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS}.items():
+                for name, text in {"nutrients.tsv": NUTRIENTS, "groups.tsv": GROUPS, "settings.tsv": SETTINGS, "portions.tsv": PORTIONS,
+                                   "short_names.tsv": SHORT}.items():
                     with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
                         f.write(text)
                 with open(os.path.join(folder, "foods.tsv"), "wb") as f:
@@ -258,12 +264,31 @@ class BuildDb(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         with open(out, "rb") as f:
             self.assertEqual(f.read(), before)
-        self.assertEqual(sorted(os.listdir(folder)), ["foods.tsv", "groups.tsv", "nutrients.tsv", "out.sqlite", "portions.tsv", "settings.tsv"])
+        self.assertEqual(sorted(os.listdir(folder)), ["foods.tsv", "groups.tsv", "nutrients.tsv", "out.sqlite", "portions.tsv", "settings.tsv", "short_names.tsv"])
 
     def test_a_failed_first_build_leaves_no_database(self):
         result, out = build({"foods.tsv": "id\tname\tprotein\tsodium\n1\tEgg\tlots\t\n"})
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(sorted(os.listdir(os.path.dirname(out))), ["foods.tsv", "groups.tsv", "nutrients.tsv", "portions.tsv", "settings.tsv"])
+        self.assertEqual(sorted(os.listdir(os.path.dirname(out))), ["foods.tsv", "groups.tsv", "nutrients.tsv", "portions.tsv", "settings.tsv", "short_names.tsv"])
+
+    def test_each_food_has_its_short_name_beside_its_table_name(self):
+        self.assertEqual(query({}, "select id, name, short_name from food order by id"), [(1, "Egg, whole", "Egg"), (2, "Oats", "Oats, dry")])
+        # The search reads the table's names, not the short ones: the model looks foods up by the table's words.
+        self.assertEqual(query({}, "select rowid from food_search where food_search match 'dry'"), [])
+
+    def test_a_bad_short_name_names_file_and_line(self):
+        long = "x" * 41
+        for what, short, words in (("a food with none", ONLY_EGG, ("short_names.tsv", "food 2", "Oats")),
+                                   ("an empty one", SHORT.replace("Oats, dry", ""), ("short_names.tsv line 3", "short_name")),
+                                   ("only spaces", SHORT.replace("Oats, dry", "  "), ("short_names.tsv line 3", "food 2")),
+                                   ("too long", SHORT.replace("Oats, dry", long), ("short_names.tsv line 3", long, "40")),
+                                   ("not a food", SHORT + "3\tHoney\n", ("short_names.tsv line 4", "'3'", "foods.tsv")),
+                                   ("not a number", SHORT + "x\tHoney\n", ("short_names.tsv line 4", "'x'")),
+                                   ("a food twice", SHORT + "1\tEgg again\n", ("short_names.tsv line 4", "food 1")),
+                                   ("a row cut short", SHORT.replace("2\tOats, dry", "2"), ("short_names.tsv line 3", "short_name"))):
+            with self.subTest(what=what):
+                self.assert_names({"short_names.tsv": short}, *words)
+        self.assertEqual(query({"short_names.tsv": SHORT.replace("Oats, dry", "x" * 40)}, "select length(short_name) from food where id = 2"), [(40,)])
 
     def test_portion_for_unknown_food_fails(self):
         result, _ = build({"portions.tsv": PORTIONS + "99\t1 cup\t200\n"})
