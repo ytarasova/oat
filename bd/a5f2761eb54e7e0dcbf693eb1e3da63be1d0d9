@@ -1,0 +1,23 @@
+Oat/Views/ConversationView.swift
+  s_5003a96728c772::t_ceb430e099bad0 161-163,166-168,170-211
+Oat/Views/DayView.swift
+  s_5003a96728c772::t_49b6c64d987838 559-560
+Oat/Views/NutritionView.swift
+  s_5003a96728c772::t_29f1007fd0d798 152-153,156-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bda5f2761eb54e7e0dcbf693eb1e3da63be1d0d9",
+  "prompts": {},
+  "sessions": {
+    "s_5003a96728c772": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_5003a96728c772",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
