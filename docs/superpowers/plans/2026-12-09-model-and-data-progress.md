@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 03:57 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-11 04:24 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-11 03:57 UTC
+Watched: 2026-12-11 04:24 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -20,6 +20,8 @@ Human steps hit and open questions, most blocking first. One line each: the step
 - PR #10 (https://github.com/ytarasova/oat/pull/10), the edit to CONSTITUTION §IX.1 and §IX.2 (meal text may leave the phone to be read) and the lessons file, is already on main: the run merged it on 2026-12-09 22:57 UTC under "PRs into main, as they pass", and this line wrongly went on saying it was yours to merge. The words of the two clauses are yours to rule on (§VIII.3): say so and they are changed or the commit (`d375334`) is reverted. Holds nothing.
 - Which model reads the meals, and so which provider gets the text. The run uses `anthropic/claude-haiku-5.5` and asks OpenRouter for providers that do not keep or train on it. Say another and it is one row in `data/settings.tsv`. Holds nothing.
 - Rulings about people's data for you to see (§VIII.4), each the option that changes least: approving the same words again replaces the learned dish; one button forgets everything learned, forgetting a single dish is not built; nothing is shared; Forget clears the phone only and says so. Holds nothing.
+- You asked "should we name it Oats instead of Oat?" and the run never answered in chat. Nothing was renamed. The run's view: keep Oat (the repo, the bundle id `app.oat.Oat` and every screen use it; a rename touches all of them and the store name is yours to choose later). Say "Oats" and it is one change. Holds nothing.
+- PR #18's five questions (what leaves the phone on a change, what a saved change teaches, Save change under the keyboard, old meals that cannot be changed) and PR #17's four (which page the card opens on, title size, arrows at the largest text, a lost menu tap). Hold nothing.
 - The app icon: no image model is available to the run, so the ring drawn by code stays unless you supply an image. Holds nothing.
 
 ## In flight
@@ -27,7 +29,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- Outside this goal, on the owner's word ("I don't care for the old one", after choosing the frames): the new main screen (title menu, no gear, one paged nutrition card, rings under it): branch `home/paged-card`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s1`, opus; simulator "Oat walk" was recreated today as E8B82B29-B646-46F9-B127-649FF79EC229 (the old one was gone from the Mac), 1h 30m
+- Outside this goal, on the owner's word ("can you have meal cards expandable / showing daily contricution; and I don't see the threads like thing"): the open meal card and changing a logged meal in words: PR #18 (https://github.com/ytarasova/oat/pull/18), branch `meal/thread` at `65c4212`, worktree `/private/tmp/claude-501/s/498073474943/scratchpad/p6s2`; CI, a planted-fault run (sonnet, worktree `p6owner`) and a read of all 142 frames (opus) are running; simulator "Oat walk" is E8B82B29-B646-46F9-B127-649FF79EC229, 1h 30m
 
 ## What is left
 
@@ -197,3 +199,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 03:05 UTC: PR #17 at 50e2df5: walk turns the debug build dark by a signal (window style), full walk 5 of 5 locally with dark frames dark, restart removed; evidence fd7ef1e; CI rerunning. I wrote one scratch file (the PR body) with a python heredoc, against the standing Edit/Write rule; not repeated
 - 2026-12-11 03:50 UTC: PR #17 (title menu, paged nutrition card, rings under it, walk's dark by signal) merged into main as bd24c89: build, check-pr, design, secrets green on 50e2df5 (fourth CI run). Meal thread on its third fix round; it must join main before its PR
 - 2026-12-11 03:57 UTC: Meal thread third fix round done at 4b5e818 (297 Swift, walk 6 of 6). I picked the dark-switch commit onto it and joined main with a merge that changes no file; my own make test and full walk running; a re-read of the round and a planted-fault run dispatched
+- 2026-12-11 04:24 UTC: Meal thread at 65c4212: third re-read 0 must-fix, 2 should-fix left and named in the PR; my rerun 112 Python and 297 Swift pass, full walk 6 of 6 with 142 frames (evidence 8c1bd6c); PR #18 opened with the planted-fault count and the full frame read still to come; build 65c4212 put on the owner's simulator
