@@ -34,7 +34,7 @@ struct Exchange: Identifiable, Equatable {
     /// "Not now": the offer goes for good. Settings keeps the switch.
     func declineHealth() { health.endOffer() }
     /// "Save to Health": the offer goes for good, iOS asks, and every meal logged so far is written.
-    func saveToHealth() async { await health.turnOn() }
+    func saveToHealth() { health.turnOn() }
     /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change,
     /// and what the person taught Oat. It tells its last argument each step of the reading as it begins.
     typealias Read = @Sendable (String, ProposedMeal?, [Taught], @escaping @Sendable (ReadStep) async -> Void) async throws -> Reading

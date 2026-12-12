@@ -26,14 +26,15 @@ import Observation
     var healthLine: String {
         "Oat writes the nutrition of each meal you log to Health, and removes it there when you delete the meal. Turning this off leaves what is already in Health."
     }
-    /// What to do when a save to Health failed; nil when none has, and while saving is off. iOS does not tell an app
-    /// that the person refused, only that a save failed, so one line serves both.
+    /// What to do when a save to Health failed; nil when none has, and while saving is off. One line serves a refusal
+    /// and any other failure, and names no place in the Health app, which may not be where this says.
     var healthProblem: String? {
         health.isOn && health.failed
-            ? "The last save to Health did not go through. Check that Oat may write nutrition in the Health app, under Sharing, then try again." : nil
+            ? "The last save to Health did not go through. Check that Oat is allowed to write nutrition to Health, then try again." : nil
     }
-    /// The switch turned on, or "Try again": iOS asks when it has not yet, then every meal logged is written, each once.
-    func turnHealthOn() async { await health.turnOn() }
+    /// The switch turned on, or "Try again": iOS asks when it has not yet, then every meal logged is written, each
+    /// once. The switch is on at once; the writing follows.
+    func turnHealthOn() { health.turnOn() }
     /// The switch turned off: nothing more is written, and what is in Health stays.
     func turnHealthOff() { health.turnOff() }
 

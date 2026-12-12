@@ -35,7 +35,7 @@ struct ConversationView: View {
     }
 }
 
-/// Asked once, after a meal is logged: whether to save meals to Apple Health. Either answer ends it for good. It names
+/// Asked after a meal is logged, until it is answered: whether to save meals to Apple Health. Either answer ends it for good. It names
 /// Apple Health, since a person must know where their meals go, and says nothing more. Both answers are glass, as the
 /// answers in settings are.
 private struct HealthOffer: View {
@@ -51,7 +51,7 @@ private struct HealthOffer: View {
             let answers = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
             answers {
                 answer("Not now", id: "healthNotNow", action: screen.declineHealth)
-                answer("Save to Health", id: "healthSave") { Task { await screen.saveToHealth() } }
+                answer("Save to Health", id: "healthSave", action: screen.saveToHealth)
             }
         }
         .padding(Theme.cardPadding)

@@ -10,7 +10,7 @@ import Observation
     struct Device: Sendable {
         /// Whether this device has Health at all.
         let isAvailable: Bool
-        /// Asks iOS to let Oat write. A refusal does not show here: iOS tells an app only when a write then fails.
+        /// Asks iOS to let Oat write. A refusal does not show here: it shows when a write then fails.
         let ask: @Sendable () async throws -> Void
         /// Writes one meal, first removing what was written for it, so a meal written twice is in Health once.
         let write: @Sendable (LoggedMeal) async throws -> Void
@@ -54,20 +54,22 @@ import Observation
 
     /// Turns saving on: asks iOS, then writes every meal logged, so the person's earlier meals are in Health too.
     /// Called again while on, it writes them all again, each once: that is how a failed save is tried again.
-    func turnOn() async {
+    /// It returns at once, with saving on, so the switch never waits for iOS; the work follows in its turn.
+    func turnOn() {
         guard isAvailable else { return }
         endOffer()
         isOn = true
         defaults.set(true, forKey: "healthOn")
         enqueue { [self] in
             try await device.ask()
+            // Turned off while iOS asked: the answer stands, and nothing is written.
+            guard isOn else { return }
             try await device.writeAll(try meals())
             failed = false
         }
-        await settled()
     }
 
-    /// Stops saving. What is in Health stays there.
+    /// Stops saving. What is in Health stays there, and work still waiting its turn writes nothing.
     func turnOff() {
         isOn = false
         defaults.set(false, forKey: "healthOn")
@@ -76,13 +78,17 @@ import Observation
     /// A meal was logged, changed or brought back.
     func save(_ meal: LoggedMeal) {
         guard isOn else { return }
-        enqueue { [device] in try await device.write(meal) }
+        enqueue { [self] in
+            if isOn { try await device.write(meal) }
+        }
     }
 
     /// A meal was removed.
     func remove(_ meal: LoggedMeal.ID) {
         guard isOn else { return }
-        enqueue { [device] in try await device.remove(meal) }
+        enqueue { [self] in
+            if isOn { try await device.remove(meal) }
+        }
     }
 
     /// Returns once everything asked of Health so far is done.
@@ -109,30 +115,42 @@ extension Health.Device {
     }
 
     /// What one meal is in Health: plain amounts, one for each nutrient it has any of, at the time it was eaten, each
-    /// carrying the meal's id, which is how they are found again to remove, and its title.
+    /// carrying the meal's id, which is how they are found again to remove. No word of the meal goes: not its title,
+    /// not what the person typed, not a food's name.
     static func samples(of meal: LoggedMeal, nutrients: [Nutrient]) -> [HKQuantitySample] {
         let nutrition = meal.nutrition
         return written(nutrients).compactMap { row in
             let amount = nutrition.amount(row.key)
             guard amount > 0 else { return nil }
             return HKQuantitySample(type: row.type, quantity: HKQuantity(unit: row.unit, doubleValue: amount), start: meal.eatenAt, end: meal.eatenAt,
-                                    metadata: [HKMetadataKeyExternalUUID: meal.id.uuidString, HKMetadataKeyFoodType: meal.shownTitle])
+                                    metadata: [HKMetadataKeyExternalUUID: meal.id.uuidString])
         }
     }
 
-    /// Health on this device.
+    /// The person allowed Oat to write no nutrient at all.
+    struct NothingAllowed: Error {}
+
+    /// Health on this device. A person may allow some nutrients and not others: those allowed are written and removed,
+    /// the rest are left out, and that is no failure. With none allowed, every call fails.
     static func onDevice(nutrients: [Nutrient]) -> Self {
         let store = HKHealthStore()
         let types = Set(written(nutrients).map(\.type))
+        /// Looked up at each call: the person can change it in the Health app at any time.
+        @Sendable func allowed() throws -> Set<HKQuantityType> {
+            let allowed = types.filter { store.authorizationStatus(for: $0) == .sharingAuthorized }
+            guard !allowed.isEmpty else { throw NothingAllowed() }
+            return allowed
+        }
         @Sendable func save(_ meals: [LoggedMeal]) async throws {
-            let samples = meals.flatMap { samples(of: $0, nutrients: nutrients) }
+            let allowed = try allowed()
+            let samples = meals.flatMap { samples(of: $0, nutrients: nutrients) }.filter { allowed.contains($0.quantityType) }
             // Health refuses a save of nothing.
             if !samples.isEmpty { try await store.save(samples) }
         }
         /// Removes what Oat wrote for one meal, or all of it.
         @Sendable func delete(_ meal: LoggedMeal.ID?) async throws {
             let ofTheMeal = meal.map { HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [$0.uuidString]) }
-            for type in types {
+            for type in try allowed() {
                 _ = try await store.deleteObjects(of: type, predicate: ofTheMeal ?? HKQuery.predicateForObjects(from: .default()))
             }
         }

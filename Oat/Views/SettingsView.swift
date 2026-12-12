@@ -105,7 +105,7 @@ struct SettingsView: View {
         Text("Apple Health").font(.title3).foregroundStyle(Theme.onSurface)
         VStack(alignment: .leading, spacing: Theme.cardGap) {
             Toggle("Save meals to Health", isOn: Binding(get: { screen.healthOn }, set: { on in
-                if on { Task { await screen.turnHealthOn() } } else { screen.turnHealthOff() }
+                if on { screen.turnHealthOn() } else { screen.turnHealthOff() }
             }))
             .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
             .tint(Theme.primary)
@@ -118,7 +118,7 @@ struct SettingsView: View {
                 Text(problem).font(.caption).foregroundStyle(Theme.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("healthProblem")
-                Button { Task { await screen.turnHealthOn() } } label: {
+                Button(action: screen.turnHealthOn) {
                     // The size inside the label, so the whole pill takes the tap, not only its words.
                     Text("Try again").font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
                         .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
