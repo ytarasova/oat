@@ -319,7 +319,9 @@ struct Exchange: Identifiable, Equatable {
     var stripExplanation: String {
         // The groups a ring counts, by the names their cards carry, so a person can tell which targets fill it.
         let counted = pages.filter { $0.trackers.contains { $0.nutrient.inRing && $0.nutrient.kind != .reference } }.map(\.name)
-        let targets = counted.isEmpty ? "targets" : "\(counted.formatted(.list(type: .and))) targets"
+        // Every target a ring counts can be hidden while others are still shown: say why the rings stay empty.
+        guard !counted.isEmpty else { return "None of the targets a ring counts is shown, so the rings stay empty. Show one in Settings to fill them." }
+        let targets = "\(counted.formatted(.list(type: .and))) targets"
         let marks = kind == .year ? "Each ring is a week, named by its first day. It fills as more \(targets) are met on an average day of that week."
             : "A ring fills as more of the day's \(targets) are met."
         return marks + " Dashed: nothing logged. Faint: still to come. Filled centre: \(kind == .year ? "this week" : "today"), which is not over yet."
@@ -713,12 +715,13 @@ struct Exchange: Identifiable, Equatable {
         let soFar = isToday ? " so far" : ""
         let when = part.kind == .week ? "Week of \(part.start.formatted(formats.day().month(.wide).withYear(!isThisYear(part.start))))"
             : (isToday ? "Today, " : "") + part.start.formatted(formats.weekday(.wide).day().month(.wide))
+        // With no target counted there is no count to give: "0 of 0" would read as a day that met nothing.
         let what = isFuture ? "still to come"
-            : met.map { "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
+            : met.map { ofAll == 0 ? "no targets counted" : "\($0) of \(ofAll) targets met" + (part.kind == .week ? " on an average day" : "") + soFar } ?? "nothing logged"
         // A year's first week can start in the year before, in its first row: its caption names that month first, or
         // "29" would read as the 29th of January.
         let month = part.start < period.start ? [part.start.formatted(formats.month(.abbreviated))] : []
-        let count = met.map { ["\($0) of \(ofAll)\(soFar)"] } ?? []
+        let count = ofAll == 0 ? [] : met.map { ["\($0) of \(ofAll)\(soFar)"] } ?? []
         return StripMark(id: part.start, name: part.start.formatted(formats.day()), caption: (month + count).joined(separator: "\n"),
                          filled: met.map { ofAll > 0 ? Double($0) / Double(ofAll) : 0 } ?? 0, logged: met != nil,
                          isFuture: isFuture, isToday: isToday, sentence: "\(when), \(what)")

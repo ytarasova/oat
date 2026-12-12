@@ -147,6 +147,9 @@ def fill(src, db):
         # A target of zero makes every share of it meaningless.
         if positive(n["target"], float) is None:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has target '{n['target']}', not a number above zero")
+    # A ring with nothing to count is empty on every day.
+    if not any(groups[n["group"]][2] and n["kind"] != "reference" for n in nutrients):
+        sys.exit("groups.tsv: no group with in_ring 1 holds a nutrient to reach or limit, so a day's ring would count nothing")
     db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]

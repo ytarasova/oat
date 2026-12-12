@@ -86,6 +86,7 @@ class BuildDb(unittest.TestCase):
 
     def test_a_bad_group_names_file_and_line(self):
         self.assert_names({"groups.tsv": GROUPS + "Main\t1\t1\n"}, "groups.tsv line 5", "Main")
+        self.assert_names({"groups.tsv": GROUPS.replace("\t1\t1", "\t1\t0")}, "groups.tsv", "in_ring 1")
         for in_ring in ("2", "yes", ""):
             with self.subTest(in_ring=in_ring):
                 self.assert_names({"groups.tsv": GROUPS.replace("Minerals\t2\t0", f"Minerals\t2\t{in_ring}")}, "groups.tsv line 4", "Minerals")

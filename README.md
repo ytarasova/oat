@@ -167,8 +167,9 @@ order as the pages of the day's nutrition card.
 - To put a target back, tap "Use default". When a later version changes a
   default, every tracker you have not changed follows it.
 - To hide a tracker, tap "Hide": it leaves the day and the overview, and the
-  counts of targets met no longer include it (a ring counts only the Main
-  and Limits pages to begin with). "Show" brings it back, with
+  counts of targets met no longer include it (hiding a Main or Limits
+  tracker takes it out of a ring's count; the other pages never count).
+  "Show" brings it back, with
   its target. Trackers shown for reference, such as calories, have no target
   to change but can be hidden; the row says the daily amount they are
   measured against.
