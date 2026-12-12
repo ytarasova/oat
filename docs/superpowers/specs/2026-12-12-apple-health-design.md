@@ -33,18 +33,18 @@ Riskiest assumption: a free Apple Personal Team can sign an app with the HealthK
 
 - **Data.** `data/nutrients.tsv` gains two columns: `health_type` (the HealthKit quantity type identifier, for example `HKQuantityTypeIdentifierDietaryProtein`) and `health_unit` (a HealthKit unit string: `g`, `mg`, `mcg`, `kcal`). Both empty means not written; one without the other stops `make data` and names the line. They reach the `nutrient` table and `Nutrient`. A unit test checks every bundled row's type exists in HealthKit and takes its unit, so a typo fails the build's tests, not the phone.
 - **Boundary.** One small type in `Oat/Services`, the only file that imports HealthKit. Its interface is four closures, as `KeyStore` and `Listener` are, so tests replace them: is Health on this device; ask to write; write one meal; remove one meal by its id; write all (remove everything Oat wrote, then write the given meals). Writing a meal first removes that meal's entries, so every write is safe to repeat.
-- **What is written.** Plain quantity samples, one per nutrient with an amount above zero, start and end at the meal's `eatenAt`, each carrying the meal's id (`HKMetadataKeyExternalUUID`) and its shown title (`HKMetadataKeyFoodType`). Removal is `deleteObjects` by that id over every written type. No food correlation: nothing Oat or Health shows needs one.
+- **What is written.** Plain quantity samples, one per nutrient with an amount above zero, start and end at the meal's `eatenAt`, each carrying the meal's id (`HKMetadataKeyExternalUUID`) and nothing else: no title, no words of the meal, no food's name. Removal is `deleteObjects` by that id over every written type. Only the types the person allowed are written and removed; with none allowed, the save fails and Settings says so. No food correlation: nothing Oat or Health shows needs one.
 - **State.** Two booleans in `UserDefaults`: Health on, and Health offered. Nothing else is kept; Health is not read back.
 - **Screens.** `DayScreen` tells the boundary after each store change that succeeded (log, change, remove, both undos); a failure there is kept as the problem Settings shows and never stops the meal. The offer is state on `DayScreen`, shown in the conversation after a logged meal. `SettingsScreen` owns the switch, its line, the problem and "Try again".
 - **Words.** The app names Apple Health, since the person must know where their data goes; it says nothing of how. Exact words are in `DESIGN.md`.
 - **Project.** `project.yml` gains the HealthKit entitlement file and `NSHealthUpdateUsageDescription`. No team id is committed.
-- **Walk.** Launch arguments set the two defaults (`-healthOffered YES` on every existing launch, `NO` on the one test that walks the offer and answers "Not now"), through the arguments domain of `UserDefaults`, with no debug code in the app. The walk shows the offer, its going for good, and the Settings switch; it does not turn Health on.
+- **Walk.** Launch arguments set the two defaults (`-healthOffered YES -healthOn NO` on every existing launch, `-healthOffered NO` on the one test that walks the offer and answers "Not now"), through the arguments domain of `UserDefaults`, with no debug code in the app. The walk shows the offer, its going for good, and the Settings switch; it does not turn Health on.
 
 ## Policies applied
 
 - CONSTITUTION §IV.3: no correlation, no read path, no per-meal sync state, no interface beyond the closures the screens call.
 - CONSTITUTION §IV.6 and the owner's ruling that nutrients live in the database: the Health type and unit of each nutrient are rows, checked by `make nodata` like every other nutrient fact.
-- Security, for the reviewer to check by hand: only nutrition amounts, a time, the meal's id and its title go to Health; nothing from Health is read; no key, no network; the entitlement file holds only `com.apple.developer.healthkit`.
+- Security, for the reviewer to check by hand: only nutrition amounts, a time and the meal's id go to Health, and no words of the meal; nothing from Health is read; no key, no network; the entitlement file holds only `com.apple.developer.healthkit`.
 - The owner's words ruling: the app's words name Apple Health and no other service; this is raised to the owner in the PR.
 
 ## Concerns

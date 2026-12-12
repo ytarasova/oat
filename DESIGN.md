@@ -516,8 +516,8 @@ nutrient, so the true amount may be higher."
   minute."). The one service the app names is Apple Health ("Apple
   Health", then "Health"), since a person must know where their meals go;
   it says nothing of how they get there.
-- **Health offer**: once, after a meal is logged, while saving to Health
-  has never been offered: a glass card at the foot of today's Day, over
+- **Health offer**: after a meal is logged, until the person answers it
+  once: a glass card at the foot of today's Day, over
   the chat, that asks "Save your meals to Apple Health?" in `body` ink,
   with two glass pills of at least 44 points under it, "Not now" and
   "Save to Health", side by side, one under the other at accessibility
@@ -530,10 +530,11 @@ nutrient, so the true amount may be higher."
   line "Oat writes the nutrition of each meal you log to Health, and
   removes it there when you delete the meal. Turning this off leaves what
   is already in Health." When a save to Health failed, a `label` line in
-  ink, "The last save to Health did not go through. Check that Oat may
-  write nutrition in the Health app, under Sharing, then try again.", and
-  a glass pill "Try again" of at least 44 points; both go once a try
-  works, and while the switch is off.
+  ink, "The last save to Health did not go through. Check that Oat is
+  allowed to write nutrition to Health, then try again.", and a glass
+  pill "Try again" of at least 44 points; both go once a try works, and
+  while the switch is off. The line names no place in the Health app. Only
+  amounts, the time eaten and an id go to Health: no word of a meal.
 - **Key card**: under "Key" in `title3`: the link "Get a key", the paste
   field, "Save", and once a key is kept, which key and "Remove key". No
   explaining line and no info button.

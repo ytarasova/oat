@@ -89,11 +89,12 @@ Photos, suggestions and reading from Apple Health are not built yet.
    meal and the chat and logs nothing. The chat is not saved: closing Oat
    drops a meal waiting, unlogged. A meal waiting stays with today: an
    earlier day shows none of it and its button says "Back to today, a meal
-   is waiting". The first time you log a meal on an iPhone with the Health
-   app, Oat asks once, at the foot of the day, "Save your meals to Apple
-   Health?". "Save to Health" turns it on (see "Apple Health" below); "Not
-   now" leaves it off. Either way the question does not come back, and the
-   switch stays in Settings.
+   is waiting". After you log a meal on an iPhone with the Health app, Oat
+   asks, at the foot of the day, "Save your meals to Apple Health?". "Save
+   to Health" turns it on (see "Apple Health" below); "Not now" leaves it
+   off. Until you answer, the question is there after each meal you log;
+   once you answer, either way, it does not come back, and the switch stays
+   in Settings.
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see or change a logged meal, tap it (anywhere but the bin; the arrow
    after its time shows it opens). It moves to the top of
@@ -229,24 +230,24 @@ It is off until you turn it on, and Oat reads nothing from Health.
 1. Open Settings (tap the title, then Settings) and scroll to "Apple
    Health", the last card. Turn on "Save meals to Health". Saying "Save to
    Health" when Oat asks after a meal does the same.
-2. The first time, iOS asks which nutrition Oat may write. Turn on all of
-   it and tap "Allow".
+2. The first time, iOS asks which nutrition Oat may write. Allow all of it,
+   or only some: Oat writes what you allowed and leaves the rest out.
 3. Oat then writes every meal you have already logged, and from then on each
    meal as you log it: one entry for each nutrient the meal has any of,
-   dated when you ate it, under the meal's title. Look in the Health app
-   under Browse, then Nutrition.
+   dated when you ate it. Only amounts go: no title, no words of the meal
+   and no food's name. They show in the Health app with its nutrition data.
 4. Change a logged meal and its entries in Health change with it. Delete a
    meal and they go from Health; "Undo" puts them back. Undo a meal you just
    logged and they go.
 5. To stop, turn the switch off. Nothing more is written. What is already in
-   Health stays there; the Health app can delete what Oat wrote, on Oat's
-   own page under Sharing.
+   Health stays there; the Health app can delete what Oat wrote.
 
 If a save does not go through, your meal is still logged in Oat, and the card
-says "The last save to Health did not go through. Check that Oat may write
-nutrition in the Health app, under Sharing, then try again." Open the Health
-app, find Oat under Sharing, turn the nutrition on, come back and tap "Try
-again": Oat writes all your meals again, each one once.
+says "The last save to Health did not go through. Check that Oat is allowed
+to write nutrition to Health, then try again." That is the case when you
+allowed none of the nutrition. Allow it where your iPhone lists what each app
+may write to Health, come back and tap "Try again": Oat writes all your meals
+again, each one once.
 
 Which nutrient is saved as which Health type is in `data/nutrients.tsv`
 (see [data/README.md](data/README.md)). An iPhone or iPad without the Health
@@ -328,7 +329,8 @@ your phone is connecting from.
 
 Apple Health is apart from all of this, and only when you turn it on: Oat
 then hands the Health app on your phone each meal's nutrition amounts, the
-time you ate it, the meal's title and an id Oat made for the meal. Oat sends
+time you ate it and an id Oat made for the meal, and no words: not the meal's
+title, not what you typed, not a food's name. Oat sends
 them nowhere itself and reads nothing back. What the Health app does with
 them after that, such as keeping them in iCloud when you have turned that on
 for Health, is between you and Apple.
@@ -369,7 +371,8 @@ make shots        # walk the day screen, the overview, settings and the trackers
 ```
 
 The walks never open the iOS sheet that asks about Health, which no walk can answer: every launch but one passes
-`-healthOffered YES`, so the question about Apple Health is not on the day, and the one walk of that question
+`-healthOffered YES -healthOn NO`, so the question about Apple Health is not on the day and nothing is written to
+Health, and the one walk of that question
 answers "Not now" and only looks at the switch in Settings. The two values are ordinary `UserDefaults` (`healthOn`,
 `healthOffered`), set from the launch arguments as iOS does for any app; the app has no code for the walk here.
 
