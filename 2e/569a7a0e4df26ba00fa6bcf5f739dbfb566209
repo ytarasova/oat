@@ -1,0 +1,37 @@
+OatTests/DayScreenTests.swift
+  s_3ce3aa921901fd::t_8e0d0e8ef56e13 70
+OatTests/HealthTests.swift
+  s_3ce3aa921901fd::t_d4fc46f368e758 1-326
+OatTests/KeyStoreTests.swift
+  s_3ce3aa921901fd::t_a257c2215dc6b1 109
+OatTests/OverviewTests.swift
+  s_3ce3aa921901fd::t_bce30a02ac0710 52,385
+OatTests/SettingsScreenTests.swift
+  s_3ce3aa921901fd::t_af54e1bfb18303 14,28,40,53,61,69,80,87,96,109,123,139,146,150,161,171
+OatTests/TargetsScreenTests.swift
+  s_3ce3aa921901fd::t_c052ea4ece7a70 312
+OatUITests/DayFlowTests.swift
+  s_3ce3aa921901fd::t_db148218ed0eab 26,404,424,454,599,729,753,980,1318,1515-1587
+OatUITests/Scrolling.swift
+  s_3ce3aa921901fd::t_fa1388f042fcf4 54-57
+OatUITests/SettingsFlowTests.swift
+  s_3ce3aa921901fd::t_d1b20871932fdc 12
+OatUITests/TrackersFlowTests.swift
+  s_3ce3aa921901fd::t_8fc9294e33edcc 22,196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e569a7a0e4df26ba00fa6bcf5f739dbfb566209",
+  "prompts": {},
+  "sessions": {
+    "s_3ce3aa921901fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3ce3aa921901fd",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
