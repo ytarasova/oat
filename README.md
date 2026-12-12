@@ -21,16 +21,26 @@ Photos, suggestions and Apple Health are not built yet.
    Under the title is the nutrition card. Its first page is Main; swipe it
    left for Limits, Vitamins and Minerals (the edge of the next page shows
    at the right, and the dots under the rows say which page you are on).
-   The card is as tall as the page you are on, so your meals stay in sight
-   under Main. A tracker you hide in Settings leaves its page, and a page
+   The card keeps one size on every page, so nothing under it moves when
+   you swipe. A tracker you hide in Settings leaves its page, and a page
    with no tracker left is gone. With VoiceOver, swipe up or down on a
    page's name to turn the page.
 2. Type what you ate in the bar at the bottom the way you would say it,
    for example "a bowl of oats with milk", and send it with the arrow or
-   the return key. While Oat reads it, "Reading your meal…" shows above
-   the bar and a spinner stands where the send button was; a reading can
-   take a few seconds. The bar grows to show a long meal whole.
-   To say it instead, tap the microphone beside the field. The first time,
+   the return key. Your words leave the bar at once and show at the foot
+   of the day as your turn. Under them, where Oat's reply will come, a
+   small spinner and a line say what is happening: "Reading your meal…",
+   then "Working out amounts…" (with Reduce
+   Motion on, the words alone). A reading can take a few seconds; until the
+   answer comes the bar is empty and faded and cannot be typed in, and send
+   and the microphone are off; the bar itself shows the same line. If the
+   meal cannot be read, a message says why and your words are back in the
+   bar. A reading that takes longer than about 45 seconds ends with "Oat
+   could not read that. Try again." Moving to another day or view gives the
+   reading up and frees the bar at once, with your words back in it; so does
+   Done on a meal you were changing, and there the words of the change are
+   dropped. The bar grows to show a long meal whole.
+   To say it instead, tap the microphone beside the send arrow. The first time,
    the phone asks to allow the microphone and speech recognition. While Oat
    listens, "Listening. Your words appear in the field." shows above the
    bar, the field has an outline, and your words appear in it as you speak,
@@ -68,8 +78,9 @@ Photos, suggestions and Apple Health are not built yet.
    again, log or cancel. You can also type a new amount in the newest
    reply, which then counts as said, not a guess, or remove a food with its
    cross; a cleared amount cannot be logged. While a change is being read
-   the amounts cannot be edited. If a change cannot be read, the message
-   says why, your change stays in the bar and the meal waits as it was.
+   its words show as your newest turn with the same moving line under them,
+   and the amounts cannot be edited. If a change cannot be read, the message
+   says why, your change is back in the bar and the meal waits as it was.
 5. Tap "Log meal" above the bar. The chat goes, "Meal logged" shows above
    the bar, the meal appears under the nutrition card under a short title
    that names it ("Oats with milk"; your own words when Oat has no title
@@ -80,12 +91,14 @@ Photos, suggestions and Apple Health are not built yet.
    is waiting".
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see or change a logged meal, tap it (anywhere but the bin; the arrow
-   after its time shows it opens). It gets an outline and the other meals
-   fade. Under it, "This meal alone" shows what that meal gives toward each
-   daily target, on the same pages as the day's card. The bar now reads
+   after its time shows it opens). It moves to the top of
+   the screen, and the other meals fade. Its details hang under it inside
+   its card, beside a thin line: first "This meal alone", what that meal
+   gives toward the main daily targets; "All nutrients" shows the rest. The bar now reads
    "Change this meal", with "Done" above it. Type or say what was different
-   ("skim, not whole", "it was 60 g of oats") and send it: Oat reads it with
-   the meal as it is and shows the changed foods inside the card, with
+   ("skim, not whole", "it was 60 g of oats") and send it: your words show
+   inside the card with the moving line under them while Oat reads them with
+   the meal as it is; then the card shows the changed foods, with
    "Not saved yet.", "Cancel" and "Save change". Fix an amount or remove a
    food there if you need to. "Save change" puts the new foods and amounts
    in the meal, at the same time of day, under a title for the changed
@@ -106,8 +119,8 @@ Photos, suggestions and Apple Health are not built yet.
    holds words for a new meal or Oat is listening for one: send or clear them
    first, so they never become a change. On an earlier day its meals still
    open, and those words wait in today's bar.
-   If a change cannot be read, the message says why, your words stay in the
-   bar and the meal stays as it was.
+   If a change cannot be read, the message says why, your words are back in
+   the bar and the meal stays as it was.
 8. To see an earlier day, tap the arrow beside "Today". "Back to today"
    returns. Meals of an earlier day open and change the same way.
 9. To see how a whole week, month or year went, tap the title and pick

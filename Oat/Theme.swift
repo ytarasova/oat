@@ -33,6 +33,8 @@ enum Theme {
     static let largestBarIcon = DynamicTypeSize.accessibility1
     /// The ink outline around the field while Oat listens.
     static let outlineWidth: CGFloat = 1
+    /// The line an open meal's details hang from.
+    static let threadLine: CGFloat = 2
     static let barHeight: CGFloat = 6
     /// One dot under the nutrition card's rows, per page.
     static let pageDot: CGFloat = 6

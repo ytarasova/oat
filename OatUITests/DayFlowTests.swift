@@ -44,17 +44,44 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         XCTAssertFalse(week.exists, "the menu stays open")
 
-        // The model looks both foods up, then answers; its answer takes seconds, as a hosted model's does.
-        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 3))
+        // The model asks for both foods, then answers; each takes seconds, as a hosted model's does.
+        reader.queue(.file("lookup-oats-and-milk", delay: 6), .file("oats-and-milk", delay: 6))
         field(app).tap()
         field(app).typeText(meal)
+        // The microphone and send are one pair: their 44-point targets a unit apart, neither over the other.
+        let mic = app.buttons["listen"].frame, arrow = app.buttons["sendMeal"].frame
+        XCTAssertEqual(arrow.minX - mic.maxX, 8, accuracy: 0.5, "the microphone and send are not a unit apart: \(mic), \(arrow)")
+        XCTAssertGreaterThanOrEqual(min(mic.width, mic.height, arrow.width, arrow.height), 44, "a bar icon is under 44 points: \(mic), \(arrow)")
+        shot("2a0-bar-icons")
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.activityIndicators["Reading your meal"].waitForExistence(timeout: 5), "no spinner while the meal is read")
-        XCTAssertEqual(app.staticTexts["reading"].label, "Reading your meal…", "no line says the meal is being read")
-        XCTAssertFalse(app.buttons["sendMeal"].exists, "the send control can be pressed again while the meal is read")
+        // The words leave the field at once and are the person's turn, not yet one with a reply; under them, where the
+        // reply will come, a line says what is happening.
+        let sending = app.descendants(matching: .any).matching(identifier: "sending").firstMatch
+        let reading = app.staticTexts["reading"]
+        XCTAssertTrue(sending.waitForExistence(timeout: 5), "the words sent do not show as a turn while they are read")
+        XCTAssertEqual(sending.label, "You said: \(meal)")
+        XCTAssertEqual(reading.label, "Reading your meal…", "no line says the meal is being read")
+        XCTAssertEqual(field(app).value as? String ?? "", "", "the words sent stay in the field while they are read")
+        XCTAssertFalse(app.buttons["sendMeal"].isEnabled, "the send control can be pressed again while the meal is read")
+        XCTAssertFalse(app.buttons["listen"].isEnabled, "the microphone is on while the meal is read")
+        XCTAssertEqual(said(app).count, 0, "the words sent count as a turn before their reply")
+        XCTAssertLessThanOrEqual(app.settled(reading).maxY, field(app).frame.minY, "the reading line is under the bar")
+        XCTAssertGreaterThanOrEqual(sending.frame.minY, 0, "the words sent are out of sight")
         shot("2a-reading")
+        // The field takes no change while the meal is read, and keeps the keyboard.
+        field(app).typeText("x")
+        XCTAssertEqual(field(app).value as? String ?? "", "", "the field can be changed while the meal is read")
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "the field lost the keyboard while the meal is read")
+        // Within five seconds, not at once: the simulator's keyboard may go and come back at a key typed for it, and the
+        // line is back above the bar once the keyboard is.
+        XCTAssertNil(readingLineLost(app), "a key typed while the meal is read took the reading line out of sight")
+        // The line follows the reading: once the foods are found, the model is asked again.
+        let workingOut = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "reading", "Working out amounts…")).firstMatch
+        XCTAssertTrue(workingOut.waitForExistence(timeout: 30), "the reading line does not follow the reading: \(reading.exists ? reading.label : "gone")")
+        shot("2a2-working-out")
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
-        XCTAssertFalse(app.staticTexts["reading"].exists, "the reading line stays after the answer")
+        XCTAssertFalse(reading.exists, "the reading line stays after the answer")
+        XCTAssertFalse(sending.exists, "the words sent show twice after the answer")
         XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer")
         XCTAssertTrue(String(decoding: reader.requests[1], as: UTF8.self).contains(#""role":"tool""#), "the lookup's foods were not sent back")
         // The person's words are their turn; Oat's reply is under it, each food by the database's name at the answer's grams.
@@ -77,12 +104,18 @@ final class DayFlowTests: XCTestCase {
 
         // A change, typed at once without tapping the field: the same reading with the waiting meal in it, and the
         // whole meal comes back. While it is read the amounts and the remove controls are off: its answer replaces them.
-        reader.queue(.file("lookup-skim"), .file("change-skim", delay: 3))
+        reader.queue(.file("lookup-skim"), .file("change-skim", delay: 6))
         field(app).typeText("skim, not whole")
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.staticTexts["reading"].waitForExistence(timeout: 5))
+        // The change's words are a turn under the newest reply, the reading line under them, in sight above the bar.
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        XCTAssertEqual(sending.label, "You said: skim, not whole")
+        XCTAssertEqual(said(app).count, 1, "the change counts as a turn before its reply")
+        XCTAssertEqual(field(app).value as? String ?? "", "", "the change's words stay in the field while they are read")
         XCTAssertFalse(app.textFields.matching(identifier: "amount").firstMatch.isEnabled, "an amount can be changed while a change is read")
         XCTAssertFalse(app.buttons.matching(identifier: "removeFood").firstMatch.isEnabled, "a food can be removed while a change is read")
+        XCTAssertLessThanOrEqual(app.settled(reading).maxY, app.staticTexts["notLogged"].frame.minY, "the reading line is under the bar")
+        XCTAssertTrue(sending.frame.minY >= 0 && sending.isHittable, "the change's words are out of sight: \(sending.frame)")
         shot("2b-change-reading")
         wait(for: said(app), count: 2)
         XCTAssertEqual(reader.requests.count, 4)
@@ -134,13 +167,28 @@ final class DayFlowTests: XCTestCase {
         let amounts = app.textFields.matching(identifier: "amount")
         let grams = amounts.element(boundBy: amounts.count - 1)
         reveal(app, grams)
-        grams.tap()
+        // One tap selects the whole amount and clears nothing, so the first key typed replaces it.
         let amount = grams.value as? String ?? ""
-        grams.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: amount.count))
+        grams.tap()
+        XCTAssertEqual(grams.value as? String, amount, "a tap on an amount changed it")
+        // The number pad is up and the day has come to rest before the frame, so the selected number is in it.
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no number pad")
+        _ = app.settled(grams)
+        shot("3c2-amount-selected")
+        grams.typeText(XCUIKeyboardKey.delete.rawValue)
+        // An empty field's value is its prompt.
+        XCTAssertEqual(grams.value as? String, "Amount", "one delete did not clear the selected amount")
         XCTAssertFalse(app.buttons["log"].isEnabled, "a meal with a cleared amount can be logged")
         XCTAssertTrue(app.staticTexts["Enter how much it was."].exists)
         shot("3d-cleared-amount")
+        grams.typeText("240")
+        XCTAssertEqual(grams.value as? String, "240")
+        // Left and tapped again with a number in it, then typed over without a delete: exactly the number typed.
+        putKeyboardAway(app)
+        reveal(app, grams)
+        grams.tap()
         grams.typeText("250")
+        XCTAssertEqual(grams.value as? String, "250", "typing after one tap on an amount did not replace it")
         XCTAssertTrue(app.buttons["log"].isEnabled)
         // An amount typed by hand is said, not a guess: neither food reads "This is a guess" now.
         XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 0, "an amount typed by hand reads as a guess")
@@ -173,10 +221,14 @@ final class DayFlowTests: XCTestCase {
             .descendants(matching: .any).matching(identifier: "pageName").allElementsBoundByIndex.map(\.label), pages,
                        "the card's pages are not the data's groups in order")
         var explained = false
+        // Every page is as tall as the tallest: the card keeps its height as the page turns, so the day under it does not jump.
+        let dayCard = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+        let cardHeight = app.settled(dayCard).height
         for (index, name) in pages.enumerated() {
             app.showPage(name)
             let heading = app.descendants(matching: .any).matching(identifier: "pageName").element(boundBy: index)
             XCTAssertEqual(heading.value as? String, "Page \(index + 1) of \(pages.count)")
+            XCTAssertEqual(app.settled(dayCard).height, cardHeight, "the card's height changed on the page \(name)")
             shot("3f3-page-\(index + 1)")
             // The info button of the page shown: one on a page out of sight has a frame past the screen's edges.
             let onScreen = { (button: XCUIElement) in button.frame.minX >= 0 && button.frame.maxX <= app.frame.width }
@@ -344,7 +396,7 @@ final class DayFlowTests: XCTestCase {
         sleep(1)
         shot("6b-calendar-dark")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()  // outside the calendar: closes it
-        replyThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6c-reply-dark", "6d-message-dark"))
+        replyThenMessage(app, reader, refusal: .status(402), message: noCredit, shots: ("6b2-reading-dark", "6c-reply-dark", "6d-message-dark"))
         XCUIDevice.shared.turn(.light)
 
         app.terminate()
@@ -363,7 +415,7 @@ final class DayFlowTests: XCTestCase {
         done.tap()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
         XCTAssertFalse(app.datePickers.firstMatch.exists, "Done did not close the calendar")
-        replyThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7c-reply-largest-text", "7d-message-largest-text"),
+        replyThenMessage(app, reader, refusal: .closed, message: offline, shots: ("7b2-reading-largest-text", "7c-reply-largest-text", "7d-message-largest-text"),
                          largest: true)
 
         // A long meal: eight foods scroll, and the last of them comes into sight above the bar.
@@ -482,6 +534,16 @@ final class DayFlowTests: XCTestCase {
         listen.tap()
         expectField(app, "a bowl of oats with mild")
         XCUIDevice.shared.turn(.light)
+        // A meal said aloud is sent with the keyboard down. The send brings the keyboard up as the reading starts, and
+        // the reading line stays in sight above the bar.
+        XCTAssertFalse(app.keyboards.element.exists, "the keyboard is up after a meal said aloud")
+        // The answer is a refusal: the misheard "mild" is no food's words, so no recorded meal fits this sentence.
+        reader.queue(.file("no-food", delay: 10))
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "the send brought no keyboard")
+        XCTAssertNil(readingLineLost(app), "the keyboard coming up at the send covered the reading line")
+        shot("9l2-sent-with-keyboard-down")
+        expectMessage(app, noFood)
 
         // Opening settings while listening ends it and keeps the words heard so far.
         app.terminate()
@@ -556,7 +618,7 @@ final class DayFlowTests: XCTestCase {
         expectOpenSettings(app)
         XCTAssertLessThanOrEqual(app.buttons["openSettings"].frame.maxY, field(app).frame.minY, "Open Settings is under the field")
         shot("9n-refused-largest-text")
-        XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
+        XCTAssertEqual(reader.requests.count, 3, "one lookup and one answer for the meal sent, and one for the words refused")
     }
 
     /// Waits for the meal field to hold `text`.
@@ -726,11 +788,17 @@ final class DayFlowTests: XCTestCase {
 
     /// Reads the meal and shows the reply, cancels it, then sends the same text to `refusal` and shows its message.
     @MainActor private func replyThenMessage(_ app: XCUIApplication, _ reader: RecordedReader, refusal: RecordedReader.Answer,
-                                             message: String, shots: (reply: String, message: String), largest: Bool = false) {
-        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"), refusal)
+                                             message: String, shots: (reading: String, reply: String, message: String), largest: Bool = false) {
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk", delay: 5), refusal)
         field(app).tap()
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
+        // While it is read: the words sent and the reading line under them, whole and above the bar.
+        let reading = app.staticTexts["reading"]
+        XCTAssertTrue(reading.waitForExistence(timeout: 5), "nothing says the meal is being read")
+        XCTAssertLessThanOrEqual(app.settled(reading).maxY, field(app).frame.minY, "the reading line is under the bar")
+        XCTAssertTrue(reading.frame.minX >= 0 && reading.frame.maxX <= app.frame.width, "the reading line is cut: \(reading.frame)")
+        shot(shots.reading)
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
         sleep(1)
         XCTAssertTrue(app.buttons["log"].isHittable && app.buttons["cancel"].isHittable, "Log meal or Cancel is covered")
@@ -934,9 +1002,25 @@ final class DayFlowTests: XCTestCase {
 
         // Open: the bar changes this meal, Done beside it, and the microphone is there as in the normal bar. Under the
         // card, this meal alone against the day's targets: with one meal logged, the same numbers as the day's.
+        let closedTop = header.frame.minY
         header.tap()
         XCTAssertEqual(header.value as? String, "expanded")
         XCTAssertEqual(field(app).label, "Change this meal")
+        // Opening brings the meal to the top of what shows, and its details hang under its header as a thread: the
+        // first of them is under the header and in sight above the bar, with no scrolling.
+        let threadTop = app.staticTexts["This meal alone"]
+        let all = app.buttons["allNutrients"]
+        XCTAssertTrue(waitUntil { header.frame.minY >= app.frame.height * 0.08 && header.frame.minY < app.frame.height * 0.5 }, "the opened meal is not in sight: \(header.frame)")
+        let opened = app.settled(header), first = app.settled(threadTop)
+        // The header rises, never sinks: to the top band, or, the thread being short, as far as the day's end allows,
+        // where the thread's last line rests over the bar.
+        let foot = all.frame.maxY, barTop = app.buttons["doneChanging"].frame.minY
+        XCTAssertLessThanOrEqual(opened.minY, closedTop + 1, "opening the meal moved it down: from \(closedTop) to \(opened.minY)")
+        XCTAssertTrue(opened.minY < app.frame.height * 0.3 || (foot <= barTop && foot >= barTop - 100),
+                      "the opened meal is neither at the top nor at the day's end: header \(opened), the thread's foot at \(foot), Done at \(barTop)")
+        XCTAssertGreaterThanOrEqual(first.minY, opened.maxY, "the thread does not start under the meal's header: \(first), header \(opened)")
+        XCTAssertLessThanOrEqual(first.maxY, app.buttons["doneChanging"].frame.minY, "the thread starts out of sight: \(first)")
+        XCTAssertGreaterThan(first.minX, opened.minX, "the thread is not indented under the header: \(first), header \(opened)")
         XCTAssertTrue(app.buttons["doneChanging"].exists, "no Done while a meal is open")
         XCTAssertEqual(app.buttons["doneChanging"].label, "Done changing this meal", "VoiceOver does not hear what Done finishes")
         XCTAssertTrue(app.buttons["listen"].isEnabled, "no microphone in the bar that changes the meal")
@@ -945,11 +1029,28 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(protein.element(boundBy: 1).label, protein.element(boundBy: 0).label, "the only meal of the day is not the day's numbers")
         let alone = app.staticTexts["This meal alone"]
         app.scroll(alone, into: aboveBar(app))
+        // The first group's rows show under "This meal alone", inside the thread; the rest wait behind "All nutrients".
+        // The thread's row is the lower of the two on the screen: the day's card is above the meals.
+        _ = app.settled(alone)
+        let own = protein.allElementsBoundByIndex.map(\.frame).max { $0.minY < $1.minY } ?? .zero, label = alone.frame
+        XCTAssertGreaterThanOrEqual(own.minY, label.maxY, "the meal's rows are not under \"This meal alone\": \(own), the label \(label)")
+        XCTAssertGreaterThanOrEqual(own.minX, label.minX - 1, "the meal's rows are outside the thread: \(own), the label \(label)")
         shot("10b-expanded-main")
         let pages = try pageNames()
-        app.showPage(pages[1], card: 1, band: aboveBar(app))
-        shot("10c-expanded-\(pages[1].lowercased())")
-        app.showPage(pages[0], card: 1, band: aboveBar(app))
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nutrient-'"))
+        let groupNames = app.staticTexts.matching(NSPredicate(format: "label == %@", pages[1]))
+        let fewRows = rows.count, fewNames = groupNames.count
+        XCTAssertEqual(all.label, "All nutrients")
+        XCTAssertGreaterThanOrEqual(all.frame.height, 44, "\"All nutrients\" is too small to tap: \(all.frame)")
+        all.tap()
+        XCTAssertTrue(waitUntil { all.label == "Fewer nutrients" }, "the button does not say it closes: \(all.label)")
+        XCTAssertGreaterThan(rows.count, fewRows, "no rows of the other groups after \"All nutrients\"")
+        XCTAssertEqual(groupNames.count, fewNames + 1, "the other groups are not named in the thread")
+        app.scroll(alone, into: 0.08...0.3)
+        shot("10c-expanded-all")
+        app.scroll(all, into: aboveBar(app))
+        all.tap()
+        XCTAssertTrue(waitUntil { all.label == "All nutrients" && rows.count == fewRows }, "\"Fewer nutrients\" left the other groups' rows")
 
         // A change in words: read with the meal as it stands, shown in the card, and nothing saved until Save change.
         field(app).tap()
@@ -959,13 +1060,23 @@ final class DayFlowTests: XCTestCase {
                       "the open meal is out of sight with the keyboard up: \(header.frame)")
         _ = app.settled(header)
         shot("10d-change-bar")
-        let calories = app.descendants(matching: .any).matching(identifier: "nutrient-calories")
-        let before = calories.element(boundBy: 0).label
+        // The day's row is the one in the nutrition card's pages; the open meal's own row is in its thread.
+        let calories = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+            .descendants(matching: .any).matching(identifier: "nutrient-calories").firstMatch
+        func dayCalories() -> String { calories.exists ? calories.label : "" }
+        let before = dayCalories()
         // The model keeps the logged amounts said: only a food a change adds or re-sizes without an amount is a guess.
-        reader.queue(.file("lookup-skim"), .file("change-logged-skim", delay: 3))
+        reader.queue(.file("lookup-skim"), .file("change-logged-skim", delay: 6))
         field(app).typeText("skim, not whole")
         app.buttons["sendMeal"].tap()
-        XCTAssertTrue(app.staticTexts["reading"].waitForExistence(timeout: 5), "nothing says the change is being read")
+        // The words sent and the reading line show in the open card, where the change will show, in sight above the bar.
+        let reading = app.staticTexts["reading"], sending = app.staticTexts["sending"]
+        XCTAssertTrue(reading.waitForExistence(timeout: 5), "nothing says the change is being read")
+        XCTAssertEqual(sending.label, "You said: skim, not whole", "the open card does not show the words sent")
+        XCTAssertEqual(self.said(app).count, 0, "a change to a logged meal shows as a turn of the chat")
+        XCTAssertEqual(field(app).value as? String ?? "", "", "the change's words stay in the field while they are read")
+        XCTAssertLessThanOrEqual(app.settled(reading).maxY, app.buttons["doneChanging"].frame.minY, "the reading line is under the bar")
+        XCTAssertTrue(sending.frame.minY >= 0 && sending.isHittable, "the words sent are out of sight: \(sending.frame)")
         shot("10e-change-reading")
         let save = app.buttons["saveChange"]
         XCTAssertTrue(save.waitForExistence(timeout: 30), "no change to see before it is saved")
@@ -978,7 +1089,7 @@ final class DayFlowTests: XCTestCase {
         let said = try XCTUnwrap(((sent["messages"] as? [[String: Any]])?.last?["content"] as? String).map { Data($0.utf8) })
         let stated = try XCTUnwrap((try JSONSerialization.jsonObject(with: said) as? [String: Any])?["waiting_meal"] as? [[String: Any]])
         XCTAssertEqual(stated.map { $0["amount_stated"] as? Bool }, [true, true], "the logged amounts went as guesses")
-        XCTAssertEqual(calories.element(boundBy: 0).label, before, "the day changed before the change was saved")
+        XCTAssertEqual(dayCalories(), before, "the day changed before the change was saved")
         // Save change just above the bar's fading edge, as the history rests at the day's end; a drag on to the end took
         // the card's time and chevron under the clock.
         putKeyboardAway(app)
@@ -999,7 +1110,7 @@ final class DayFlowTests: XCTestCase {
         let changed = app.buttons["changed"]
         XCTAssertTrue(changed.waitForExistence(timeout: 5), "the card does not say it changed")
         XCTAssertEqual(changed.label, "Changed 1 time")
-        XCTAssertNotEqual(calories.element(boundBy: 0).label, before, "the day's numbers did not follow the change")
+        XCTAssertNotEqual(dayCalories(), before, "the day's numbers did not follow the change")
         XCTAssertTrue(header.label.contains(try foodName(171269)), "the card does not list the changed food: \(header.label)")
         XCTAssertTrue(header.label.contains(", Oats with skim milk, "), "the card is not headed by the changed meal's title: \(header.label)")
         XCTAssertEqual(header.value as? String, "expanded", "saving closed the meal")
@@ -1007,6 +1118,16 @@ final class DayFlowTests: XCTestCase {
         shot("10g-changed-day")
         restAtEnd(app, changed)
         shot("10h-changed-1-time")
+        // A tap at the foot of "All nutrients" is its own: the history's target, just under it, does not reach over it.
+        app.scroll(all, into: aboveBar(app))
+        let low = app.settled(all)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: low.midX, dy: low.maxY - 2)).tap()
+        XCTAssertTrue(waitUntil { all.label == "Fewer nutrients" }, "a tap at the foot of \"All nutrients\" did not show the nutrients")
+        XCTAssertEqual(changed.value as? String, "collapsed", "a tap at the foot of \"All nutrients\" opened the history")
+        app.scroll(all, into: aboveBar(app))
+        all.tap()
+        XCTAssertTrue(waitUntil { all.label == "All nutrients" }, "\"Fewer nutrients\" did not close")
+        restAtEnd(app, changed)
         changed.tap()
         let versions = app.staticTexts.matching(identifier: "version")
         XCTAssertEqual(versions.count, 2, "not the earlier version and the words that changed it")
@@ -1061,10 +1182,39 @@ final class DayFlowTests: XCTestCase {
         app.scroll(header, into: aboveBar(app))
         header.tap()
         app.scroll(changed, into: aboveBar(app))
+        // The opening scroll ends first: a tap while the day still moved was lost once, on a busy machine.
+        _ = app.settled(header)
         changed.tap()
+        XCTAssertTrue(waitUntil { changed.value as? String == "expanded" }, "\"Changed 1 time\" did not open the history")
         restAtEnd(app, versions.element(boundBy: 1))
         shot("10k-expanded-dark")
         XCUIDevice.shared.turn(.light)
+
+        // Done while a change is read: the card closes with the turn in it and the read is given up, so the bar is free
+        // at once and takes typing, not held until an answer no one will see (the owner found it locked).
+        reader.queue(.file("change-logged-skim", delay: 20))
+        field(app).tap()
+        field(app).typeText("more milk")
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(reading.waitForExistence(timeout: 5), "nothing says the change is being read")
+        // The bar itself says why it takes no typing, wherever the day is scrolled.
+        XCTAssertEqual(field(app).label, "Reading your meal…", "the bar does not say a meal is being read")
+        shot("10q-change-reading-bar")
+        app.buttons["doneChanging"].tap()
+        XCTAssertEqual(header.value as? String, "collapsed")
+        XCTAssertTrue(reading.waitForNonExistence(timeout: 2), "a meal is still being read after Done")
+        XCTAssertEqual(field(app).label, "What did you eat?", "the bar does not ask for a new meal after Done")
+        field(app).tap()
+        field(app).typeText("an apple")
+        XCTAssertEqual(field(app).value as? String, "an apple", "the bar is locked after Done on a change being read")
+        shot("10r-bar-free-after-done")
+        retype(app, "")
+        app.scroll(header, into: aboveBar(app))
+        header.tap()
+        XCTAssertEqual(header.value as? String, "expanded")
+        XCTAssertFalse(save.exists, "the answer to a closed meal's change waits to be saved")
+        XCTAssertEqual(changed.label, "Changed 1 time", "the answer to a closed meal's change changed the meal")
+        _ = app.settled(header)
 
         // A refused change: the refusal's words, the words kept, and the meal as it was.
         reader.queue(.status(429))
@@ -1088,7 +1238,7 @@ final class DayFlowTests: XCTestCase {
         app.scroll(app.buttons["remove"], into: 0.08...0.5)
         header.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.05)).tap()
         XCTAssertEqual(header.value as? String, "expanded")
-        // The card settles, outlined, its chevron turned, before the frame.
+        // The card settles, its chevron turned, before the frame.
         XCTAssertTrue(alone.waitForExistence(timeout: 5))
         _ = app.settled(header)
         shot("10m-expanded-largest-text")
@@ -1106,10 +1256,32 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
     }
 
-    /// Whether `condition` holds within five seconds, read every tenth of a second.
+    /// Whether `condition` holds within five seconds, read every tenth of a second. Never more than thirty seconds in
+    /// all: a look for an element that has gone takes seconds, and fifty of them took over two minutes (seen in CI).
     @MainActor private func waitUntil(_ condition: () -> Bool) -> Bool {
-        for _ in 0..<50 where !condition() { usleep(100_000) }
+        let end = Date().addingTimeInterval(30)
+        for _ in 0..<50 where !condition() && Date() < end { usleep(100_000) }
         return condition()
+    }
+
+    /// Nil once the reading line is in sight above the field, within five seconds; otherwise where the line, the field
+    /// and the keyboard were at each look, so a failure says what happened and not only how it ended.
+    @MainActor private func readingLineLost(_ app: XCUIApplication) -> String? {
+        let reading = app.staticTexts["reading"], keyboard = app.keyboards.element
+        var looks: [String] = []
+        let start = Date()
+        while Date().timeIntervalSince(start) < 5 {
+            let at = String(format: "%.1f s", Date().timeIntervalSince(start))
+            if reading.exists {
+                let line = reading.frame, bar = field(app).frame, hittable = reading.isHittable
+                if hittable && line.maxY <= bar.minY { return nil }
+                looks.append("\(at): line \(line), hittable \(hittable), field \(bar), keyboard \(keyboard.exists ? "\(keyboard.frame)" : "none")")
+            } else {
+                looks.append("\(at): no line")
+            }
+            usleep(100_000)
+        }
+        return looks.joined(separator: "; ")
     }
 
     /// Scrolls the day toward its end, where `last` (its last line, or a control to show whole) rests: clear of the bar's
@@ -1154,6 +1326,14 @@ final class DayFlowTests: XCTestCase {
         let card = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
         XCTAssertLessThan(app.descendants(matching: .any)["average"].frame.maxY, card.frame.minY, "the caption is not above the card")
         XCTAssertLessThan(card.frame.maxY, app.staticTexts["stripTitle"].frame.minY, "the rings are not under the card")
+        // The card keeps its size as its page turns, so the rings under it stay where they are.
+        let rings = app.staticTexts["stripTitle"], ringsBefore = app.settled(rings), cardBefore = card.frame
+        let weekPages = try pageNames()
+        app.showPage(weekPages[1])
+        XCTAssertEqual(app.settled(rings), ringsBefore, "the rings moved when the card's page turned")
+        XCTAssertEqual(card.frame, cardBefore, "the card changed size when its page turned")
+        app.showPage(weekPages[0])
+        XCTAssertEqual(app.settled(rings), ringsBefore, "the rings moved when the card's page turned back")
         XCTAssertFalse(app.buttons["dayAfter"].isEnabled, "a week after this one can be opened")
         XCTAssertEqual(marks.count, 7)
         shot("8-week")

@@ -137,14 +137,15 @@ final class TrackersFlowTests: XCTestCase {
         sleep(1)
         shot("t8b-day-default-again")
 
-        // Every tracker of the last group hidden while its page is shown: the card shows the page before it, as tall as
-        // that page is.
+        // Every tracker of the last group hidden while its page is shown: the card shows the page before it, and is as
+        // tall as the tallest page left, never taller than with every page.
         let groups = rows.map(\.row.group).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
         let last = try XCTUnwrap(groups.last), previous = groups[groups.count - 2]
         let pager = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
         app.showPage(previous)
-        let previousHeight = app.settled(pager).height
+        let fullHeight = app.settled(pager).height
         app.showPage(last)
+        XCTAssertEqual(app.settled(pager).height, fullHeight, "the card's height changes with its page")
         app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "hide") }
@@ -158,14 +159,13 @@ final class TrackersFlowTests: XCTestCase {
         }
         XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), Array(groups.dropLast()), "the hidden group is still a page")
         XCTAssertEqual(inColumn(), [previous], "the card does not show the page before the hidden group")
-        XCTAssertEqual(app.settled(pager).height, previousHeight, "the card is not as tall as the page it shows")
+        XCTAssertLessThanOrEqual(app.settled(pager).height, fullHeight, "the card grew when a page was taken away")
         shot("t8c-group-hidden")
 
         // Every tracker of the second group hidden while the third page is shown: the card keeps the third page, now the
-        // second, whole and as tall as it is. The last group is shown again in the same visit, so the card has three pages.
+        // second, whole. The last group is shown again in the same visit, so the card has three pages.
         let second = groups[1], third = groups[2]
         app.showPage(third)
-        let thirdHeight = app.settled(pager).height
         app.choose("settings")
         XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "show") }
@@ -178,7 +178,7 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertEqual(inColumn(), [third], "the card does not show the page it showed before a group before it was hidden")
         XCTAssertEqual(names.matching(NSPredicate(format: "label == %@", third)).firstMatch.value as? String,
                        "Page \(pages.firstIndex(of: third)! + 1) of \(pages.count)")
-        XCTAssertEqual(app.settled(pager).height, thirdHeight, "the card is not as tall as the page it shows")
+        XCTAssertLessThanOrEqual(app.settled(pager).height, fullHeight, "the card grew when a page was taken away")
         shot("t8d-group-before-hidden")
 
         // Dark, then the largest text, with the hidden tracker still hidden: the rest of its group is shown again first, so

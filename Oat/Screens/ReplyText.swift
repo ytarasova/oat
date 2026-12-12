@@ -10,8 +10,20 @@ extension ProposedItem {
 
 extension DayScreen {
     /// The empty field's prompt: while a meal waits, what the field does now, change it or add to it.
-    /// With a meal open, its card is what the field changes.
-    var placeholder: String { openMeal != nil ? "Change this meal" : pending == nil ? "What did you eat?" : "Change it, or add a food" }
+    /// With a meal open, its card is what the field changes. While a meal is read the field takes no typing, and its
+    /// prompt says why, in the bar itself: the reading line can be scrolled out of sight.
+    var placeholder: String {
+        if reading { return readingLine }
+        return openMeal != nil ? "Change this meal" : pending == nil ? "What did you eat?" : "Change it, or add a food"
+    }
+    /// Where Oat's reply will come while a meal is read: how far the reading has got, in words of Oat's own, never the
+    /// model's.
+    var readingLine: String {
+        switch step {
+        case .reading: "Reading your meal…"
+        case .workingOut: "Working out amounts…"
+        }
+    }
     /// Under an open meal that was changed: "Changed 1 time", "Changed 2 times"; nil for one never changed.
     func changedLabel(_ meal: LoggedMeal) -> String? {
         meal.changes.isEmpty ? nil : "Changed \(meal.changes.count) time\(meal.changes.count == 1 ? "" : "s")"

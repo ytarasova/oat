@@ -62,12 +62,16 @@ actor Gate {
 }
 
 @MainActor private func screen(clock: Clock = Clock(), zone: Zone = Zone(), store: ModelContainer? = nil, memory: ModelContainer? = nil,
-                               foods: FoodStore? = nil, phone: Phone = Phone(),
+                               foods: FoodStore? = nil, phone: Phone = Phone(), steps: Steps = Steps(),
                                _ read: @escaping @Sendable (String, ProposedMeal?, [Taught]) async throws -> Reading = { _, _, _ in .meal(proposed) }) throws -> DayScreen {
     let store = try store ?? emptyPersonStore()
     let learning = Learning(memory: MemoryStore(memory ?? store), foods: try foods ?? fixtureFoods())
+    // The reader here reports the steps it is given, in order, before it answers.
     let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
-                           now: { clock.now }, calendar: { zone.calendar }, listener: phone.listener(), read: read)
+                           now: { clock.now }, calendar: { zone.calendar }, listener: phone.listener(), read: { text, waiting, taught, progress in
+                               for step in steps.next { await progress(step) }
+                               return try await read(text, waiting, taught)
+                           })
     screen.draft = "both"
     return screen
 }
@@ -189,19 +193,170 @@ actor Gate {
     }
 }
 
-@MainActor @Test func whatThePersonTypesWhileAMealIsReadIsKept() async throws {
+/// On send the words leave the field and show as the person's turn, not yet one of the chat's; until the answer the
+/// field takes no change.
+@MainActor @Test func theWordsSentLeaveTheFieldAndShowAsATurnWhileTheyAreRead() async throws {
     let gate = Gate()
     let day = try screen { _, _, _ in
         await gate.passed()
         return .meal(proposed)
     }
+    #expect(day.sendingInChat == nil)
     let sending = Task { await day.send() }
     while !day.reading { await Task.yield() }
+    #expect(day.draft == "", "the words sent stayed in the field")
+    #expect(day.sendingInChat == "both", "the words sent do not show as a turn")
+    #expect(day.conversation.isEmpty, "the words sent count as a turn before their reply")
+    #expect(day.readingLine == "Reading your meal…")
     day.draft = "both and eggs"
+    #expect(day.draft == "", "the field changed while the meal was read")
     await gate.open()
     await sending.value
     #expect(day.conversation.map(\.said) == ["both"])
-    #expect(day.draft == "both and eggs", "what was typed while the meal was read was cleared")
+    #expect(day.sendingInChat == nil && !day.reading, "the words sent still show as being read after the answer")
+    #expect(day.draft == "")
+    day.draft = "no a"
+    #expect(day.draft == "no a", "the field takes no change after the answer")
+}
+
+/// A change to the meal waiting is a turn under the newest reply while it is read; a refusal takes the turn away and
+/// puts the words back in the field.
+@MainActor @Test func aChangeBeingReadIsATurnAndARefusalPutsItsWordsBack() async throws {
+    let gate = Gate()
+    let reads = Reads()
+    let day = try screen { _, _, _ in
+        await reads.start()
+        guard await reads.count > 1 else { return .meal(two) }
+        await gate.passed()
+        return .failed(.busy)
+    }
+    await day.send()
+    day.draft = "no a"
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(day.sendingInChat == "no a" && day.draft == "")
+    #expect(day.conversation.map(\.said) == ["both"])
+    await gate.open()
+    await sending.value
+    #expect(day.sendingInChat == nil && !day.reading, "a refused change still shows as being read")
+    #expect(day.draft == "no a", "the refused words did not come back to the field")
+    #expect(day.notice == ReadFailure.busy.message)
+    #expect(day.conversation.map(\.said) == ["both"])
+}
+
+/// A change to an open logged meal shows in that meal's card while it is read, never in the chat, and only while
+/// the meal is open.
+@MainActor @Test func aChangeToAnOpenMealBeingReadShowsInItsCard() async throws {
+    let gate = Gate()
+    let day = try screen { text, _, _ in
+        if text == "skim, not whole" { await gate.passed() }
+        return .meal(try text == "skim, not whole" ? skim() : oatsWithMilk())
+    }
+    try await sendAndLog(day, "oats with milk")
+    try await sendAndLog(day, "oats with milk")
+    let meal = try #require(day.dayMeals.first), other = try #require(day.dayMeals.last)
+    day.toggle(meal)
+    day.draft = "skim, not whole"
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    #expect(day.sendingChange(to: meal) == "skim, not whole", "the words sent do not show in the open meal's card")
+    #expect(day.sendingChange(to: other) == nil, "the words sent show in another meal's card")
+    #expect(day.sendingInChat == nil, "a change to a logged meal shows as a turn of the chat")
+    #expect(day.draft == "")
+    #expect(day.placeholder == "Reading your meal…", "the bar does not say why it takes no typing")
+    day.closeMeal()
+    #expect(day.sendingChange(to: meal) == nil && day.sendingInChat == nil, "the words of a closed meal's change still show")
+    // Closing the meal gives the read up: the bar is free at once, not when the answer comes.
+    #expect(!day.reading && day.canSend == false && day.draft == "", "the bar stays held after the meal a change was sent to is closed")
+    day.draft = "an apple"
+    #expect(day.draft == "an apple", "the bar takes no typing after the meal is closed")
+    day.draft = ""
+    // The answer comes late, with the same meal open again: it is for a read given up, and is not shown.
+    day.toggle(meal)
+    await gate.open()
+    await sending.value
+    #expect(!day.reading && day.revision == nil && day.notice == nil, "the answer to a read given up was shown")
+}
+
+/// Another day or view while a new meal is read gives the read up: the bar is free at once, the words are back in the
+/// field for today, and the late answer is no meal waiting.
+@MainActor @Test(.timeLimit(.minutes(1))) func movingAwayWhileAMealIsReadFreesTheBarAndKeepsTheWords() async throws {
+    for toWeek in [false, true] {
+        let gate = Gate()
+        let day = try screen { _, _, _ in
+            await gate.passed()
+            return .meal(proposed)
+        }
+        // As the field held them, spaces and all: a read given up puts back what a refusal would.
+        day.draft = " both "
+        let sending = Task { await day.send() }
+        while !day.reading { await Task.yield() }
+        // The view already shown is no move.
+        day.pick(.day)
+        #expect(day.reading, "choosing the view already shown gave the read up")
+        if toWeek { day.pick(.week) } else { day.showBefore() }
+        #expect(!day.reading && day.sendingInChat == nil, "the bar stays held after moving away")
+        await gate.open()
+        await sending.value
+        day.showToday()
+        #expect(day.draft == " both ", "the words of a read given up were lost or changed: \"\(day.draft)\"")
+        #expect(day.conversation.isEmpty && !day.mealWaiting && day.notice == nil, "the answer to a read given up was shown")
+        #expect(day.canSend)
+    }
+}
+
+/// Giving a read up cancels it, so no request goes on behind the screen; and a read that fails as cancelled says nothing.
+@MainActor @Test(.timeLimit(.minutes(1))) func aReadGivenUpIsCancelled() async throws {
+    // The reader's wait ends either way, cancelled or not, and says which: a read no longer cancelled fails here at once.
+    let ended = Gate(), reads = Reads()
+    let day = try screen { _, _, _ in
+        do { try await Task.sleep(for: .seconds(5)) } catch {
+            await reads.start()
+            await ended.open()
+            throw error
+        }
+        await ended.open()
+        return .meal(proposed)
+    }
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    day.showBefore()
+    await ended.passed()
+    await sending.value
+    #expect(await reads.count == 1, "the read given up was not cancelled")
+    #expect(!day.reading && day.notice == nil)
+}
+
+/// The line under the words sent follows the steps the reader reports, and starts again with each send.
+@MainActor @Test func theReadingLineFollowsTheReadersSteps() async throws {
+    let lines: [(steps: [ReadStep], line: String)] = [([], "Reading your meal…"), ([.workingOut], "Working out amounts…")]
+    let steps = Steps(), held = Held()
+    let day = try screen(steps: steps) { _, _, _ in
+        await held.gate.passed()
+        return .meal(proposed)
+    }
+    // The last is a reading with no step reported, after one that got to the last step: it starts from the first line.
+    for (reported, line) in lines + [lines[0]] {
+        steps.next = reported
+        held.gate = Gate()
+        day.draft = "both"
+        let sending = Task { await day.send() }
+        // The reader's steps arrive before it is held at the gate.
+        for _ in 0..<1000 where !day.reading || day.readingLine != line { await Task.yield() }
+        #expect(day.reading && day.readingLine == line, "after \(reported)")
+        await held.gate.open()
+        await sending.value
+    }
+}
+
+/// The steps the test's reader reports before it answers, which a test can change between readings.
+private final class Steps: @unchecked Sendable {
+    var next: [ReadStep] = []
+}
+
+/// The gate the test's reader is held at, new for each reading.
+private final class Held: @unchecked Sendable {
+    var gate = Gate()
 }
 
 @MainActor @Test func whileAChangeIsReadTheMealCanBeNeitherLoggedNorCancelled() async throws {
@@ -222,6 +377,10 @@ actor Gate {
     day.cancel()
     #expect(day.dayMeals.isEmpty, "a meal was logged while its change was read")
     #expect(day.conversation.count == 1)
+    // Only a real move gives a read up: a key typed, or the app back in front on the same day, does not.
+    day.draft = "x"
+    day.checkToday()
+    #expect(day.reading && day.draft == "" && day.sendingInChat == "no a", "a key typed or the app coming to the front gave the read up")
     await gate.open()
     await sending.value
     #expect(day.conversation.count == 2)

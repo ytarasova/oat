@@ -8,6 +8,15 @@ enum Reading: Equatable, Sendable {
     case failed(ReadFailure)
 }
 
+/// Where a reading has got to, so the person waiting is told in words.
+enum ReadStep: Sendable {
+    /// The words are sent and no answer has come yet.
+    case reading
+    /// The model is asked again, with the foods found. Finding them takes milliseconds and has no step of its own: its
+    /// line blinked past, and from the second round the line went backwards.
+    case workingOut
+}
+
 /// Some grams of one food, as a dish the person taught holds them.
 struct FoodAmount: Equatable, Sendable {
     let food: Food
@@ -32,6 +41,8 @@ struct ReaderSettings: Equatable, Sendable {
     var requests: Int
     /// How long one request may go without an answer.
     var timeout: Double
+    /// How long reading one whole meal may take, all its requests together.
+    var mealTimeout: Double
     /// The most tokens one answer may use.
     var answerTokens: Int
     /// The most foods one answer may hold.

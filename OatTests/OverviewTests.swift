@@ -51,7 +51,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     for meal in meals { try store.log(meal) }
     return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
                      trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
-                     now: { clock.now }, calendar: { calendar }, listener: Phone().listener(), read: { _, _, _ in .meal(proposed) })
+                     now: { clock.now }, calendar: { calendar }, listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
 }
 
 @MainActor private func marks(_ screen: DayScreen) -> [StripMark] { screen.strip.flatMap(\.marks).compactMap { $0 } }
@@ -384,7 +384,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     let container = try emptyPersonStore()
     let overview = DayScreen(meals: mealStore(container), learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
                              trackers: { all.filter { !hidden.contains($0.nutrient.key) } }, foodUnit: "g",
-                             listener: Phone().listener(), read: { _, _, _ in .meal(proposed) })
+                             listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
     #expect(overview.pages.map(\.name) == ["One", "Two", "Three"])
     hidden = ["b"]
     overview.load()

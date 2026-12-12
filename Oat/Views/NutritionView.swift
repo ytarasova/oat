@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Every tracker against its daily target: one card with a page per group, swiped sideways, in the order the data gives;
 /// stacked, the cards pushed the day's meals out of sight (owner, 2026-12-10). The next page's edge shows at the right, dots
-/// under the rows say which page, and the card is as tall as the page shown, so what follows it stays in sight. No row
-/// is larger than the rest, and no page weighs more than another.
+/// under the rows say which page, and every page is as tall as the tallest, so nothing after the card moves when the
+/// page turns (owner, 2026-12-11). No row is larger than the rest, and no page weighs more than another.
 struct NutritionView: View {
     let pages: [TrackerGroup]
     let nutrition: Nutrition
@@ -12,8 +12,6 @@ struct NutritionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Where the pages are scrolled to: the page shown, by its group's name.
     @State private var position = ScrollPosition(idType: String.self)
-    /// Each page's own height, so the card takes the height of the one shown.
-    @State private var heights: [String: CGFloat] = [:]
     /// Where VoiceOver is after it turned the page: the new page's name.
     @AccessibilityFocusState private var focused: String?
 
@@ -21,7 +19,6 @@ struct NutritionView: View {
     private var shown: String? { position.viewID(type: String.self) }
 
     var body: some View {
-        let height = (pages.first { $0.id == shown } ?? pages.first).flatMap { heights[$0.id] }
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Theme.cardGap) {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { index, group in
@@ -30,18 +27,14 @@ struct NutritionView: View {
                         // page's edge shows. Known at the first layout: a width measured after it drew the pages 0 wide
                         // and very tall first.
                         .containerRelativeFrame(.horizontal) { column, _ in max(0, column - Theme.cardPadding) }
-                        // Each page as tall as its rows, never squeezed: nothing inside the card scrolls up and down.
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[group.id] = $0 }
-                        .cut(to: height.flatMap { (heights[group.id] ?? 0) > $0 ? $0 : nil })
                 }
             }
+            // As tall as its tallest page needs and never squeezed: nothing inside the card scrolls up and down. Every
+            // page stretches to that height, so no height is measured.
+            .fixedSize(horizontal: false, vertical: true)
             .scrollTargetLayout()
-            // The page shown sets the height.
-            .frame(height: height, alignment: .top)
         }
         // Not clipped by the scroller: its clip cut the cards' shadows into a band across the screen (seen in the walk).
-        // A page taller than the one shown cuts itself instead.
         .scrollClipDisabled()
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition($position)
@@ -59,8 +52,6 @@ struct NutritionView: View {
             now.disablesAnimations = true
             withTransaction(now) { position.scrollTo(id: page) }
         }
-        // Only a turn of the page moves the card's height: its pages measured as the card first draws do not.
-        .animation(reduceMotion ? nil : .default, value: shown)
         .accessibilityIdentifier("pages")
     }
 
@@ -103,8 +94,9 @@ struct NutritionView: View {
                             .frame(width: Theme.pageDot, height: Theme.pageDot)
                     }
                 }
-                .frame(maxWidth: .infinity)
                 .padding(.top, Theme.unit / 2)
+                // At the foot of every page, the shorter ones too, so the dots stay put as the page turns.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
             }
         }
@@ -119,14 +111,6 @@ struct NutritionView: View {
         guard pages.indices.contains(next) else { return }
         withAnimation(reduceMotion ? nil : .default) { position.scrollTo(id: pages[next].id) }
         focused = pages[next].id
-    }
-}
-
-private extension View {
-    /// Cut at `height` from the top, in the card's rounded shape, when there is one: a page taller than the one shown stays within the card's height
-    /// and does not lie over what follows the card.
-    @ViewBuilder func cut(to height: CGFloat?) -> some View {
-        if let height { frame(height: height, alignment: .top).clipShape(.rect(cornerRadius: Theme.cardRadius)) } else { self }
     }
 }
 
@@ -162,10 +146,12 @@ struct NutrientRow: View {
     let nutrition: Nutrition
     /// Narrow rows and very large text put the amount under the bar: beside the name it wraps and breaks words.
     let stacked: Bool
+    /// Smaller text, in an open meal's thread.
+    var compact = false
 
     var body: some View {
-        let name = Text(tracker.nutrient.name).font(.subheadline).foregroundStyle(Theme.onSurface)
-        let amount = Text(tracker.text(for: nutrition)).font(.caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
+        let name = Text(tracker.nutrient.name).font(compact ? .caption : .subheadline).foregroundStyle(Theme.onSurface)
+        let amount = Text(tracker.text(for: nutrition)).font(compact ? .caption2 : .caption.weight(.medium)).foregroundStyle(Theme.onSurfaceMuted)
         let colour = Theme.bar(tracker.nutrient.colour)
         VStack(alignment: .leading, spacing: Theme.unit / 2) {
             if stacked {
