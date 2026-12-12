@@ -74,7 +74,8 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "the field lost the keyboard while the meal is read")
         // Within five seconds, not at once: the simulator's keyboard may go and come back at a key typed for it, and the
         // line is back above the bar once the keyboard is.
-        XCTAssertTrue(waitUntil { reading.isHittable && reading.frame.maxY <= field(app).frame.minY }, "a key typed while the meal is read took the reading line out of sight")
+        XCTAssertTrue(waitUntil { reading.isHittable && reading.frame.maxY <= field(app).frame.minY },
+                      "a key typed while the meal is read took the reading line out of sight: the line \(reading.exists ? "\(reading.frame)" : "gone"), the field \(field(app).frame), the keyboard \(app.keyboards.element.frame)")
         // The line follows the reading: once the foods are found, the model is asked again.
         let workingOut = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "reading", "Working out amounts…")).firstMatch
         XCTAssertTrue(workingOut.waitForExistence(timeout: 30), "the reading line does not follow the reading: \(reading.exists ? reading.label : "gone")")

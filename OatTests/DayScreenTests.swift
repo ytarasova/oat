@@ -368,6 +368,10 @@ private final class Held: @unchecked Sendable {
     day.cancel()
     #expect(day.dayMeals.isEmpty, "a meal was logged while its change was read")
     #expect(day.conversation.count == 1)
+    // Only a real move gives a read up: a key typed, or the app back in front on the same day, does not.
+    day.draft = "x"
+    day.checkToday()
+    #expect(day.reading && day.draft == "" && day.sendingInChat == "no a", "a key typed or the app coming to the front gave the read up")
     await gate.open()
     await sending.value
     #expect(day.conversation.count == 2)
