@@ -84,12 +84,12 @@ struct HostedReader: Sendable {
             // the cap is stopped, not made to answer: it would leave a food out or guess one.
             var asked = Set<String>(), answerNow = false
             // One whole read is bounded, not only each request: eight slow requests of thirty seconds held the bar for
-            // minutes (owner, 2026-12-11). No request starts past the deadline, and none may wait past it.
-            let deadline = Date.now.addingTimeInterval(settings.mealTimeout)
+            // minutes (owner, 2026-12-11). No request starts past the deadline, and one still running at it is stopped
+            // there. The clock is one that never jumps when the phone's time is set.
+            let deadline = ContinuousClock.now + .seconds(settings.mealTimeout)
             for _ in 0..<settings.requests {
-                let left = deadline.timeIntervalSinceNow
-                guard left > 0 else { return .failed(.timedOut) }
-                let reply = try await ask(messages, key: key, answerNow: answerNow, within: min(settings.timeout, left))
+                guard ContinuousClock.now < deadline else { return .failed(.timedOut) }
+                let reply = try await ask(messages, key: key, answerNow: answerNow, by: deadline)
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
@@ -155,16 +155,29 @@ struct HostedReader: Sendable {
     }()
 
     /// One request with the conversation so far; the model's message, or the failure it comes to. With `answerNow` the
-    /// model may not look anything up in this one. It may go `seconds` without an answer.
-    private func ask(_ messages: [Message], key: String?, answerNow: Bool, within seconds: Double) async throws -> Message {
-        var request = URLRequest(url: endpoint, timeoutInterval: seconds)
+    /// model may not look anything up in this one. It is stopped at `deadline`, the whole read's, as taking too long.
+    private func ask(_ messages: [Message], key: String?, answerNow: Bool, by deadline: ContinuousClock.Instant) async throws -> Message {
+        let left: Double = (deadline - ContinuousClock.now) / .seconds(1)
+        var request = URLRequest(url: endpoint, timeoutInterval: min(settings.timeout, left))
         request.httpMethod = "POST"
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try body(messages, answerNow: answerNow)
         let data: Data, status: Int
         do {
-            (data, status) = try await send(request)
+            // The request's own timeout counts only the time between bytes, and the session's is for one request: an
+            // answer that keeps coming slowly would pass the deadline. So the request runs against a sleep until the
+            // deadline; the first to end wins and the other is cancelled.
+            let sent = request, send = send
+            (data, status) = try await withThrowingTaskGroup(of: (Data, Int).self) { group in
+                group.addTask { try await send(sent) }
+                group.addTask {
+                    try await Task.sleep(until: deadline, clock: .continuous)
+                    throw ReadFailure.timedOut
+                }
+                defer { group.cancelAll() }
+                return try await group.next()!
+            }
         } catch {
             throw Self.failure(error)
         }
@@ -185,7 +198,8 @@ struct HostedReader: Sendable {
     /// What a transport that gave no answer comes to. Only a failure to connect is called no connection; a cancelled
     /// reading stays cancelled; anything else, a failed secure connection among them, is the service's.
     private static func failure(_ error: any Error) -> any Error {
-        if error is CancellationError { return error }
+        // A read past its deadline is already named.
+        if error is CancellationError || error is ReadFailure { return error }
         guard let error = error as? URLError else { return ReadFailure.serviceFailed }
         switch error.code {
         case .cancelled: return CancellationError()

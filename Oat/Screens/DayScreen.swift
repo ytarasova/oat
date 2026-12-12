@@ -77,16 +77,18 @@ struct Exchange: Identifiable, Equatable {
     private var readTask: Task<Reading, any Error>?
     /// Counts the reads begun or given up: an answer that comes for an earlier count is for a read given up, and is dropped.
     private var reads = 0
+    /// The words being read as the field held them, which a read given up puts back, as a refusal does.
+    private var heldWhileRead = ""
 
     /// Gives up the read that is running, when the person closes the meal it changes or moves to another day or view:
     /// its turn is no longer in sight, and the bar held until the answer looked stuck (owner, 2026-12-11: "I navigated
     /// away and the input box was locked"). The bar is free at once. A new meal's words go back to the field, as after a
     /// refusal; a change's words go with its meal, as Done drops words not sent.
     private func endRead() {
-        guard let words = sending else { return }
+        guard sending != nil else { return }
         readTask?.cancel()
         reads += 1
-        if sendingTo == nil { typed = words }
+        if sendingTo == nil { typed = heldWhileRead }
         sending = nil
     }
     /// What Oat could not do, or why it could not listen. Cleared when the person types again.
@@ -336,8 +338,9 @@ struct Exchange: Identifiable, Equatable {
         show(today)
     }
 
-    /// Shows `kind` of period around the same day.
+    /// Shows `kind` of period around the same day. The view already shown is no move: it gives no read up.
     func pick(_ kind: PeriodKind) {
+        guard kind != self.kind else { return }
         self.kind = kind
         go(to: shownDate)
         load()
@@ -403,13 +406,10 @@ struct Exchange: Identifiable, Equatable {
                 return
             }
         }
-        // A refusal is about the meal and the day it was sent from: after Done, or a move to another day or view, it is
-        // not shown where the person now is. The words go back in the field, so nothing typed is lost; but a meal closed
-        // since has dropped the words of its change, as Done does, and the field is a new meal's again.
-        let sentFrom = (openMeal, shownDate, kind)
+        // A refusal puts the words back in the field, so nothing typed is lost. A read given up never reaches here.
         func refuse(_ message: String) {
-            if changing == nil || openMeal == changing?.id { typed = held }
-            if (openMeal, shownDate, kind) == sentFrom { problem = message }
+            typed = held
+            problem = message
         }
         let answer: Reading
         if changing == nil, let recalled = recall(text) {
@@ -424,6 +424,7 @@ struct Exchange: Identifiable, Equatable {
             sendingTo = changing?.id
             step = .reading
             sending = text
+            heldWhileRead = held
             reads += 1
             let mine = reads, reader = read, sent = waiting, known = taught()
             let task = Task {
@@ -447,8 +448,6 @@ struct Exchange: Identifiable, Equatable {
         switch answer {
         case .meal(var meal):
             if let changing {
-                // Closed while it was read: the answer is for a card no longer open.
-                guard openMeal == changing.id else { return }
                 // The meal keeps the words that began it; learning keeps its dish under them. Whether the model took
                 // the words for a new meal does not matter here: the person sees the answer before it is saved.
                 meal.text = changing.text

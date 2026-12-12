@@ -280,41 +280,50 @@ actor Gate {
 
 /// Another day or view while a new meal is read gives the read up: the bar is free at once, the words are back in the
 /// field for today, and the late answer is no meal waiting.
-@MainActor @Test func movingAwayWhileAMealIsReadFreesTheBarAndKeepsTheWords() async throws {
+@MainActor @Test(.timeLimit(.minutes(1))) func movingAwayWhileAMealIsReadFreesTheBarAndKeepsTheWords() async throws {
     for toWeek in [false, true] {
         let gate = Gate()
         let day = try screen { _, _, _ in
             await gate.passed()
             return .meal(proposed)
         }
+        // As the field held them, spaces and all: a read given up puts back what a refusal would.
+        day.draft = " both "
         let sending = Task { await day.send() }
         while !day.reading { await Task.yield() }
+        // The view already shown is no move.
+        day.pick(.day)
+        #expect(day.reading, "choosing the view already shown gave the read up")
         if toWeek { day.pick(.week) } else { day.showBefore() }
         #expect(!day.reading && day.sendingInChat == nil, "the bar stays held after moving away")
         await gate.open()
         await sending.value
         day.showToday()
-        #expect(day.draft == "both", "the words of a read given up were lost")
+        #expect(day.draft == " both ", "the words of a read given up were lost or changed: \"\(day.draft)\"")
         #expect(day.conversation.isEmpty && !day.mealWaiting && day.notice == nil, "the answer to a read given up was shown")
         #expect(day.canSend)
     }
 }
 
 /// Giving a read up cancels it, so no request goes on behind the screen; and a read that fails as cancelled says nothing.
-@MainActor @Test func aReadGivenUpIsCancelled() async throws {
-    let cancelled = Gate()
+@MainActor @Test(.timeLimit(.minutes(1))) func aReadGivenUpIsCancelled() async throws {
+    // The reader's wait ends either way, cancelled or not, and says which: a read no longer cancelled fails here at once.
+    let ended = Gate(), reads = Reads()
     let day = try screen { _, _, _ in
-        do { try await Task.sleep(for: .seconds(60)) } catch {
-            await cancelled.open()
+        do { try await Task.sleep(for: .seconds(5)) } catch {
+            await reads.start()
+            await ended.open()
             throw error
         }
+        await ended.open()
         return .meal(proposed)
     }
     let sending = Task { await day.send() }
     while !day.reading { await Task.yield() }
     day.showBefore()
-    await cancelled.passed()
+    await ended.passed()
     await sending.value
+    #expect(await reads.count == 1, "the read given up was not cancelled")
     #expect(!day.reading && day.notice == nil)
 }
 

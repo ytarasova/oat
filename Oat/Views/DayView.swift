@@ -87,9 +87,9 @@ struct DayView: View {
             AccessibilityNotification.Announcement(notice).post()
             // A refused change to an open meal: the meal, kept as it was, is what the message is about.
             if let open = screen.openMeal {
-                withAnimation { scroll.scrollTo(open, anchor: .top) }
+                withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(open, anchor: .top) }
             } else if let newest = screen.conversation.last {
-                withAnimation { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
+                withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ConversationView.replyID(newest.id), anchor: .top) }
             }
         }
         // A meal opened: its header goes to the top of what shows, so the thread under it is seen without scrolling. A
@@ -107,7 +107,7 @@ struct DayView: View {
             // returned the reading line was under it: the line comes back above the bar.
             if screen.reading { return withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) } }
             guard let open = screen.openMeal else { return }
-            withAnimation {
+            withAnimation(reduceMotion ? nil : .default) {
                 if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
             }
         }

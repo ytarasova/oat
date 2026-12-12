@@ -200,6 +200,20 @@ private final class Told: @unchecked Sendable {
     #expect(replay.sent.allSatisfy { $0.timeoutInterval <= 0.2 }, "\(replay.sent.map(\.timeoutInterval))")
 }
 
+/// The bound is hard: a request still receiving at it, which its own timeout between bytes would never stop, is
+/// stopped there and the read ends as one that took too long.
+@Test(.timeLimit(.minutes(1))) func aRequestStillRunningAtTheBoundIsStopped() async throws {
+    let quick = try reader(Replay([])) { $0.mealTimeout = 0.3 }
+    let stalled = HostedReader(foods: quick.foods, settings: quick.settings, instructions: quick.instructions, requestParts: quick.requestParts,
+                               endpoint: quick.endpoint, key: quick.key, send: { _ in
+        try await Task.sleep(for: .seconds(30))
+        throw URLError(.badServerResponse)
+    })
+    let began = ContinuousClock.now
+    #expect(try await stalled.read("a bowl of oats", waiting: nil, taught: []) == .failed(.timedOut))
+    #expect(ContinuousClock.now - began < .seconds(5), "the read went on past the time one meal may take")
+}
+
 @Test func aLookupWhoseWordsAreAJSONListStillFindsTheFood() async throws {
     // A model has sent `{"words": "[\"banana\"]"}`: the brackets and quotes are dropped as punctuation, never read as syntax.
     let replay = Replay([ok(try lookup(#"["banana"]"#, call: "call_list")), ok(try answer([(5, 120, false, "a banana")]))])

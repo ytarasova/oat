@@ -33,9 +33,13 @@ Photos, suggestions and Apple Health are not built yet.
    then "Working out amounts…" (with Reduce
    Motion on, the words alone). A reading can take a few seconds; until the
    answer comes the bar is empty and faded and cannot be typed in, and send
-   and the microphone are off. If the meal cannot be read, a message says
-   why and your words are back in the bar. The bar grows to show a long meal
-   whole.
+   and the microphone are off; the bar itself shows the same line. If the
+   meal cannot be read, a message says why and your words are back in the
+   bar. A reading that takes longer than about 45 seconds ends with "Oat
+   could not read that. Try again." Moving to another day or view gives the
+   reading up and frees the bar at once, with your words back in it; so does
+   Done on a meal you were changing, and there the words of the change are
+   dropped. The bar grows to show a long meal whole.
    To say it instead, tap the microphone beside the send arrow. The first time,
    the phone asks to allow the microphone and speech recognition. While Oat
    listens, "Listening. Your words appear in the field." shows above the
