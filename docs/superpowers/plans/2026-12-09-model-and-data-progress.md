@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 09:37 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 09:45 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-12 09:04 UTC
 
@@ -17,6 +17,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 
 - Apple Health (you, 2026-12-11: "yes, apple health next"): it needs the HealthKit capability in the app's signing, which is your Apple developer account. May the run build to your phone once with that capability switched on, to see whether your free Personal Team allows it? Yes or no. It holds the phone test of Apple Health only; the code and the simulator walk go on without it.
 - The title on the waiting meal, distinct short names at the price of longer ones, a title left as it was when a food is removed by hand (the title PR's three questions), and whether "Working out amounts…" breaks your words ruling. Hold nothing.
+- The real model does not read every test meal (UC11): on the final code, `make match` gave 42 of 51 in its one run, with no refusals; earlier runs gave 46 and 40. The answers differ from run to run: this time "a bowl of oats with milk" came back with 122 g of milk against a range ending at 120, and two sandwiches came back as one ready-made sandwich. Is that good enough to stop here, or should the run work on the misses (the instructions, the ranges, or a stronger model)? Say which. Holds nothing built so far.
 - PR #19's three questions (a misheard "diet coke" read as regular cola and food-word hints for speech; a model still looking at the cap stays refused; the seven rows the model misses left as they are). Hold nothing.
 - Try the build of main `9fd5d67` on your phone (installed 2026-12-12): your locked bar was never reproduced by the run, and the app not coming to rest on iOS 26.2 was fixed by a guess with one CI run as proof, so whether the bar still locks or the app still feels stuck is yours to say. The reading row now shows the system's spinner in place of three dots. Holds nothing.
 - PR #21's four questions (https://github.com/ytarasova/oat/pull/21): "Working out amounts…" under your words ruling; the reading words shown twice; the empty stretch of the top card at the largest text; the calendar or Settings giving a change's reading up. Hold nothing.
@@ -33,7 +34,7 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- The whole goal's evidence, `evidence/goal.md`, on main `9fd5d67`: a Sonnet 5.5 context in worktrees `lock` (final code, frames) and `state`; it runs `make match` once on the owner's key. 1h
+Nothing is in flight.
 
 
 ## What is left
@@ -46,7 +47,7 @@ time left, read again at every state change.
 | Apple Health (owner, 2026-12-11: "yes, apple health next"): its own intent, spec and plan from the first intent's lines (logged nutrition written, weight and activity read, a deleted meal gone from both). Both branches it waited on are landed (PR #20 `40d37fd`, PR #21 `9fd5d67`). It is a goal of its own, outside this one | the owner's yes on the signing trial for the phone test | 1d |
 | The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"). Two walks at once on this Mac cut each other's builds off (`** BUILD INTERRUPTED **`), so it needs separate build folders first | nothing | 2h |
 | Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
-| The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
+| The whole: `evidence/goal.md` is written on main `9fd5d67` and check-goal accepts it. Left is the owner's reading of what it does not prove | the owner | 0m |
 
 ## Steps
 
@@ -219,3 +220,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-12 08:25 UTC: PR #21: a02d821 pushed (reading line kept above the bar on any change of room; walks capped at 25 min). CI run on 0a80ceb also showed the app never idle on iOS 26.2 (34 stalls of 60 s; main has none): cause not found, a fresh read is looking. Not landed.
 - 2026-12-12 08:38 UTC: PR #21: fc6f78c pushed (reading row uses the system spinner, no animated scroll), a guess at the never-idle fault on iOS 26.2; a fresh read found no proven cause. CI and the local walk running. Not landed.
 - 2026-12-12 09:37 UTC: PR #21 merged as 9fd5d67 (CI on fc6f78c: 312 unit tests, walk 6 of 6, no never-at-rest waits) and main installed on the owner's phone. Closing evidence being written.
+- 2026-12-12 09:45 UTC: Closing evidence evidence/goal.md written on 9fd5d67; check-goal ok. make match on final code: 42 of 51, no refusals (UC11 not fully proven; put to the owner). Nothing in flight.
