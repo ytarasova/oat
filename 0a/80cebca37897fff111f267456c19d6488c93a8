@@ -1,0 +1,31 @@
+Oat/Screens/DayScreen.swift
+  s_cd5fe627c20071::t_165cd3b26ce058 80-81,88,91,341,343,409,411-412,427
+Oat/Services/HostedReader.swift
+  s_cd5fe627c20071::t_27aa013e39c1ea 87-89,91-92,158-161,168-180,201-202
+Oat/Views/DayView.swift
+  s_cd5fe627c20071::t_4876c1b47f4625 90,92,110
+OatTests/DayScreenTests.swift
+  s_cd5fe627c20071::t_8de44625170074 283,290-291,294-296,302,309-311,313-315,318,324,326
+OatTests/HostedReaderTests.swift
+  s_cd5fe627c20071::t_e092e9f64e9957 203-216
+README.md
+  s_cd5fe627c20071::t_5684dd8f31a6f3 36-42
+data/README.md
+  s_cd5fe627c20071::t_093cc8cbaf6007 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a80cebca37897fff111f267456c19d6488c93a8",
+  "prompts": {},
+  "sessions": {
+    "s_cd5fe627c20071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_cd5fe627c20071",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
