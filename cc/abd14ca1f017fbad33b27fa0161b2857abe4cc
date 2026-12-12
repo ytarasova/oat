@@ -1,0 +1,21 @@
+DESIGN.md
+  s_8cff985d6a8bab::t_bfdae563ee1f47 529-531
+Oat/Views/SettingsView.swift
+  s_8cff985d6a8bab::t_b4039880ceda4c 103-104,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ccabd14ca1f017fbad33b27fa0161b2857abe4cc",
+  "prompts": {},
+  "sessions": {
+    "s_8cff985d6a8bab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8cff985d6a8bab",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
