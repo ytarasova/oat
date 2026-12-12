@@ -157,11 +157,11 @@ def main(argv):
     if not key:
         sys.exit("no key: set OPENROUTER_API_KEY")
     with open(foods_path, newline="") as file:
-        foods = [(int(row["id"]), row["name"]) for row in csv.DictReader(file, delimiter="\t")]
+        foods = [(int(row["id"]), row["name"]) for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)]
     done = {}
     if os.path.exists(out_path):
         with open(out_path, newline="") as file:
-            done = {int(row["id"]): row["short_name"] for row in csv.DictReader(file, delimiter="\t")}
+            done = {int(row["id"]): row["short_name"] for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)}
     left = [food for food in foods if food[0] not in done]
     batches = [left[start:start + BATCH] for start in range(0, len(left), BATCH)]
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -171,7 +171,8 @@ def main(argv):
     apart(foods, done, model, key)
     # In the foods file's order, so the file reads beside it and a rerun changes no line it need not.
     with open(out_path, "w", newline="") as file:
-        writer = csv.writer(file, delimiter="\t", lineterminator="\n")
+        # No quoting: the build reads the file as plain tab-separated lines, and a name holds neither tab nor line break.
+        writer = csv.writer(file, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE, quotechar=None)
         writer.writerow(["id", "short_name"])
         for i, _ in foods:
             if i in done:

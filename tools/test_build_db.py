@@ -290,8 +290,8 @@ class BuildDb(unittest.TestCase):
             with self.subTest(what=what):
                 self.assert_names({"short_names.tsv": short}, *words)
         self.assertEqual(query({"short_names.tsv": SHORT.replace("Oats, dry", "x" * 40)}, "select length(short_name) from food where id = 2"), [(40,)])
-        # The script that writes the file quotes a name holding an inch mark, as a csv writer does: it is read back plain.
-        self.assertEqual(query({"short_names.tsv": SHORT.replace("Oats, dry", '"Oats, 1/8"" cut"')}, "select short_name from food where id = 2"), [('Oats, 1/8" cut',)])
+        # A name holding an inch mark is read as it stands: no cell of the file is quoted.
+        self.assertEqual(query({"short_names.tsv": SHORT.replace("Oats, dry", 'Oats, 1/8" cut')}, "select short_name from food where id = 2"), [('Oats, 1/8" cut',)])
 
     def test_portion_for_unknown_food_fails(self):
         result, _ = build({"portions.tsv": PORTIONS + "99\t1 cup\t200\n"})

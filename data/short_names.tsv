@@ -1158,9 +1158,9 @@ id	short_name
 168668	Chuck arm roast, choice, 1/8 fat
 168669	Chuck pot roast, choice, 1/8 in fat
 168670	Chuck arm roast, select, 1/8 fat
-168671	"Braised chuck, choice, 1/8"" fat"
+168671	Braised chuck, choice, 1/8" fat
 168672	Select chuck roast, raw
-168673	"Braised chuck, select, 1/8"" fat"
+168673	Braised chuck, select, 1/8" fat
 168674	Roasted chuck eye roast
 168675	Choice beef rib, raw
 168676	Broiled beef ribs
@@ -1185,12 +1185,12 @@ id	short_name
 168695	Broiled round, full cut
 168696	Bottom round roast beef
 168697	Choice bottom round steak, 1/8 fat
-168698	"Braised round steak, choice, 1/8"" fat"
+168698	Braised round steak, choice, 1/8" fat
 168699	Choice bottom round roast beef
 168700	Select bottom round steak, 1/8 fat
 168701	Raw eye of round roast, lean and fat
 168702	Eye of round roast beef, choice
-168703	"Eye of round roast, 1/8"" fat, raw"
+168703	Eye of round roast, 1/8" fat, raw
 168704	Eye of round roast beef, select
 168705	Beef tip round, select, raw
 168706	Beef tip round roast, select
@@ -1199,7 +1199,7 @@ id	short_name
 168709	Braised top round beef, choice grade
 168710	Top round steak, choice, broiled
 168711	Top round beef, lean and fat, pan-fried
-168712	"Top round steak, 1/8"" fat trim"
+168712	Top round steak, 1/8" fat trim
 168713	Braised top round beef, 1/8 in fat
 168714	Raw brisket, fat trimmed
 168715	Choice porterhouse steak, raw
@@ -1216,7 +1216,7 @@ id	short_name
 168726	Top sirloin steak, lean and fat, raw
 168727	Broiled top sirloin
 168728	Top sirloin, raw
-168729	"Top sirloin steak, 1/8"" fat, broiled"
+168729	Top sirloin steak, 1/8" fat, broiled
 168730	Roast beef chuck
 168731	Grilled beef shoulder steak, choice
 168732	Beef shoulder steak, grilled
@@ -1919,7 +1919,7 @@ id	short_name
 169429	Raw grass-fed strip steak
 169430	Raw choice beef
 169431	Raw select beef
-169432	"Braised brisket, flat, select, 1/8"" fat"
+169432	Braised brisket, flat, select, 1/8" fat
 169433	Raw flank steak, lean and fat, choice
 169434	Braised beef flank, lean and fat
 169435	Choice flank steak, lean and fat
@@ -1927,7 +1927,7 @@ id	short_name
 169437	Raw rib eye lean
 169438	Broiled rib eye lean
 169439	Rib short ribs, lean and fat, choice
-169440	"Braised brisket, flat, choice, 0"" fat"
+169440	Braised brisket, flat, choice, 0" fat
 169441	Raw beef shank
 169442	Simmered beef shank
 169443	Porterhouse steak, lean only, choice
@@ -1975,13 +1975,13 @@ id	short_name
 169485	Raw beef, choice grade
 169486	Choice beef, 1/8 in fat, cooked
 169487	Raw beef, select grade
-169488	"Braised brisket, flat, 1/8"", all grades"
+169488	Braised brisket, flat, 1/8", all grades
 169489	Raw brisket point
 169490	Braised brisket point
 169491	Raw chuck arm roast
 169492	Chuck pot roast, select, 1/8 in fat
 169493	Chuck roast, all grades, raw
-169494	"Braised chuck, all grades, 1/8"" fat"
+169494	Braised chuck, all grades, 1/8" fat
 169495	Choice chuck roast, raw
 169496	Roast beef chuck eye, lean, choice
 169497	Roast beef chuck eye, lean, select
@@ -2007,8 +2007,8 @@ id	short_name
 169517	Raw full cut round
 169518	Broiled full cut round
 169519	Bottom round steak, 1/8 fat
-169520	"Braised round steak, 1/8"" fat"
-169521	"Braised round steak, select, 1/8"" fat"
+169520	Braised round steak, 1/8" fat
+169521	Braised round steak, select, 1/8" fat
 169522	Select bottom round roast beef
 169523	Raw eye of round
 169524	Roast eye of round
@@ -2695,7 +2695,7 @@ id	short_name
 170205	Raw beef Denver steak
 170206	Choice beef, trimmed, cooked
 170207	Select beef, trimmed, cooked
-170208	"Cooked beef, lean, 0"" fat"
+170208	Cooked beef, lean, 0" fat
 170209	Choice lean beef, cooked
 170210	Braised beef brisket, lean
 170211	Braised beef brisket, fatty
@@ -3098,7 +3098,7 @@ id	short_name
 170608	Denver cut steak, lean, choice, raw
 170609	Beef, lean only, cooked
 170610	Cooked lean beef
-170611	"Braised whole brisket, 0"" fat"
+170611	Braised whole brisket, 0" fat
 170612	Braised lean beef brisket
 170613	Braised flat brisket
 170614	Chuck pot roast, select, fat trimmed
@@ -3130,7 +3130,7 @@ id	short_name
 170640	Beef tenderloin steak, with fat
 170641	Beef tenderloin steak, lean
 170642	Grilled beef tenderloin, lean only
-170643	"Grilled beef tenderloin steak, 0"" fat"
+170643	Grilled beef tenderloin steak, 0" fat
 170644	Vanilla pudding, dry mix
 170645	Apricot jam
 170646	Pancake syrup, 2% maple, potassium
@@ -4230,7 +4230,7 @@ id	short_name
 171740	Wagyu rib steak, marble 4/5, raw
 171741	Wagyu rib steak, marble 9, raw
 171742	Raw Wagyu beef steak
-171743	"Top round steak, 0"" fat trim"
+171743	Top round steak, 0" fat trim
 171744	Select top round roast, raw
 171745	Eye of round roast, raw
 171746	Raw eye of round roast, lean only
@@ -4290,7 +4290,7 @@ id	short_name
 171800	Baked 80% lean meatloaf
 171801	Baked 75% lean meatloaf
 171802	Beef rib, lean, select
-171803	"Raw beef tenderloin steak, 1/8"" fat"
+171803	Raw beef tenderloin steak, 1/8" fat
 171804	Beef top sirloin steak, raw
 171805	Select lean beef top loin, grilled
 171806	Select bottom round, lean only
@@ -4305,7 +4305,7 @@ id	short_name
 171815	Top round steak
 171816	Top round steak, lean, raw
 171817	Arm pot roast, lean only, choice
-171818	"Braised brisket, flat, lean, 1/8"""
+171818	Braised brisket, flat, lean, 1/8"
 171819	Beef eye of round roast, choice, raw
 171820	Choice top round steak, lean, raw
 171821	Wonton soup
@@ -4966,25 +4966,25 @@ id	short_name
 172476	Raw tofu
 172477	Boiled salted winged beans
 172478	Raw veal rib roast
-172479	"Lamb, raw, trimmed to 1/4"" fat"
+172479	Lamb, raw, trimmed to 1/4" fat
 172480	Lamb, cooked, 1/4 inch fat
-172481	"Lamb foreshank, 1/4"" fat trim, raw"
+172481	Lamb foreshank, 1/4" fat trim, raw
 172482	Braised lamb foreshank, choice
 172483	Raw lean lamb foreshank
 172484	Braised lamb foreshank, lean, choice
-172485	"Roast lamb shank half, 1/4"" fat"
+172485	Roast lamb shank half, 1/4" fat
 172486	Raw lean lamb leg
 172487	Roast lean lamb leg
-172488	"Lamb leg sirloin, 1/4"" fat, raw"
-172489	"Lamb loin, lean and fat, 1/4"" trim"
+172488	Lamb leg sirloin, 1/4" fat, raw
+172489	Lamb loin, lean and fat, 1/4" trim
 172490	Roast lamb loin, 1/4 inch fat
 172491	Raw lean lamb loin
-172492	"Lamb loin, lean only, 1/4"" trim"
+172492	Lamb loin, lean only, 1/4" trim
 172493	Lamb rib, lean only
 172494	Lean lamb rib
 172495	Roast lamb rib, lean only
 172496	Lamb shoulder whole, 1/4 inch fat, raw
-172497	"Braised lamb shoulder, 1/4"" fat"
+172497	Braised lamb shoulder, 1/4" fat
 172498	Lamb shoulder, lean only, choice
 172499	Roast lamb shoulder, whole, lean
 172500	Raw lamb arm shoulder
@@ -5032,23 +5032,23 @@ id	short_name
 172542	Raw veal thymus
 172543	Braised veal thymus
 172544	Broiled ground lamb
-172545	"Lamb, raw, trimmed to 1/8"" fat"
+172545	Lamb, raw, trimmed to 1/8" fat
 172546	Lamb, cooked, 1/8 inch fat
-172547	"Lamb foreshank, 1/8"" fat trim, raw"
+172547	Lamb foreshank, 1/8" fat trim, raw
 172548	Roast lamb leg shank
-172549	"Lamb leg sirloin, 1/8"" fat, raw"
-172550	"Roast lamb leg sirloin, 1/8"" fat"
+172549	Lamb leg sirloin, 1/8" fat, raw
+172550	Roast lamb leg sirloin, 1/8" fat
 172551	Lamb loin, 1/8 inch fat, raw
-172552	"Roast lamb rib, 1/8"" fat trim"
+172552	Roast lamb rib, 1/8" fat trim
 172553	Lamb shoulder, choice, trimmed, raw
-172554	"Braised lamb shoulder, 1/8"" fat"
-172555	"Lamb shoulder, lean and fat, 1/8"" trim"
+172554	Braised lamb shoulder, 1/8" fat
+172555	Lamb shoulder, lean and fat, 1/8" trim
 172556	Lamb shoulder blade, choice, raw
 172557	Braised lamb shoulder blade
 172558	Choice lamb shoulder, broiled
 172559	Roast lamb shoulder blade
 172560	Frozen whole lamb leg, lean and fat
-172561	"Frozen New Zealand lamb, 1/8"" fat"
+172561	Frozen New Zealand lamb, 1/8" fat
 172562	Lamb loin, frozen, raw
 172563	Frozen New Zealand lamb loin
 172564	Bison top sirloin, raw
@@ -5145,7 +5145,7 @@ id	short_name
 172655	Lamb leg, trotter off, bone-in
 172656	Australian lamb, seam fat
 172657	Raw lamb fat
-172658	"Roast Australian lamb, 1/8"" fat"
+172658	Roast Australian lamb, 1/8" fat
 172659	Australian lamb leg, 1/8 in fat, raw
 172660	Lamb tenderloin, raw, lean and fat
 172661	Grilled lamb rib chop, lean
@@ -5617,7 +5617,7 @@ id	short_name
 173127	Beef tip round roast, select, lean
 173128	Brisket flat, lean and fat, choice, raw
 173129	Brisket flat, lean and fat, select, raw
-173130	"Braised brisket, flat, 1/8"", choice"
+173130	Braised brisket, flat, 1/8", choice
 173131	94% fat free microwave popcorn
 173132	Snickers double chocolate bar
 173133	Kudos peanut butter bar
@@ -6499,7 +6499,7 @@ id	short_name
 174009	Beef top loin steak, select, 1/8 fat
 174010	Beef top loin steak, choice, 1/8 fat
 174011	Beef top loin steak, lip-on, 1/8 fat
-174012	"Raw beef, lean, 1/8"" fat trim"
+174012	Raw beef, lean, 1/8" fat trim
 174013	Beef, lean only, choice, cooked
 174014	Raw beef, lean and fat, no trim
 174015	Raw beef, lean only, no fat
@@ -6537,7 +6537,7 @@ id	short_name
 174047	Braised brisket, flat, lean, all grades
 174048	Brisket flat, lean only, raw
 174049	Eye of round, 1/8 inch fat, raw
-174050	"Beef chuck pot roast, trimmed 1/8"" fat"
+174050	Beef chuck pot roast, trimmed 1/8" fat
 174051	Raw beef pot roast
 174052	Beef bottom round roast, cooked
 174053	Beef bottom round steak, braised
@@ -6799,22 +6799,22 @@ id	short_name
 174309	Choice lamb, 1/4 in fat, raw
 174310	Lamb, choice, trimmed to 1/4 in fat
 174311	Lamb leg, choice, 1/4 in fat, raw
-174312	"Roast lamb leg, 1/4"" fat"
+174312	Roast lamb leg, 1/4" fat
 174313	Lamb leg, choice, lean, 1/4 in fat
 174314	Lean roast lamb leg
-174315	"Lamb leg shank, 1/4"" fat, raw"
-174316	"Roast lamb leg sirloin, 1/4"" fat"
+174315	Lamb leg shank, 1/4" fat, raw
+174316	Roast lamb leg sirloin, 1/4" fat
 174317	Lean lamb leg sirloin, raw
 174318	Lean roast lamb leg sirloin
 174319	Lamb loin, 1/4 inch fat, raw
 174320	Lean roast lamb loin
 174321	Lamb rib, lean and fat, 1/4 in trim
-174322	"Lamb rib, 1/4"" fat"
-174323	"Roast lamb rib, 1/4"" fat trim"
-174324	"Lamb shoulder, lean and fat, 1/4"" trim"
-174325	"Roast lamb shoulder, 1/4"" trim"
-174326	"Lamb shoulder, choice, 1/4"" fat, raw"
-174327	"Lamb shoulder, lean, 1/4"" fat, braised"
+174322	Lamb rib, 1/4" fat
+174323	Roast lamb rib, 1/4" fat trim
+174324	Lamb shoulder, lean and fat, 1/4" trim
+174325	Roast lamb shoulder, 1/4" trim
+174326	Lamb shoulder, choice, 1/4" fat, raw
+174327	Lamb shoulder, lean, 1/4" fat, braised
 174328	Broiled lamb shoulder, lean and fat
 174329	Roast lamb shoulder arm, trimmed
 174330	Lean lamb arm shoulder, raw
@@ -6860,17 +6860,17 @@ id	short_name
 174370	Ground lamb, raw
 174371	Braised lamb foreshank, 1/8 fat
 174372	Lamb leg, choice, 1/8 in fat, raw
-174373	"Roast lamb leg, 1/8"" fat"
-174374	"Lamb leg shank, 1/8"" fat, raw"
-174375	"Lamb loin, lean and fat, 1/8"" trim"
+174373	Roast lamb leg, 1/8" fat
+174374	Lamb leg shank, 1/8" fat, raw
+174375	Lamb loin, lean and fat, 1/8" trim
 174376	Roast lamb loin, 1/8 inch fat
 174377	Lamb rib, lean and fat, 1/8 in trim
-174378	"Lamb rib, 1/8"" fat"
-174379	"Roast lamb shoulder, 1/8"" trim"
+174378	Lamb rib, 1/8" fat
+174379	Roast lamb shoulder, 1/8" trim
 174380	Lamb shoulder arm, 1/8 inch fat, raw
-174381	"Braised lamb arm shoulder, 1/8"" fat"
-174382	"Lamb arm shoulder, 1/8"" trim"
-174383	"Roast lamb arm shoulder, 1/8"" trim"
+174381	Braised lamb arm shoulder, 1/8" fat
+174382	Lamb arm shoulder, 1/8" trim
+174383	Roast lamb arm shoulder, 1/8" trim
 174384	Lamb, raw, fat trimmed
 174385	Lamb, trimmed to 1/8 in fat, cooked
 174386	NZ lamb foreshank, raw
@@ -6905,9 +6905,9 @@ id	short_name
 174415	Lamb chop, lean and fat, grilled
 174416	Lean lamb rack, raw
 174417	Australian lamb shoulder arm, raw
-174418	"Braised Australian lamb arm, 1/8"" fat"
+174418	Braised Australian lamb arm, 1/8" fat
 174419	Australian lamb arm shoulder, lean, raw
-174420	"Australian lamb arm, lean, 1/8"" fat"
+174420	Australian lamb arm, lean, 1/8" fat
 174421	Ground bison, raw
 174422	Pan-broiled ground bison
 174423	Broiled bison top sirloin
@@ -7246,7 +7246,7 @@ id	short_name
 174756	Extra-lean ground beef, browned
 174757	Beef with fat, raw
 174758	Beef, lean with 1/8 in fat, raw
-174759	"Cooked beef, lean, 1/8"" fat"
+174759	Cooked beef, lean, 1/8" fat
 174760	Beef, lean, fat fully trimmed, raw
 174761	Beef rib, lean, choice
 174762	Raw beef tenderloin, lean, 1/8 in fat
