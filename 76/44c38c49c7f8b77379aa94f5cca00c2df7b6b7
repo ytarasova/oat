@@ -1,0 +1,23 @@
+DESIGN.md
+  s_3da0fa73a2b0b9::t_ec78fa12a02ae8 516-536,544-545
+README.md
+  s_3da0fa73a2b0b9::t_3760eb9a95ba5d 13-15,92-96,223-253,328-334,370-374,415-416
+docs/superpowers/specs/2026-12-12-apple-health-design.md
+  s_3da0fa73a2b0b9::t_636d01d9fbe9d3 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7644c38c49c7f8b77379aa94f5cca00c2df7b6b7",
+  "prompts": {},
+  "sessions": {
+    "s_3da0fa73a2b0b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3da0fa73a2b0b9",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
