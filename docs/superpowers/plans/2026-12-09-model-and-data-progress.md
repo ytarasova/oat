@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 15:24 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 17:10 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-12 09:04 UTC
 
@@ -15,7 +15,7 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
-- Apple Health (you, 2026-12-11: "yes, apple health next"): it needs the HealthKit capability in the app's signing, which is your Apple developer account. May the run build to your phone once with that capability switched on, to see whether your free Personal Team allows it? Yes or no. It holds the phone test of Apple Health only; the code and the simulator walk go on without it.
+- Answered 2026-12-12, nothing waits here: Apple Health may be built to your phone once with HealthKit switched on in signing ("Yes, go ahead"); it writes nutrition only for now ("Write only for now"); it is offered after a logged meal, with a switch in Settings ("Ask at first meal"). A day's ring counts the main five only ("Main five only"), after your "there is no way to close the rings though" and "it is nearly impossible".
 - The title on the waiting meal, distinct short names at the price of longer ones, a title left as it was when a food is removed by hand (the title PR's three questions), and whether "Working out amounts…" breaks your words ruling. Hold nothing.
 - The real model does not read every test meal (UC11): on the final code, `make match` gave 42 of 51 in its one run, with no refusals; earlier runs gave 46 and 40. The answers differ from run to run: this time "a bowl of oats with milk" came back with 122 g of milk against a range ending at 120, and two sandwiches came back as one ready-made sandwich. Is that good enough to stop here, or should the run work on the misses (the instructions, the ranges, or a stronger model)? Say which. Holds nothing built so far.
 - PR #19's three questions (a misheard "diet coke" read as regular cola and food-word hints for speech; a model still looking at the cap stays refused; the seven rows the model misses left as they are). Hold nothing.
@@ -44,7 +44,7 @@ time left, read again at every state change.
 
 | Step | Waits on | Time left |
 | --- | --- | --- |
-| Apple Health (owner, 2026-12-11: "yes, apple health next"): its own intent, spec and plan from the first intent's lines (logged nutrition written, weight and activity read, a deleted meal gone from both). Both branches it waited on are landed (PR #20 `40d37fd`, PR #21 `9fd5d67`). It is a goal of its own, outside this one | the owner's yes on the signing trial for the phone test | 1d |
+| Apple Health (owner, 2026-12-11: "yes, apple health next"): its own intent, spec and plan from the first intent's lines (logged nutrition written, weight and activity read, a deleted meal gone from both). Both branches it waited on are landed (PR #20 `40d37fd`, PR #21 `9fd5d67`). It is a goal of its own, outside this one. Started 2026-12-12 on the owner's answers: branch `feat/apple-health`, stacked on `fix/ring-main-five` (the ring counting the main five), spec `docs/superpowers/specs/2026-12-12-apple-health-design.md` on that branch; write only, no reads | the build, its walk and one build to the phone | 1d |
 | The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"). Two walks at once on this Mac cut each other's builds off (`** BUILD INTERRUPTED **`), so it needs separate build folders first | nothing | 2h |
 | The whole: `evidence/goal.md` is written on main `9fd5d67` and check-goal accepts it. Left is the owner's reading of what it does not prove | the owner | 0m |
 
@@ -221,3 +221,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-12 09:37 UTC: PR #21 merged as 9fd5d67 (CI on fc6f78c: 312 unit tests, walk 6 of 6, no never-at-rest waits) and main installed on the owner's phone. Closing evidence being written.
 - 2026-12-12 09:45 UTC: Closing evidence evidence/goal.md written on 9fd5d67; check-goal ok. make match on final code: 42 of 51, no refusals (UC11 not fully proven; put to the owner). Nothing in flight.
 - 2026-12-12 15:24 UTC: PR #14 merged as 41371a0 on the owner's word (2026-12-12: 'merge it'), after main was merged into it and CI passed. No PR is open.
+- 2026-12-12 17:10 UTC: Owner answered on 2026-12-12: ring counts the main five; Apple Health writes only, offered after a logged meal with a Settings switch; one phone build with HealthKit in signing allowed. Ring fix on fix/ring-main-five (fb158ec), Apple Health started on feat/apple-health.
