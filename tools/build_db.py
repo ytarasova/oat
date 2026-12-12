@@ -17,6 +17,8 @@ import tempfile
 KINDS = ("reach", "limit", "reference")
 # The unit strings a nutrient may be written to Apple Health in. HealthKit stops the app on one it does not know.
 HEALTH_UNITS = ("g", "mg", "mcg", "kcal")
+# A unit HealthKit spells another way than the data does; every other unit is spelled the same.
+HEALTH_SPELLING = {"µg": "mcg"}
 # Every setting that must be present: its kind (a positive number, whole or not, or any text) and who reads it.
 # A missing or bad one would only show as a crash once read, so the build refuses it here.
 APP = "the app reads it"
@@ -155,6 +157,12 @@ def fill(src, db):
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_type '{health_type}' and health_unit '{health_unit}'; give both or neither")
         if health_unit and health_unit not in HEALTH_UNITS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_unit '{health_unit}', not one of {', '.join(HEALTH_UNITS)}")
+        # The amount goes to Health as it is, so the two units must be the same size: a row in mg written as g
+        # would put a thousand times too much in Health.
+        same_size = HEALTH_SPELLING.get(n["unit"], n["unit"])
+        if health_unit and health_unit != same_size:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has unit '{n['unit']}' and health_unit '{health_unit}'; "
+                     f"they must be the same size, so health_unit must be '{same_size}'")
     # A ring with nothing to count is empty on every day.
     if not any(groups[n["group"]][2] and n["kind"] != "reference" for n in nutrients):
         sys.exit("groups.tsv: no group with in_ring 1 holds a nutrient to reach or limit, so a day's ring would count nothing")

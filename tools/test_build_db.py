@@ -54,7 +54,7 @@ def query(files, sql):
 
 class BuildDb(unittest.TestCase):
     def test_changed_target_name_and_unit_reach_the_table(self):
-        changed = NUTRIENTS.replace("Protein\tg\tMain\treach\t50", "Eiweiss\tmg\tMain\treach\t60")
+        changed = NUTRIENTS.replace("Protein\tg\tMain\treach\t50", "Eiweiss\tmg\tMain\treach\t60").replace(PROTEIN_IN_HEALTH, PROTEIN_IN_HEALTH.replace("\tg\n", "\tmg\n"))
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
 
     def test_the_health_type_and_unit_reach_the_table_and_a_row_without_them_has_none(self):
@@ -66,6 +66,15 @@ class BuildDb(unittest.TestCase):
                       "green\tHKQuantityTypeIdentifierDietaryProtein\tgrams\n"):
             with self.subTest(cells=cells):
                 self.assert_names({"nutrients.tsv": NUTRIENTS.replace(PROTEIN_IN_HEALTH, cells)}, "nutrients.tsv line 2", "protein", "health_unit")
+
+    def test_a_health_unit_of_another_size_than_the_unit_names_file_and_line(self):
+        self.assert_names({"nutrients.tsv": NUTRIENTS.replace(PROTEIN_IN_HEALTH, PROTEIN_IN_HEALTH.replace("\tg\n", "\tmg\n"))},
+                          "nutrients.tsv line 2", "protein", "same size", "health_unit must be 'g'")
+        vitamin = "vitaminA\t1106\tVitamin A\tµg\tMain\treach\t900\t\tHKQuantityTypeIdentifierDietaryVitaminA\t"
+        foods = {"foods.tsv": "id\tname\tprotein\tsodium\tvitaminA\n1\tEgg, whole\t12.5\t\t1\n", "short_names.tsv": ONLY_EGG}
+        self.assert_names({"nutrients.tsv": NUTRIENTS + vitamin + "mg\n", **foods}, "nutrients.tsv line 4", "vitaminA", "health_unit must be 'mcg'")
+        self.assertEqual(query({"nutrients.tsv": NUTRIENTS + vitamin + "mcg\n", **foods}, "select unit, health_unit from nutrient where key='vitaminA'"),
+                         [("µg", "mcg")])
 
     def test_added_nutrient_appears_in_file_order(self):
         nutrients = NUTRIENTS + IRON
