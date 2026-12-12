@@ -3,7 +3,7 @@
 usage: build_db.py <data folder> <out.sqlite>
 
 Tables: nutrient_group (a card on the day: its name, its order and how many nutrients sit side by side on it),
-nutrient (what Oat can track, with its default daily target), food (its table name and the short name a person reads), food_nutrient (per 100 g;
+nutrient (what Oat can track, with its default daily target and the Apple Health type and unit it is saved as), food (its table name and the short name a person reads), food_nutrient (per 100 g;
 no row means USDA has no value, which is unknown, not zero), portion (a named amount of one food in grams),
 setting (the limits, the food amount label, the model's name and the limits on asking it), and food_search, a full-text index of food names. The app opens the file read-only.
 """
@@ -15,6 +15,8 @@ import sys
 import tempfile
 
 KINDS = ("reach", "limit", "reference")
+# The unit strings a nutrient may be written to Apple Health in. HealthKit stops the app on one it does not know.
+HEALTH_UNITS = ("g", "mg", "mcg", "kcal")
 # Every setting that must be present: its kind (a positive number, whole or not, or any text) and who reads it.
 # A missing or bad one would only show as a crash once read, so the build refuses it here.
 APP = "the app reads it"
@@ -113,7 +115,7 @@ def fill(src, db):
             in_ring integer not null check (in_ring in (0, 1)));
         create table nutrient (key text primary key, name text not null, unit text not null, grp text not null references nutrient_group,
             position integer not null, kind text not null check (kind in ('reach', 'limit', 'reference')),
-            target real not null, colour text not null);
+            target real not null, colour text not null, health_type text not null, health_unit text not null);
         create table food (id integer primary key, name text not null, short_name text not null);
         create table food_nutrient (food integer not null references food, nutrient text not null references nutrient,
             amount real not null, primary key (food, nutrient)) without rowid;
@@ -122,8 +124,8 @@ def fill(src, db):
         create index portion_food on portion (food);
         create virtual table food_search using fts5(name, content='food', content_rowid='id', tokenize='porter unicode61');
     """)
-    nutrient_rows = rows(f"{src}/nutrients.tsv", ("key", "name", "unit", "group", "kind", "target", "colour"),
-                         optional=("colour",), filled=("key", "name", "unit", "group"))
+    nutrient_rows = rows(f"{src}/nutrients.tsv", ("key", "name", "unit", "group", "kind", "target", "colour", "health_type", "health_unit"),
+                         optional=("colour", "health_type", "health_unit"), filled=("key", "name", "unit", "group"))
     nutrients = [n for _, n in nutrient_rows]
     groups = {}
     for position, (line, g) in enumerate(rows(f"{src}/groups.tsv", ("name", "per_row", "in_ring"), filled=("name", "per_row", "in_ring"))):
@@ -147,8 +149,15 @@ def fill(src, db):
         # A target of zero makes every share of it meaningless.
         if positive(n["target"], float) is None:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has target '{n['target']}', not a number above zero")
-    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
-                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
+        # Both, or neither: a type with no unit, or a unit with no type, cannot be written to Health.
+        health_type, health_unit = n["health_type"] or "", n["health_unit"] or ""
+        if bool(health_type) != bool(health_unit):
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_type '{health_type}' and health_unit '{health_unit}'; give both or neither")
+        if health_unit and health_unit not in HEALTH_UNITS:
+            sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_unit '{health_unit}', not one of {', '.join(HEALTH_UNITS)}")
+    db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "",
+                     n["health_type"] or "", n["health_unit"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
     names, amounts = {}, []

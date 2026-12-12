@@ -78,6 +78,9 @@ private func copyWithSetting(_ key: String, _ value: String) throws -> URL {
     #expect(testFoods.nutrients.map(\.kind.rawValue) == rows.map { $0["kind"]! })
     #expect(testFoods.nutrients.map(\.defaultTarget) == rows.map { Double($0["target"]!)! })
     #expect(testFoods.nutrients.map(\.colour) == rows.map { $0["colour"]! })
+    #expect(testFoods.nutrients.map(\.healthType) == rows.map { $0["health_type"]! })
+    #expect(testFoods.nutrients.map(\.healthUnit) == rows.map { $0["health_unit"]! })
+    #expect(testFoods.nutrients.map(\.healthType.isEmpty) == [false, true, true], "the fixture no longer has a nutrient saved to Health and one that is not")
     // A group's width is one row of groups.tsv, however many nutrients are in the group.
     let perRow = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, Int($0["per_row"]!)!) })
     #expect(testFoods.nutrients.map(\.perRow) == rows.map { perRow[$0["group"]!]! })

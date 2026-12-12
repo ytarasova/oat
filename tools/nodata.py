@@ -10,8 +10,9 @@ Each finding is printed as `path:line: <what is wrong, the word or number matche
 with the source line indented beneath. A failing run ends with the number of findings and a pointer to data/README.md.
 
 Data rules:
-  name    a nutrient key as a word in code or a literal; a key or a name as a word inside a literal
-  unit    a literal that equals a unit from nutrients.tsv or food_amount_unit; a unit of two or more characters
+  name    a nutrient key as a word in code or a literal; a key or a name as a word inside a literal; a literal that
+          equals a nutrient's Apple Health type
+  unit    a literal that equals a unit or an Apple Health unit from nutrients.tsv or food_amount_unit; a unit of two or more characters
           ("mg", "kcal") as a bare Swift identifier; the word "grams" in code or a literal
   group   a literal that equals a group name
   colour  a literal that equals a colour name from nutrients.tsv
@@ -210,7 +211,8 @@ def main(root):
     settings = {r["key"]: r["value"] for r in table(os.path.join(root, "data", "settings.tsv"))}
     key_patterns = [(word(r["key"]), "key") for r in nutrients]
     name_patterns = [(word(r["name"], re.I), "name") for r in nutrients]
-    units = {r["unit"] for r in nutrients} | {settings["food_amount_unit"]}
+    units = {r["unit"] for r in nutrients} | {settings["food_amount_unit"]} | {r["health_unit"] for r in nutrients if r.get("health_unit")}
+    health_types = {r["health_type"] for r in nutrients if r.get("health_type")}
     groups = {r["group"].lower() for r in nutrients}
     colours = {r["colour"].lower() for r in nutrients if r["colour"]}
     food_names = set()
@@ -261,6 +263,9 @@ def main(root):
                 if m:
                     hit("name", '"%s"' % m.group(0), kind=kind)
                     break
+            shown = next((s for s in text if s in health_types), None)
+            if shown:
+                hit("name", '"%s"' % shown, kind="Apple Health type")
             shown = next((s for s in text if s in units), None) or next((i for i in idents if i in units and len(i) > 1), None)
             if not shown and not excused("grams-name", rel) and grams.search(code):
                 shown = "grams"

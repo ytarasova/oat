@@ -7,7 +7,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMain\treach\t50\tgreen\nsodium\t1093\tSodium\tmg\tLimits\tlimit\t2300\t\n"
+PROTEIN_IN_HEALTH = "green\tHKQuantityTypeIdentifierDietaryProtein\tg\n"
+NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\thealth_type\thealth_unit\nprotein\t1003\tProtein\tg\tMain\treach\t50\t" + PROTEIN_IN_HEALTH + "sodium\t1093\tSodium\tmg\tLimits\tlimit\t2300\t\n"
 IRON = "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
 GROUPS = "name\tper_row\tin_ring\nMain\t1\t1\nLimits\t1\t1\nMinerals\t2\t0\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
@@ -55,6 +56,16 @@ class BuildDb(unittest.TestCase):
     def test_changed_target_name_and_unit_reach_the_table(self):
         changed = NUTRIENTS.replace("Protein\tg\tMain\treach\t50", "Eiweiss\tmg\tMain\treach\t60")
         self.assertEqual(query({"nutrients.tsv": changed}, "select name, unit, target from nutrient where key='protein'"), [("Eiweiss", "mg", 60.0)])
+
+    def test_the_health_type_and_unit_reach_the_table_and_a_row_without_them_has_none(self):
+        self.assertEqual(query({}, "select key, health_type, health_unit from nutrient order by position"),
+                         [("protein", "HKQuantityTypeIdentifierDietaryProtein", "g"), ("sodium", "", "")])
+
+    def test_a_health_type_without_its_unit_or_a_unit_health_does_not_know_names_file_and_line(self):
+        for cells in ("green\tHKQuantityTypeIdentifierDietaryProtein\n", "green\tHKQuantityTypeIdentifierDietaryProtein\t\n", "green\t\tg\n",
+                      "green\tHKQuantityTypeIdentifierDietaryProtein\tgrams\n"):
+            with self.subTest(cells=cells):
+                self.assert_names({"nutrients.tsv": NUTRIENTS.replace(PROTEIN_IN_HEALTH, cells)}, "nutrients.tsv line 2", "protein", "health_unit")
 
     def test_added_nutrient_appears_in_file_order(self):
         nutrients = NUTRIENTS + IRON
