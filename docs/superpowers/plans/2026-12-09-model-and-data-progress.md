@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 09:45 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 15:24 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-12 09:04 UTC
 
@@ -46,7 +46,6 @@ time left, read again at every state change.
 | --- | --- | --- |
 | Apple Health (owner, 2026-12-11: "yes, apple health next"): its own intent, spec and plan from the first intent's lines (logged nutrition written, weight and activity read, a deleted meal gone from both). Both branches it waited on are landed (PR #20 `40d37fd`, PR #21 `9fd5d67`). It is a goal of its own, outside this one | the owner's yes on the signing trial for the phone test | 1d |
 | The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"). Two walks at once on this Mac cut each other's builds off (`** BUILD INTERRUPTED **`), so it needs separate build folders first | nothing | 2h |
-| Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
 | The whole: `evidence/goal.md` is written on main `9fd5d67` and check-goal accepts it. Left is the owner's reading of what it does not prove | the owner | 0m |
 
 ## Steps
@@ -221,3 +220,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-12 08:38 UTC: PR #21: fc6f78c pushed (reading row uses the system spinner, no animated scroll), a guess at the never-idle fault on iOS 26.2; a fresh read found no proven cause. CI and the local walk running. Not landed.
 - 2026-12-12 09:37 UTC: PR #21 merged as 9fd5d67 (CI on fc6f78c: 312 unit tests, walk 6 of 6, no never-at-rest waits) and main installed on the owner's phone. Closing evidence being written.
 - 2026-12-12 09:45 UTC: Closing evidence evidence/goal.md written on 9fd5d67; check-goal ok. make match on final code: 42 of 51, no refusals (UC11 not fully proven; put to the owner). Nothing in flight.
+- 2026-12-12 15:24 UTC: PR #14 merged as 41371a0 on the owner's word (2026-12-12: 'merge it'), after main was merged into it and CI passed. No PR is open.
