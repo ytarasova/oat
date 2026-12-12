@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-11 23:17 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 00:32 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-12 00:10 UTC
+Watched: 2026-12-12 00:32 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -15,6 +15,8 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
+- Apple Health (you, 2026-12-11: "yes, apple health next"): it needs the HealthKit capability in the app's signing, which is your Apple developer account. May the run build to your phone once with that capability switched on, to see whether your free Personal Team allows it? Yes or no. It holds the phone test of Apple Health only; the code and the simulator walk go on without it.
+- The title on the waiting meal, distinct short names at the price of longer ones, a title left as it was when a food is removed by hand (the title PR's three questions), and whether "Working out amounts…" breaks your words ruling. Hold nothing.
 - PR #19's three questions (a misheard "diet coke" read as regular cola and food-word hints for speech; a model still looking at the cap stays refused; the seven rows the model misses left as they are). Hold nothing.
 - PR #20, when it opens: the look of the meal thread, the progress turn, the bar's icons and the fixed-height card are on your phone since 2026-12-11 for you to judge; say what is still off.
 - Chat approval, your call: with the keyboard up the reply shows the foods and amounts but not the meal's totals ("This meal alone" is one scroll down). A one-line total inside the reply needs a choice of which nutrients stand for a meal; not built. Holds nothing.
@@ -30,8 +32,8 @@ Human steps hit and open questions, most blocking first. One line each: the step
 Written before it starts, removed when it lands: each dispatched implementer and each step unsafe to run twice (a deploy, a
 migration). One line each: what, branch, worktree, command, its model, and the time left ("40m").
 
-- The meal's title written by the model, and short food names in the food database (owner, 2026-12-11: "no, summarize the text / title", then "1. Short names in the food database"), branch `feat/meal-title`, worktree `title`: a Fable 5.2 implementer on the title; the one-time run for the short names (`anthropic/claude-haiku-5.5`, the owner's key, 7,793 foods) is going; then the names wired into the app on the same branch, review, PR. 3h
-- Owner's phone feedback of 2026-12-11 (words leave the field on send with a progress turn in the chat, the bar's icons paired, the top card one height, meal details as a thread), branch `fix/field-locked-while-read`, worktree `lock`: a Fable 5.2 implementer is finishing the thread restyle, the walk and the read of every frame; then a fresh code read, planted faults, PR #20. 2h
+- The meal's title written by the model, and short food names in the food database (owner, 2026-12-11: "no, summarize the text / title", then "1. Short names in the food database"), branch `feat/meal-title`, worktree `title`: head `2edac66`, reviewed, 27 of 27 planted faults killed, 46 of 51 with the real model; its last walk is running, then the PR. 1h
+- Owner's phone feedback of 2026-12-11 (words leave the field on send with a progress turn in the chat, the bar's icons paired, the top card one height, meal details as a thread), branch `fix/field-locked-while-read`, worktree `lock`: walked and read once at `9ee2761`; a Fable 5.2 implementer is applying the code read's findings and three more owner reports of 2026-12-11 (the amount selected on tap; the bar locked after navigating away, for up to four minutes, until the app was restarted; a bound on one whole read); then planted faults and the PR. 3h
 
 
 ## What is left
@@ -43,6 +45,7 @@ time left, read again at every state change.
 | --- | --- | --- |
 | The meal title and short food names: finish, review, PR, land | the implementer and the names run | 4h |
 | PR #20, the owner's phone feedback: finish, review, land | the implementer | 3h |
+| Apple Health (owner, 2026-12-11: "yes, apple health next"): its own intent, spec and plan from the first intent's lines (logged nutrition written, weight and activity read, a deleted meal gone from both), after the two branches land | both PRs, and the owner's yes on the signing trial for the phone test | 1d |
 | The walk split across up to four simulators (owner, 2026-12-11: "run 4 emulators max"), after PR #20 | PR #20 | 1h |
 | Lessons PR #14 (two owner corrections of 2026-12-10): green, left for the owner to read and merge | the owner | 5m |
 | The whole: `evidence/goal.md`, release notes, the guide, the last message | every plan | 2h |
@@ -211,3 +214,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 19:51 UTC: The owner put the key in .env (asked me to save it, 2026-12-11) and installed Oat on their phone with me. make match with the real model: 43 of 50 on main, changes refused by Oat's own check (the model gives a kept food the table's name as its words) and meals lost to repeated lookups; fixed on fix/change-read-fails, 44 of 51 with no refusals, PR #19 open at 53eb40c. Owner feedback from the phone (field editable after send, icons, progress not seen, card height jumps, meal details not a thread, thread ugly) is on fix/field-locked-while-read, built to the phone twice, not yet in a PR. Owner allowed up to four test simulators; 'Oat walk 2' created.
 - 2026-12-11 21:44 UTC: PR #19 (meals the real model read no longer refused by Oat's own check) passed CI and is merged into main as f10cfef. Plan 2 step 5 and G4 ticked: 44 of 51 with the real model, no refusals. Owner asked for the meal's title and food lines summarized: title by the model at read time (feat/meal-title), short food names in the database from a one-time model run the owner approved ('1. Short names in the food database').
 - 2026-12-11 23:17 UTC: Title and short names committed locally (990c934, 8bfc7df on feat/meal-title). Code read: one must-fix (777 short names shared by foods with different numbers), fixed in the data by a second model pass, no name shared now. Real model: a change refused about 1 in 5 when the model gives a new food empty words; fix handed to the implementer. UI branch: one walk failure left (a key typed during a read sends the day to its top).
+- 2026-12-12 00:32 UTC: Owner from the phone: select the amount on tap; the bar locked after navigating away until the app was restarted; several meals failed (the run's own heavy jobs on the owner's key were rate-limiting it at the time); Apple Health is next ('yes, apple health next'). All but Health handed to the UI implementer.
