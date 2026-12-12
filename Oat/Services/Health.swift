@@ -137,15 +137,15 @@ extension Health.Device {
         let types = Set(written(nutrients).map(\.type))
         /// Looked up at each call: the person can change it in the Health app at any time.
         @Sendable func allowed() throws -> Set<HKQuantityType> {
-            let allowed = types.filter { store.authorizationStatus(for: $0) == .sharingAuthorized }
-            guard !allowed.isEmpty else { throw NothingAllowed() }
-            return allowed
+            let permitted = types.filter { store.authorizationStatus(for: $0) == .sharingAuthorized }
+            guard !permitted.isEmpty else { throw NothingAllowed() }
+            return permitted
         }
         @Sendable func save(_ meals: [LoggedMeal]) async throws {
-            let allowed = try allowed()
-            let samples = meals.flatMap { samples(of: $0, nutrients: nutrients) }.filter { allowed.contains($0.quantityType) }
+            let permitted = try allowed()
+            let amounts = meals.flatMap { Self.samples(of: $0, nutrients: nutrients) }.filter { permitted.contains($0.quantityType) }
             // Health refuses a save of nothing.
-            if !samples.isEmpty { try await store.save(samples) }
+            if !amounts.isEmpty { try await store.save(amounts) }
         }
         /// Removes what Oat wrote for one meal, or all of it.
         @Sendable func delete(_ meal: LoggedMeal.ID?) async throws {
