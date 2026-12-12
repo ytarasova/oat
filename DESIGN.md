@@ -526,7 +526,9 @@ nutrient, so the true amount may be higher."
   month or year, or where the device has no Health.
 - **Health card**: under "Apple Health" in `title3`, last in Settings,
   only where the device has Health: the switch "Save meals to Health",
-  ink when on, never the system's green, and under it, on or off, the
+  `sky-top` when on, never the system's green and never ink (ink is white
+  in the dark, where the switch's white knob vanished on it; owner,
+  2026-12-12), and under it, on or off, the
   line "Oat writes the nutrition of each meal you log to Health, and
   removes it there when you delete the meal. Turning this off leaves what
   is already in Health." When a save to Health failed, a `label` line in

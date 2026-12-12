@@ -100,7 +100,8 @@ struct SettingsView: View {
     }
 
     /// "Apple Health": the switch, one line saying what it does, and, when a save failed, what to do and "Try again".
-    /// The switch is ink, not the system's green: no saturated colour outside the bars.
+    /// The switch is the sky's colour, not the system's green: no saturated colour outside the bars. Not ink: ink is
+    /// white in the dark, and the switch's white knob could not be seen on it.
     @ViewBuilder private var health: some View {
         Text("Apple Health").font(.title3).foregroundStyle(Theme.onSurface)
         VStack(alignment: .leading, spacing: Theme.cardGap) {
@@ -108,7 +109,7 @@ struct SettingsView: View {
                 if on { screen.turnHealthOn() } else { screen.turnHealthOff() }
             }))
             .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
-            .tint(Theme.primary)
+            .tint(Theme.skyTop)
             .frame(minHeight: Theme.buttonHeight)
             .accessibilityIdentifier("healthSwitch")
             Text(screen.healthLine).font(.subheadline).foregroundStyle(Theme.onSurface)
