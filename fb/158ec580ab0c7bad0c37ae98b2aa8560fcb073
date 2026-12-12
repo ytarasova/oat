@@ -1,0 +1,47 @@
+DESIGN.md
+  s_49e183054d3685::t_1d2644cf80af65 497,499-503,510
+Oat/Model/Nutrient.swift
+  s_49e183054d3685::t_e95868069e4668 18-20
+Oat/Model/PeriodSummary.swift
+  s_49e183054d3685::t_c2acad2fc8b3ce 32-35
+Oat/Persistence/FoodStore.swift
+  s_49e183054d3685::t_f8c21edbcded9d 52,54
+Oat/Screens/DayScreen.swift
+  s_49e183054d3685::t_73e00d76a6bf45 320-324,767,777
+OatTests/Fixtures/data/groups.tsv
+  s_49e183054d3685::t_3a50191798b1f3 1-4
+OatTests/FoodStoreTests.swift
+  s_49e183054d3685::t_711e1a5c403465 84-87
+OatTests/OverviewTests.swift
+  s_49e183054d3685::t_fd7707465db967 272,274
+OatTests/PeriodTests.swift
+  s_49e183054d3685::t_d5093d97f4fb16 182-191
+OatUITests/TrackersFlowTests.swift
+  s_49e183054d3685::t_0044a333cd9d8a 248
+README.md
+  s_49e183054d3685::t_3843bfbd6ded62 137-141,170-171
+data/README.md
+  s_49e183054d3685::t_632cff7604522a 41
+data/groups.tsv
+  s_49e183054d3685::t_9f18a3a4199df4 1-5
+tools/build_db.py
+  s_49e183054d3685::t_d5dd987bcaaa16 112-113,129,134-137
+tools/test_build_db.py
+  s_49e183054d3685::t_a1e63b7c6d0473 12,80-81,88-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fb158ec580ab0c7bad0c37ae98b2aa8560fcb073",
+  "prompts": {},
+  "sessions": {
+    "s_49e183054d3685": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_49e183054d3685",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
