@@ -109,7 +109,8 @@ def build(src, out):
 def fill(src, db):
     db.executescript("""
         pragma foreign_keys = on;
-        create table nutrient_group (name text primary key, position integer not null, per_row integer not null);
+        create table nutrient_group (name text primary key, position integer not null, per_row integer not null,
+            in_ring integer not null check (in_ring in (0, 1)));
         create table nutrient (key text primary key, name text not null, unit text not null, grp text not null references nutrient_group,
             position integer not null, kind text not null check (kind in ('reach', 'limit', 'reference')),
             target real not null, colour text not null);
@@ -125,13 +126,15 @@ def fill(src, db):
                          optional=("colour",), filled=("key", "name", "unit", "group"))
     nutrients = [n for _, n in nutrient_rows]
     groups = {}
-    for position, (line, g) in enumerate(rows(f"{src}/groups.tsv", ("name", "per_row"), filled=("name", "per_row"))):
+    for position, (line, g) in enumerate(rows(f"{src}/groups.tsv", ("name", "per_row", "in_ring"), filled=("name", "per_row", "in_ring"))):
         if g["name"] in groups:
             sys.exit(f"groups.tsv line {line}: group {g['name']} is already listed on an earlier line")
         if positive(g["per_row"], int) is None:
             sys.exit(f"groups.tsv line {line}: {g['name']} has per_row '{g['per_row']}', not a whole number of 1 or more")
-        groups[g["name"]] = (position, int(g["per_row"]))
-    db.executemany("insert into nutrient_group values (?, ?, ?)", [(name, *place) for name, place in groups.items()])
+        if g["in_ring"] not in ("0", "1"):
+            sys.exit(f"groups.tsv line {line}: {g['name']} has in_ring '{g['in_ring']}', not 0 or 1")
+        groups[g["name"]] = (position, int(g["per_row"]), int(g["in_ring"]))
+    db.executemany("insert into nutrient_group values (?, ?, ?, ?)", [(name, *place) for name, place in groups.items()])
     seen_keys = set()
     for line, n in nutrient_rows:
         if n["group"] not in groups:
@@ -144,6 +147,9 @@ def fill(src, db):
         # A target of zero makes every share of it meaningless.
         if positive(n["target"], float) is None:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has target '{n['target']}', not a number above zero")
+    # A ring with nothing to count is empty on every day.
+    if not any(groups[n["group"]][2] and n["kind"] != "reference" for n in nutrients):
+        sys.exit("groups.tsv: no group with in_ring 1 holds a nutrient to reach or limit, so a day's ring would count nothing")
     db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?)",
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]

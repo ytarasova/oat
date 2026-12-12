@@ -38,6 +38,7 @@ One row per group, which is one card on the day. Written by hand. The row order 
 
 - `name`: the group's name, as `nutrients.tsv` gives it in `group`. Listed once.
 - `per_row`: how many of the group's nutrients sit side by side on its card, `1` or `2`. One whole number of 1 or more, once for the group. At the largest text sizes the app shows one per row whatever this says.
+- `in_ring`: `1` when the group's targets count toward a day's ring in the week, month and year, `0` when they are only shown on the group's card. Anything else stops the build and names the line.
 
 ## portions.tsv
 

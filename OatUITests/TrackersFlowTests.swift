@@ -245,7 +245,7 @@ final class TrackersFlowTests: XCTestCase {
     /// One tap on "Done" above the number pad.
     @MainActor private func tapDone(_ app: XCUIApplication) { doneAbovePad(app).tap() }
 
-    /// How many targets the week counts, from today's mark: "Today, ..., 9 of 16 targets met so far".
+    /// How many targets the week counts, from today's mark: "Today, ..., 4 of 5 targets met so far".
     @MainActor private func targetsCounted(_ app: XCUIApplication) throws -> Int {
         let today = app.buttons.matching(NSPredicate(format: "identifier == 'mark' AND label BEGINSWITH 'Today'")).firstMatch
         XCTAssertTrue(today.waitForExistence(timeout: 5), "no mark for today")

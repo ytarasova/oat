@@ -1,5 +1,5 @@
-name	per_row
-Main	1
-Limits	1
-Vitamins	2
-Minerals	2
+name	per_row	in_ring
+Main	1	1
+Limits	1	1
+Vitamins	2	0
+Minerals	2	0

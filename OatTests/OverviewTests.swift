@@ -45,12 +45,13 @@ private let someMeals = [meal(date(2026, 12, 7), grams: 600), meal(date(2026, 12
 
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
-@MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
+@MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian,
+                               trackers: [Tracker] = [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)]) throws -> DayScreen {
     let container = try emptyPersonStore()
     let store = mealStore(container)
     for meal in meals { try store.log(meal) }
     return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
-                     trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
+                     trackers: { trackers }, foodUnit: "g",
                      now: { clock.now }, calendar: { calendar }, listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
 }
 
@@ -269,9 +270,26 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
 @MainActor @Test func theStripExplainsItsMarksInPlainWords() throws {
     let overview = try screen()
     overview.pick(.week)
-    #expect(overview.stripExplanation == "A ring fills as more of the day's targets are met. Dashed: nothing logged. Faint: still to come. Filled centre: today, which is not over yet.")
+    #expect(overview.stripExplanation == "A ring fills as more of the day's One and Two targets are met. Dashed: nothing logged. Faint: still to come. Filled centre: today, which is not over yet.")
     overview.pick(.year)
-    #expect(overview.stripExplanation == "Each ring is a week, named by its first day. It fills as more targets are met on an average day of that week. Dashed: nothing logged. Faint: still to come. Filled centre: this week, which is not over yet.")
+    #expect(overview.stripExplanation == "Each ring is a week, named by its first day. It fills as more One and Two targets are met on an average day of that week. Dashed: nothing logged. Faint: still to come. Filled centre: this week, which is not over yet.")
+}
+
+@MainActor @Test func theStripNamesOnlyTheGroupsARingCounts() throws {
+    let outside = Tracker(nutrient: Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reach, defaultTarget: 5, colour: "", perRow: 2, inRing: false), target: 5)
+    let looked = Tracker(nutrient: Nutrient(key: "d", name: "D", unit: "g", group: "Four", kind: .reference, defaultTarget: 5, colour: "", perRow: 1), target: 5)
+    let overview = try screen(trackers: [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), outside, looked])
+    overview.pick(.week)
+    #expect(overview.stripExplanation.hasPrefix("A ring fills as more of the day's One and Two targets are met."))
+    #expect(marks(overview).first?.caption == "2 of 2")
+
+    // Every target a ring counts hidden, others still shown: no "0 of 0", and the explanation says why.
+    let none = try screen(trackers: [outside, looked])
+    none.pick(.week)
+    #expect(none.stripExplanation == "None of the targets a ring counts is shown, so the rings stay empty. Show one in Settings to fill them.")
+    #expect(marks(none).map(\.caption) == ["", "", "", "", "", "", ""])
+    #expect(marks(none).first?.sentence == "Monday 7 December, no targets counted")
+    #expect(marks(none).first?.filled == 0)
 }
 
 /// A week from Sunday: the initials start on Sunday, and December 2026 has two empty places before Tuesday 1.

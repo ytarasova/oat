@@ -494,16 +494,20 @@ nutrient, so the true amount may be higher."
   it, and only the days that have come.
 - **Day mark**: a `day-mark` ring of ink around the date, 36 points
   across (`Theme.markSize`) and drawn 3 points thick (`Theme.markLine`), filled clockwise from the top
-  (`Theme.markStart`) as far as the share of targets met, with "9 of 16" in
+  (`Theme.markStart`) as far as the share of targets met, with "4 of 5" in
   `label` under it, so it reads without colour; today's (this week's, in a
-  year) says "3 of 16 so far". Nothing logged: a dashed ring, 2 points on
+  year) says "2 of 5 so far". A ring counts only the groups whose row in
+  `data/groups.tsv` has `in_ring` 1 (Main and Limits), so a day can fill
+  it (owner, 2026-12-12: with every vitamin and mineral counted a full
+  ring was "nearly impossible"); the info button names those groups.
+  Nothing logged: a dashed ring, 2 points on
   and 3 off (`Theme.markDash`), in muted ink at half strength
   (`Theme.emptyMarkOpacity`), lighter than a logged ring, and no count. A
   year's row of weeks has 36 points for its month's short name
   (`Theme.markRowLabel`), more at larger text sizes. Still to
   come: no ring, the date faint, and it cannot be tapped. Today: a filled
   ink disc inside the ring. VoiceOver reads each as a sentence ("Monday 7
-  December, 9 of 16 targets met", "nothing logged", "still to come"). No
+  December, 4 of 5 targets met", "nothing logged", "still to come"). No
   colour but ink.
 - **Words**: the app says only what a person does, never how Oat reads a
   meal, which service or model reads it, who pays, where the key is kept

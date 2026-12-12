@@ -49,9 +49,9 @@ final class FoodStore: @unchecked Sendable {
         db = handle!
         do {
             var read: [Nutrient] = []
-            try Self.query(db, "select n.key, n.name, n.unit, n.grp, n.kind, n.target, n.colour, g.per_row from nutrient n join nutrient_group g on g.name = n.grp order by g.position, n.position", []) { row in
+            try Self.query(db, "select n.key, n.name, n.unit, n.grp, n.kind, n.target, n.colour, g.per_row, g.in_ring from nutrient n join nutrient_group g on g.name = n.grp order by g.position, n.position", []) { row in
                 read.append(Nutrient(key: row.text(0), name: row.text(1), unit: row.text(2), group: row.text(3), kind: .init(rawValue: row.text(4))!,
-                                     defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
+                                     defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7)), inRing: row.number(8) != 0))  // nodata: 8 is the query's ninth column, not a limit
             }
             nutrients = read
             var short: [Int: String] = [:], table: [Int: String] = [:]

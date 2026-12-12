@@ -81,6 +81,10 @@ private func copyWithSetting(_ key: String, _ value: String) throws -> URL {
     // A group's width is one row of groups.tsv, however many nutrients are in the group.
     let perRow = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, Int($0["per_row"]!)!) })
     #expect(testFoods.nutrients.map(\.perRow) == rows.map { perRow[$0["group"]!]! })
+    // So is whether its targets count toward a day's ring.
+    let inRing = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/groups.tsv")).map { ($0["name"]!, $0["in_ring"]! == "1") })
+    #expect(testFoods.nutrients.map(\.inRing) == rows.map { inRing[$0["group"]!]! })
+    #expect(Set(testFoods.nutrients.map(\.inRing)) == [true, false], "the ring counts every group or none")
 }
 
 @Test func theSettingsTheAppReadsAreTheirDataFolderRows() throws {
