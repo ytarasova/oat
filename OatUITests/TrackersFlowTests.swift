@@ -19,7 +19,7 @@ final class TrackersFlowTests: XCTestCase {
         // Safari left open by an earlier run puts a way back to it in the status bar of every frame.
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         var app = XCUIApplication()
-        app.launchArguments = ["-OatStore", store.path]
+        app.launchArguments = XCUIApplication.healthOffered + ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
@@ -193,7 +193,7 @@ final class TrackersFlowTests: XCTestCase {
         app.terminate()
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         app = XCUIApplication()
-        app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = XCUIApplication.healthOffered + ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))

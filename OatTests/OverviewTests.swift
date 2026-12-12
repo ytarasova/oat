@@ -49,7 +49,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     let container = try emptyPersonStore()
     let store = mealStore(container)
     for meal in meals { try store.log(meal) }
-    return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
+    return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()), health: noHealth(),
                      trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
                      now: { clock.now }, calendar: { calendar }, listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
 }
@@ -382,7 +382,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     var hidden: Set<String> = []
     let all = [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), Tracker(nutrient: other, target: 5)]
     let container = try emptyPersonStore()
-    let overview = DayScreen(meals: mealStore(container), learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
+    let overview = DayScreen(meals: mealStore(container), learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()), health: noHealth(),
                              trackers: { all.filter { !hidden.contains($0.nutrient.key) } }, foodUnit: "g",
                              listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
     #expect(overview.pages.map(\.name) == ["One", "Two", "Three"])

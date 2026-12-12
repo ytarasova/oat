@@ -23,6 +23,7 @@ final class DayFlowTests: XCTestCase {
     @MainActor func testTypeAMealChangeItInTheChatLogItThenRemoveIt() throws {
         let reader = try RecordedReader()
         let app = XCUIApplication()
+        app.launchArguments = XCUIApplication.healthOffered
         // A Keychain service of the walk's own that never holds a key, so the step with no reader address has none.
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
@@ -400,7 +401,7 @@ final class DayFlowTests: XCTestCase {
         XCUIDevice.shared.turn(.light)
 
         app.terminate()
-        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = XCUIApplication.healthOffered + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         sleep(2)
@@ -420,7 +421,7 @@ final class DayFlowTests: XCTestCase {
 
         // A long meal: eight foods scroll, and the last of them comes into sight above the bar.
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = XCUIApplication.healthOffered
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         reader.queue(.file("long-meal"))
@@ -450,6 +451,7 @@ final class DayFlowTests: XCTestCase {
         let app = XCUIApplication()
         // The last piece arrives as the final words after stop; "mild" is a mishearing the person fixes by typing.
         let heard = "a bowl|a bowl of oats with|a bowl of oats with mild"
+        app.launchArguments = XCUIApplication.healthOffered
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk", "OAT_SPEECH": heard]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
@@ -594,7 +596,7 @@ final class DayFlowTests: XCTestCase {
 
         // The largest text: listening, and a refusal, whole.
         app.terminate()
-        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = XCUIApplication.healthOffered + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment["OAT_SPEECH"] = heard
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
@@ -724,7 +726,7 @@ final class DayFlowTests: XCTestCase {
 
         // The largest text: the meal from memory, what Oat learned, the question, and forgetting.
         app.terminate()
-        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launchArguments = XCUIApplication.healthOffered + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         try fromMemory()
@@ -748,7 +750,7 @@ final class DayFlowTests: XCTestCase {
         app.buttons["settingsDone"].tap()
 
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = XCUIApplication.healthOffered
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
         // The logged meal stays.
@@ -975,7 +977,7 @@ final class DayFlowTests: XCTestCase {
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()
         let app = XCUIApplication()
-        app.launchArguments = ["-OatStore", store.path]
+        app.launchArguments = XCUIApplication.healthOffered + ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
@@ -1313,7 +1315,7 @@ final class DayFlowTests: XCTestCase {
         addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
         let reader = try RecordedReader()
         let app = XCUIApplication()
-        app.launchArguments = ["-OatStore", store.path]
+        app.launchArguments = XCUIApplication.healthOffered + ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
         XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
@@ -1508,6 +1510,79 @@ final class DayFlowTests: XCTestCase {
             if index % 3 != 0 { try meals.log(LoggedMeal(eatenAt: at(days, 19), text: "salmon", items: dinner)) }
         }
         return url
+    }
+
+    /// Saving meals to Apple Health is offered once, after a meal is logged: "Not now" ends the offer, through another
+    /// meal and a relaunch, and Settings keeps the switch, off. The walk never says yes and never touches the switch:
+    /// either opens the phone's own permission sheet, which no walk can answer. In a store of its own, as the walk of
+    /// a logged meal's card is.
+    @MainActor func testHealthIsOfferedOnceAfterAMealAndNotNowEndsIt() throws {
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("health-\(UUID().uuidString).store")
+        addTeardownBlock { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: store.path + suffix) } }
+        let reader = try RecordedReader()
+        let app = XCUIApplication()
+        // The offer not yet made, whatever an earlier run left: launch arguments come before what the app has kept.
+        app.launchArguments = ["-OatStore", store.path, "-healthOffered", "NO", "-healthOn", "NO"]
+        app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
+        app.launch()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        let offer = app.staticTexts["healthOffer"], notNow = app.buttons["healthNotNow"]
+        XCTAssertFalse(offer.exists, "Health is offered before any meal is logged")
+
+        // The first time the words are read; said again they are the dish Oat learned, so no answer is queued.
+        func logOats() {
+            field(app).tap()
+            field(app).typeText("a bowl of oats with milk")
+            app.buttons["sendMeal"].tap()
+            XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+            app.buttons["log"].tap()
+            XCTAssertTrue(app.staticTexts["undoText"].waitForExistence(timeout: 10), "the meal was not logged")
+        }
+        reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
+        logOats()
+        XCTAssertTrue(offer.waitForExistence(timeout: 5), "Health is not offered after a meal is logged")
+        XCTAssertEqual(offer.label, "Save your meals to Apple Health?")
+        XCTAssertEqual(app.buttons["healthSave"].label, "Save to Health")
+        XCTAssertEqual(notNow.label, "Not now")
+        for answer in [app.buttons["healthSave"], notNow] {
+            XCTAssertGreaterThanOrEqual(answer.frame.height, 44, "\(answer.label) is under 44 points tall")
+        }
+        XCTAssertTrue(app.staticTexts["undoText"].waitForNonExistence(timeout: 10))
+        app.scroll(notNow, into: aboveBar(app))
+        shot("h1-health-offer")
+        XCUIDevice.shared.turn(.dark)
+        shot("h1b-health-offer-dark")
+        XCUIDevice.shared.turn(.light)
+
+        notNow.tap()
+        XCTAssertTrue(offer.waitForNonExistence(timeout: 5), "the offer stayed after Not now")
+        logOats()
+        XCTAssertFalse(offer.waitForExistence(timeout: 3), "Health is offered again after Not now")
+        putKeyboardAway(app)
+        shot("h2-health-not-offered-again")
+
+        // Relaunched with nothing said of the offer: the answer was kept.
+        app.terminate()
+        app.launchArguments = ["-OatStore", store.path]
+        app.launch()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
+        logOats()
+        XCTAssertFalse(offer.waitForExistence(timeout: 3), "Health is offered again after a relaunch")
+
+        // Settings keeps the switch, off, with its one line. It is looked at, never tapped.
+        toTop(app)
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        let toggle = app.switches["healthSwitch"]
+        app.scroll(app.staticTexts["healthLine"], into: 0.12...0.95)
+        XCTAssertTrue(app.staticTexts["Apple Health"].exists, "no Apple Health section in settings")
+        XCTAssertTrue(toggle.exists, "no switch for Health in settings")
+        XCTAssertEqual(toggle.label, "Save meals to Health")
+        XCTAssertEqual(toggle.value as? String, "0", "the switch is on after Not now")
+        XCTAssertEqual(app.staticTexts["healthLine"].label, "Oat writes the nutrition of each meal you log to Health, and removes it there when you delete the meal. Turning this off leaves what is already in Health.")
+        XCTAssertFalse(app.staticTexts["healthProblem"].exists, "a problem with Health shows though it was never on")
+        sleep(1)
+        shot("h3-health-settings-off")
     }
 
     @MainActor private func shot(_ name: String) {
