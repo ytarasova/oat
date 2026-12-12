@@ -1,0 +1,19 @@
+Oat/Services/Health.swift
+  s_1112066d08b5b1::t_ae6c08cd425908 140-142,145-146,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "622ba8f944b30217001dcdc18ae325622db7a145",
+  "prompts": {},
+  "sessions": {
+    "s_1112066d08b5b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1112066d08b5b1",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
