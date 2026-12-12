@@ -18,6 +18,10 @@ struct Nutrient: Equatable, Sendable {
     /// Whether its group's targets count toward a day's ring, as the group's row says. A target outside the ring is
     /// still shown on its card.
     var inRing = true
+    /// The Apple Health type a meal's amount of it is saved as, and the unit Health is given it in, as its row names
+    /// them. Both empty for a nutrient that is not saved to Health.
+    var healthType = ""
+    var healthUnit = ""
 }
 
 /// The trackers of one group, one page of the nutrition card, in the order the rows give.

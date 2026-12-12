@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// The settings screen's state and actions. Two sections: "Key", the OpenRouter key, and "What Oat learned",
-/// the dishes and food choices kept from logged meals, which the person can forget. The key itself is never held here
+/// The settings screen's state and actions. Three sections: "Key", the OpenRouter key; "What Oat learned",
+/// the dishes and food choices kept from logged meals, which the person can forget; and "Apple Health", the switch
+/// for saving meals there. The key itself is never held here
 /// once it is saved, only the line that says whether one is kept.
 @MainActor @Observable final class SettingsScreen {
     /// What the screen and the control that opens it are called; the messages that send a person here use it too.
@@ -16,6 +17,26 @@ import Observation
     private let forget: () throws -> Void
     private let countLearned: () throws -> (dishes: Int, choices: Int)
     private let forgetLearned: () throws -> Void
+    private let health: Health
+
+    /// The Apple Health section shows only where the device has Health.
+    var showsHealth: Bool { health.isAvailable }
+    var healthOn: Bool { health.isOn }
+    /// Under the switch, on or off: what it does, and that turning it off takes nothing out of Health.
+    var healthLine: String {
+        "Oat writes the nutrition of each meal you log to Health, and removes it there when you delete the meal. Turning this off leaves what is already in Health."
+    }
+    /// What to do when a save to Health failed; nil when none has, and while saving is off. One line serves a refusal
+    /// and any other failure, and names no place in the Health app, which may not be where this says.
+    var healthProblem: String? {
+        health.isOn && health.failed
+            ? "The last save to Health did not go through. Check that Oat is allowed to write nutrition to Health, then try again." : nil
+    }
+    /// The switch turned on, or "Try again": iOS asks when it has not yet, then every meal logged is written, each
+    /// once. The switch is on at once; the writing follows.
+    func turnHealthOn() { health.turnOn() }
+    /// The switch turned off: nothing more is written, and what is in Health stays.
+    func turnHealthOff() { health.turnOff() }
 
     /// What is in the paste field. Typing again clears the message.
     var pasted = "" { didSet { message = nil } }
@@ -32,7 +53,8 @@ import Observation
     private var countFailed = false
 
     init(save: @escaping (String) throws -> Void, read: @escaping () throws -> String?, remove: @escaping () throws -> Void,
-         learned: @escaping () throws -> (dishes: Int, choices: Int), forgetLearned: @escaping () throws -> Void) {
+         learned: @escaping () throws -> (dishes: Int, choices: Int), forgetLearned: @escaping () throws -> Void, health: Health) {
+        self.health = health
         keep = save
         look = read
         forget = remove

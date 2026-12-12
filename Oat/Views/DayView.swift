@@ -71,6 +71,10 @@ struct DayView: View {
         .onChange(of: screen.removed) {
             if screen.removed != nil { withAnimation { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
         }
+        // The offer to save meals to Health comes at the foot of the day, which the meal just logged may have pushed down.
+        .onChange(of: screen.offersHealth) {
+            if screen.offersHealth { withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(Self.dayEnd, anchor: .bottom) } }
+        }
         // A day or week opened from the strip, scrolled down there, starts at its title, so the person sees what opened.
         .onChange(of: screen.kind) { scroll.scrollTo(Self.top, anchor: .top) }
         // The words just sent and the line under them come into view above the bar, in the chat or in the open meal's

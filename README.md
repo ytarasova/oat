@@ -10,8 +10,9 @@ and the daily average of a week, a month or a year, with how many targets
 each day met. Tap a logged meal to see what it gives toward the day and to
 change it in words, with every earlier version kept. In Settings you can change each tracker's daily target, hide
 a tracker, or put its target back to the default. Oat learns your dishes
-and food choices from the meals you log.
-Photos, suggestions and Apple Health are not built yet.
+and food choices from the meals you log. When you turn it on, Oat saves the
+nutrition of each meal you log to Apple Health.
+Photos, suggestions and reading from Apple Health are not built yet.
 
 ## Use it
 
@@ -88,7 +89,12 @@ Photos, suggestions and Apple Health are not built yet.
    meal and the chat and logs nothing. The chat is not saved: closing Oat
    drops a meal waiting, unlogged. A meal waiting stays with today: an
    earlier day shows none of it and its button says "Back to today, a meal
-   is waiting".
+   is waiting". After you log a meal on an iPhone with the Health app, Oat
+   asks, at the foot of the day, "Save your meals to Apple Health?". "Save
+   to Health" turns it on (see "Apple Health" below); "Not now" leaves it
+   off. Until you answer, the question is there after each meal you log;
+   once you answer, either way, it does not come back, and the switch stays
+   in Settings.
 6. To take a meal back out, tap its bin. "Undo" stays for five seconds.
 7. To see or change a logged meal, tap it (anywhere but the bin; the arrow
    after its time shows it opens). It moves to the top of
@@ -216,6 +222,37 @@ and food choices Oat has kept. Tap "Forget what Oat learned", then "Forget"
 stay. With nothing learned the button says "Nothing learned yet" and does
 nothing.
 
+### Apple Health
+
+Oat can save the nutrition of your meals to the Health app on your iPhone.
+It is off until you turn it on, and Oat reads nothing from Health.
+
+1. Open Settings (tap the title, then Settings) and scroll to "Apple
+   Health", the last card. Turn on "Save meals to Health". Saying "Save to
+   Health" when Oat asks after a meal does the same.
+2. The first time, iOS asks which nutrition Oat may write. Allow all of it,
+   or only some: Oat writes what you allowed and leaves the rest out.
+3. Oat then writes every meal you have already logged, and from then on each
+   meal as you log it: one entry for each nutrient the meal has any of,
+   dated when you ate it. Only amounts go: no title, no words of the meal
+   and no food's name. They show in the Health app with its nutrition data.
+4. Change a logged meal and its entries in Health change with it. Delete a
+   meal and they go from Health; "Undo" puts them back. Undo a meal you just
+   logged and they go.
+5. To stop, turn the switch off. Nothing more is written. What is already in
+   Health stays there; the Health app can delete what Oat wrote.
+
+If a save does not go through, your meal is still logged in Oat, and the card
+says "The last save to Health did not go through. Check that Oat is allowed
+to write nutrition to Health, then try again." That is the case when you
+allowed none of the nutrition. Allow it where your iPhone lists what each app
+may write to Health, come back and tap "Try again": Oat writes all your meals
+again, each one once.
+
+Which nutrient is saved as which Health type is in `data/nutrients.tsv`
+(see [data/README.md](data/README.md)). An iPhone or iPad without the Health
+app shows no question and no card.
+
 ### The OpenRouter key
 
 Oat reads every meal you type by asking a model through OpenRouter, so it
@@ -290,6 +327,14 @@ time the model looks a food up:
 Like any connection, the request also shows OpenRouter the internet address
 your phone is connecting from.
 
+Apple Health is apart from all of this, and only when you turn it on: Oat
+then hands the Health app on your phone each meal's nutrition amounts, the
+time you ate it and an id Oat made for the meal, and no words: not the meal's
+title, not what you typed, not a food's name. Oat sends
+them nowhere itself and reads nothing back. What the Health app does with
+them after that, such as keeping them in iCloud when you have turned that on
+for Health, is between you and Apple.
+
 When Oat cannot read a meal it says why under the bar and keeps what you
 typed: a text far longer than any meal, which is not sent (shorten it or send
 it in parts), no key ("Add it in Settings"), a key the iPhone's Keychain would not
@@ -324,6 +369,12 @@ make design       # lint DESIGN.md
 make test         # runs make nodata, then the Python and Swift unit tests, in a simulator
 make shots        # walk the day screen, the overview, settings and the trackers in a simulator, save a screenshot per step to shots/
 ```
+
+The walks never open the iOS sheet that asks about Health, which no walk can answer: every launch but one passes
+`-healthOffered YES -healthOn NO`, so the question about Apple Health is not on the day and nothing is written to
+Health, and the one walk of that question
+answers "Not now" and only looks at the switch in Settings. The two values are ordinary `UserDefaults` (`healthOn`,
+`healthOffered`), set from the launch arguments as iOS does for any app; the app has no code for the walk here.
 
 The walks need no key and reach no network. The day walk's test runner serves recorded OpenRouter answers on
 127.0.0.1 (`OatUITests/RecordedReader.swift`, the answers in `OatUITests/Answers/`, foods by their database ids)
@@ -365,7 +416,8 @@ only the ones above it in this list:
   (only what the person set for a tracker is kept there; `Tracker.shown` in `Model` lays it over the defaults in
   `data/nutrients.tsv`) and the memory store, which keeps the dishes and food choices learned from logged meals; and
   the key store, which keeps the OpenRouter key in the Keychain.
-- `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), the meal reader,
+- `Services`: learning from a logged meal and recalling a dish by its exact words (`Learning.swift`), saving meals
+  to Apple Health (`Health.swift`, the only file that imports HealthKit; it writes and never reads), the meal reader,
   and the listener that turns speech into words on the phone only, behind the microphone in the input bar. A debug
   build stands a scripted listener in for it when `OAT_SPEECH` is set (the walk does), since a simulator cannot hear
   and the walk never records the Mac's microphone.

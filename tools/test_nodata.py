@@ -188,6 +188,13 @@ class NoData(unittest.TestCase):
         self.assertIn('"Smooth peanut butter" is a food\'s name', found.stdout)
         self.assertPasses(check({**CLEAN, **short, "Oat/Views/A.swift": "import SwiftUI\nlet water = 1\n"}))
 
+    def test_a_nutrients_health_type_and_health_unit_are_data_too(self):
+        nutrients = {"data/nutrients.tsv": NUTRIENTS.replace("\tcolour\n", "\tcolour\thealth_type\thealth_unit\n")
+                     .replace("\tgreen\n", "\tgreen\tHKQuantityTypeIdentifierDietaryProtein\tmcg\n")}
+        out = check({**CLEAN, **nutrients, "Oat/Services/A.swift": 'import Foundation\nlet a = "HKQuantityTypeIdentifierDietaryProtein"\nlet b = "mcg"\n'}).stdout
+        self.assertIn('Oat/Services/A.swift:2: "HKQuantityTypeIdentifierDietaryProtein" is a nutrient\'s Apple Health type', out)
+        self.assertIn('Oat/Services/A.swift:3: "mcg" is a unit', out)
+
     def test_findings_are_plain_english_with_the_word_and_the_file(self):
         cases = [
             ('let b = "Calories"', '"Calories" is a nutrient\'s name', "data/nutrients.tsv"),

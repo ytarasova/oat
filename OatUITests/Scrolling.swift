@@ -51,6 +51,11 @@ extension XCUIApplication {
         } ?? heights[0]
     }
 
+    /// Every launch of the walk but one passes these: the offer to save meals to Apple Health counts as made already,
+    /// so it is not on the day after each meal logged, and saving is off, so a simulator where someone turned it on by
+    /// hand writes nothing to Health during a walk. The walk of the offer itself launches without them.
+    static let healthOffered = ["-healthOffered", "YES", "-healthOn", "NO"]
+
     /// The title's menu while the title says `text`; VoiceOver hears it as "Today, change the view".
     @MainActor func titled(_ text: String) -> XCUIElement {
         buttons.matching(NSPredicate(format: "identifier == 'periodMenu' AND label == %@", "\(text), change the view")).firstMatch

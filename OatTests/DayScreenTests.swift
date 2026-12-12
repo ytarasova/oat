@@ -67,7 +67,7 @@ actor Gate {
     let store = try store ?? emptyPersonStore()
     let learning = Learning(memory: MemoryStore(memory ?? store), foods: try foods ?? fixtureFoods())
     // The reader here reports the steps it is given, in order, before it answers.
-    let screen = DayScreen(meals: mealStore(store), learning: learning, trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
+    let screen = DayScreen(meals: mealStore(store), learning: learning, health: noHealth(), trackers: { [Tracker(nutrient: reach, target: 50)] }, foodUnit: "g",
                            now: { clock.now }, calendar: { zone.calendar }, listener: phone.listener(), read: { text, waiting, taught, progress in
                                for step in steps.next { await progress(step) }
                                return try await read(text, waiting, taught)

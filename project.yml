@@ -49,6 +49,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Oat listens while you say what you ate."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Oat writes what you say in the meal field."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Oat saves the nutrition of the meals you log to Health."
+        # The file holds only the Health capability. No team is named here: signing is the builder's own.
+        CODE_SIGN_ENTITLEMENTS: Oat/Oat.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1.0"

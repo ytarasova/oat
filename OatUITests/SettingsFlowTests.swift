@@ -9,7 +9,7 @@ final class SettingsFlowTests: XCTestCase {
     @MainActor private func launch(_ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["OAT_KEYCHAIN_SERVICE"] = "app.oat.Oat.walk"
-        app.launchArguments = arguments
+        app.launchArguments = XCUIApplication.healthOffered + arguments
         app.launch()
         return app
     }

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Settings, opened from the day screen's title row: the key, then the trackers, then what Oat learned. It says only
-/// what a person does here, never how Oat reads a meal or where the key goes (owner, 2026-12-10).
+/// Settings, opened from the day screen's title row: the key, then the trackers, then what Oat learned, then Apple
+/// Health where the device has it. It says only what a person does here, never how Oat reads a meal or where the key
+/// goes (owner, 2026-12-10).
 struct SettingsView: View {
     @Bindable var screen: SettingsScreen
     let targets: TargetsScreen
@@ -84,6 +85,7 @@ struct SettingsView: View {
                 }
                 .padding(Theme.cardPadding)
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+                if screen.showsHealth { health }
             }
             .padding(Theme.screenPadding)
         }
@@ -95,6 +97,40 @@ struct SettingsView: View {
         // pasted and not saved is gone when it closes.
         .onAppear(perform: screen.appeared)
         .onDisappear(perform: screen.closed)
+    }
+
+    /// "Apple Health": the switch, one line saying what it does, and, when a save failed, what to do and "Try again".
+    /// The switch is the sky's colour, not the system's green: no saturated colour outside the bars. Not ink: ink is
+    /// white in the dark, and the switch's white knob could not be seen on it.
+    @ViewBuilder private var health: some View {
+        Text("Apple Health").font(.title3).foregroundStyle(Theme.onSurface)
+        VStack(alignment: .leading, spacing: Theme.cardGap) {
+            Toggle("Save meals to Health", isOn: Binding(get: { screen.healthOn }, set: { on in
+                if on { screen.turnHealthOn() } else { screen.turnHealthOff() }
+            }))
+            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+            .tint(Theme.skyTop)
+            .frame(minHeight: Theme.buttonHeight)
+            .accessibilityIdentifier("healthSwitch")
+            Text(screen.healthLine).font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("healthLine")
+            if let problem = screen.healthProblem {
+                Text(problem).font(.caption).foregroundStyle(Theme.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("healthProblem")
+                Button(action: screen.turnHealthOn) {
+                    // The size inside the label, so the whole pill takes the tap, not only its words.
+                    Text("Try again").font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                        .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                        .contentShape(.capsule)
+                }
+                .glassEffect(in: .capsule)
+                .accessibilityIdentifier("healthTryAgain")
+            }
+        }
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
     }
 
     /// "Remove key", then one question with a way back. No red: DESIGN.md allows no saturated colour outside the bars.

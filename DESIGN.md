@@ -513,7 +513,30 @@ nutrient, so the true amount may be higher."
   meal, which service or model reads it, who pays, where the key is kept
   or what is sent where (owner, 2026-12-10). A refusal is what to do, in
   the fewest words ("Add your key in Settings.", "Try again in a
-  minute.").
+  minute."). The one service the app names is Apple Health ("Apple
+  Health", then "Health"), since a person must know where their meals go;
+  it says nothing of how they get there.
+- **Health offer**: after a meal is logged, until the person answers it
+  once: a glass card at the foot of today's Day, over
+  the chat, that asks "Save your meals to Apple Health?" in `body` ink,
+  with two glass pills of at least 44 points under it, "Not now" and
+  "Save to Health", side by side, one under the other at accessibility
+  sizes. Either answer takes the card away for good; "Save to Health"
+  also turns the switch in Settings on. Not shown on a past day, a week,
+  month or year, or where the device has no Health.
+- **Health card**: under "Apple Health" in `title3`, last in Settings,
+  only where the device has Health: the switch "Save meals to Health",
+  `sky-top` when on, never the system's green and never ink (ink is white
+  in the dark, where the switch's white knob vanished on it; owner,
+  2026-12-12), and under it, on or off, the
+  line "Oat writes the nutrition of each meal you log to Health, and
+  removes it there when you delete the meal. Turning this off leaves what
+  is already in Health." When a save to Health failed, a `label` line in
+  ink, "The last save to Health did not go through. Check that Oat is
+  allowed to write nutrition to Health, then try again.", and a glass
+  pill "Try again" of at least 44 points; both go once a try works, and
+  while the switch is off. The line names no place in the Health app. Only
+  amounts, the time eaten and an id go to Health: no word of a meal.
 - **Key card**: under "Key" in `title3`: the link "Get a key", the paste
   field, "Save", and once a key is kept, which key and "Remove key". No
   explaining line and no info button.
@@ -521,8 +544,8 @@ nutrient, so the true amount may be higher."
   then "Trackers", a `title3` heading like "Key"; only this heading has an
   info button ("Daily targets. Hide a tracker to take it off the day and the
   overview."), and one glass card per group, named and ordered as the
-  pages of the day's nutrition card; then "What Oat learned" and its card,
-  last.
+  pages of the day's nutrition card; then "What Oat learned" and its card;
+  then, where the device has Health, "Apple Health" and its card, last.
 - **Tracker row**: the name in `body` and under it a `label` note in muted
   ink: "Default", "Yours. Default 50 g", "For reference: 275 g a day. Not
   a target." (the amount the day measures it against, from the data), or
