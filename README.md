@@ -28,8 +28,8 @@ Photos, suggestions and Apple Health are not built yet.
 2. Type what you ate in the bar at the bottom the way you would say it,
    for example "a bowl of oats with milk", and send it with the arrow or
    the return key. Your words leave the bar at once and show at the foot
-   of the day as your turn. Under them, where Oat's reply will come, three
-   moving dots and a line say what is happening: "Reading your meal…",
+   of the day as your turn. Under them, where Oat's reply will come, a
+   small spinner and a line say what is happening: "Reading your meal…",
    then "Working out amounts…" (with Reduce
    Motion on, the words alone). A reading can take a few seconds; until the
    answer comes the bar is empty and faded and cannot be typed in, and send

@@ -264,12 +264,12 @@ nutrient, so the true amount may be higher."
   colour.
 - **Reading line**: on send the words leave the field at once and show as
   the person's turn, drawn as Said is. Under them, where Oat's reply will
-  come, a glass card holds one line in `body` ink: three dots (`ellipsis`)
-  that light in turn, then what is happening, in fixed words of Oat's own,
+  come, a glass card holds one line in `body` ink: the system's small
+  spinner, then what is happening, in fixed words of Oat's own,
   never the model's: "Reading your meal…", then "Working out amounts…"
   once the foods are found. Under Reduce Motion the
-  dots go and the words say it alone. The turn and the line scroll into
-  sight above the bar (animated, not under Reduce Motion); VoiceOver hears
+  spinner goes and the words say it alone. The turn and the line come into
+  sight above the bar at once, with no animated scroll; VoiceOver hears
   "Reading your meal" once. The line stays above the bar whenever the room
   above the bar changes while the meal is read: the keyboard coming up or
   going, or the bar growing. While a

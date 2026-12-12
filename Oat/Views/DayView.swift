@@ -77,7 +77,8 @@ struct DayView: View {
         // card, and VoiceOver is told: they appear away from where the person tapped.
         .onChange(of: screen.reading) {
             guard screen.reading else { return }
-            withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
+            // Not animated: a quick answer takes the row away while a scroll to it would still be running.
+            scroll.scrollTo(ReadingRow.id, anchor: .bottom)
             AccessibilityNotification.Announcement("Reading your meal").post()
         }
         // While a meal is read, the line stays above the bar whenever the room above the bar changes: the keyboard

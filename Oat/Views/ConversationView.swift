@@ -31,8 +31,8 @@ struct ConversationView: View {
     }
 }
 
-/// Where Oat's reply will come, while a meal is read: what is happening, in words the size of a reply's, after three
-/// dots that light in turn. With Reduce Motion the dots go and the words say it alone.
+/// Where Oat's reply will come, while a meal is read: what is happening, in words the size of a reply's, after a small
+/// spinner. With Reduce Motion the spinner goes and the words say it alone.
 struct ReadingRow: View {
     let line: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,8 +42,9 @@ struct ReadingRow: View {
     var body: some View {
         HStack(spacing: Theme.unit) {
             if !reduceMotion {
-                Image(systemName: "ellipsis").symbolEffect(.variableColor.iterative, options: .repeating)
-                    .accessibilityHidden(true)
+                // The system's own spinner, not a symbol effect that repeats: on iOS 26.2 the app never came to rest
+                // after a walk's replies with the repeating effect in this row (the cause is not proven).
+                ProgressView().controlSize(.small).accessibilityHidden(true)
             }
             Text(line).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("reading")
