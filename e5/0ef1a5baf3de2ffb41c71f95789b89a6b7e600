@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-09-model-and-data-evidence/goal.md
+  s_2838059069b9db::t_bf54f5f91f6910 1-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e50ef1a5baf3de2ffb41c71f95789b89a6b7e600",
+  "prompts": {},
+  "sessions": {
+    "s_2838059069b9db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_2838059069b9db",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
