@@ -15,8 +15,6 @@ struct PeriodSummary: Equatable, Sendable {
     let days: [DaySummary]
     /// The daily average over `days`, or nil when there are none, so an empty period is never shown as zeros.
     let average: Nutrition?
-    /// True when the period holds today, whose day so far counts like any other, so the screen can say "so far".
-    let holdsToday: Bool
     /// How many trackers have a target to meet, the same for every day: what each day's `met` is out of.
     let targetsShown: Int
     /// How many targets the average day meets, out of `targetsShown`: what "targets met" means for a period. Nil when no
@@ -42,6 +40,5 @@ struct PeriodSummary: Equatable, Sendable {
         let average = days.isEmpty ? nil : days.map(\.nutrition).reduce(Nutrition(), +).divided(by: days.count)
         self.average = average
         averageMet = average.map { average in trackers.filter { $0.isMet(by: average) == true }.count }
-        holdsToday = period.holds(today)
     }
 }

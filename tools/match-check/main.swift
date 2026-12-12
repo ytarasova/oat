@@ -44,7 +44,10 @@ func read(_ sentence: String, waiting: ProposedMeal?, taught: [Taught]) async ->
             return .foods(meal.items.map { ($0.food.id, $0.grams!) })
         case .nothingFound: return .foods([])
         // The message a person would read; it never holds the key.
-        case .failed(let failure): return .none(failure.message)
+        // Several failures share one message; which one it was goes to the terminal, beside the row's words.
+        case .failed(let failure):
+            FileHandle.standardError.write(Data("\(sentence): \(failure)\n".utf8))
+            return .none(failure.message)
         }
     } catch {
         return .none("the food store failed: \(error)")
@@ -73,9 +76,10 @@ let name = try Regex(#"\[[^\]]*\]"#)
 for line in lines.dropFirst() {
     let cells = Dictionary(uniqueKeysWithValues: zip(header, line.split(separator: "\t", omittingEmptySubsequences: false)
         .map { Substring($0.replacing(name, with: "")) }))
+    // The file gives no person's words for a waiting food, so none are sent: a food's name is never sent as them.
     let waiting = cells["waiting"].flatMap { cell in
         cell.isEmpty ? nil : ProposedMeal(text: "", items: amounts(cell, separator: ";").map {
-            ProposedItem(phrase: $0.food.name, food: $0.food, grams: $0.grams, amountIsGuess: false)
+            ProposedItem(phrase: nil, food: $0.food, grams: $0.grams, amountIsGuess: false)
         }, mostGrams: store.mostGrams)
     }
     // A food choice is one id with no grams; a dish is foods with grams.

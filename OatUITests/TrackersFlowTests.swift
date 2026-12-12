@@ -6,10 +6,9 @@ import XCTest
 /// recorded reader, so the week has a day whose targets are counted. The tracker it changes is the first in
 /// `data/nutrients.tsv` with a target to reach and the one it hides the first with a limit, read from the data.
 final class TrackersFlowTests: XCTestCase {
-    private struct Row { let key, name, unit: String; let target: Double }
+    private struct Row { let key, name, unit, group: String; let target: Double }
 
     @MainActor func testChangeATargetHideATrackerAndPutTheTargetBack() throws {
-        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
         let rows = try nutrients()
         let reaches = rows.filter { $0.kind == "reach" }.map(\.row)
         let changed = try XCTUnwrap(reaches.first), hidden = try XCTUnwrap(rows.first { $0.kind == "limit" }).row
@@ -23,7 +22,7 @@ final class TrackersFlowTests: XCTestCase {
         app.launchArguments = ["-OatStore", store.path]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 30))
 
         // One meal today, so this week has a day whose targets are counted.
         reader.queue(.file("lookup-oats-and-milk"), .file("oats-and-milk"))
@@ -34,13 +33,13 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no proposal")
         app.buttons["log"].tap()
         XCTAssertTrue(app.buttons["remove"].waitForExistence(timeout: 10))
-        app.buttons["periodWeek"].tap()
+        app.choose("Week")
         let before = try targetsCounted(app)
-        app.buttons["periodDay"].tap()
+        app.choose("Day")
 
         // Settings: the key card first, the trackers under it.
-        app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let field = app.textFields["target-\(changed.key)"]
         XCTAssertTrue(app.staticTexts["Trackers"].exists, "no trackers section")
         XCTAssertFalse(app.buttons["targetDone"].exists, "the keyboard's Done shows with no target being typed")
@@ -58,8 +57,9 @@ final class TrackersFlowTests: XCTestCase {
 
         // A wrong entry is refused beside the field, and the target stays. The tap is near the tinted box's top edge,
         // 8 points above the line of digits: the whole box takes the tap, not only that line.
-        XCTAssertLessThan(field.frame.height, 44, "the digits' line is as tall as the box, so the tap above it proves nothing")
-        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: -0.4))
+        // The field reports the line of digits on some runs and the whole box on others: the tap is 18 points above
+        // the field's middle either way, inside the 44-point box and off the 20-point line.
+        retype(app, field, "0", tapping: CGVector(dx: 0.5, dy: 0.5 - 18 / field.frame.height))
         tapDone(app)
         let refusal = app.staticTexts["targetMessage-\(changed.key)"]
         XCTAssertTrue(refusal.waitForExistence(timeout: 5), "no refusal")
@@ -100,24 +100,29 @@ final class TrackersFlowTests: XCTestCase {
 
         // Closed: the day follows at once.
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
         let card = app.descendants(matching: .any)["nutrient-\(changed.key)"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.label.hasSuffix(" of \(number(own)) \(changed.unit)"), "the day's card says \(card.label)")
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on the day")
         sleep(1)
         shot("t6-day-follows")
-        app.buttons["periodWeek"].tap()
+        // The hidden tracker's page shows the rest of its group without it.
+        app.showPage(hidden.group)
+        XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is on its page")
+        shot("t6b-page-without-hidden")
+        app.showPage(changed.group)
+        app.choose("Week")
         XCTAssertEqual(try targetsCounted(app), before - 1, "the week does not count one target fewer")
         XCTAssertFalse(app.descendants(matching: .any)["nutrient-\(hidden.key)"].exists, "the hidden tracker is in the week")
         sleep(1)
         shot("t7-week-follows")
-        app.buttons["periodDay"].tap()
+        app.choose("Day")
 
         // Back to the default.
-        app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
         let reset = app.buttons["reset-\(changed.key)"]
         reveal(app, reset)
         reset.tap()
@@ -126,31 +131,76 @@ final class TrackersFlowTests: XCTestCase {
         XCTAssertEqual(label(app, "targetRow-\(changed.key)"), "\(changed.name), target \(number(changed.target)) \(changed.unit) a day, the default")
         shot("t8-reset")
         app.buttons["settingsDone"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        for _ in 0..<5 where !app.buttons["periodDay"].isHittable { app.swipeDown() }
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
         XCTAssertTrue(card.label.hasSuffix(" of \(number(changed.target)) \(changed.unit)"), "the day's card says \(card.label)")
         sleep(1)
         shot("t8b-day-default-again")
 
-        // Dark, then the largest text, with the hidden tracker still hidden.
-        XCUIDevice.shared.appearance = .dark
-        app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
+        // Every tracker of the last group hidden while its page is shown: the card shows the page before it, and is as
+        // tall as the tallest page left, never taller than with every page.
+        let groups = rows.map(\.row.group).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+        let last = try XCTUnwrap(groups.last), previous = groups[groups.count - 2]
+        let pager = app.descendants(matching: .any).matching(identifier: "pages").firstMatch
+        app.showPage(previous)
+        let fullHeight = app.settled(pager).height
+        app.showPage(last)
+        XCTAssertEqual(app.settled(pager).height, fullHeight, "the card's height changes with its page")
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "hide") }
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
+        let names = pager.descendants(matching: .any).matching(identifier: "pageName")
+        /// The names of the pages whose left edge is in the column: the page the card shows.
+        func inColumn() -> [String] {
+            names.allElementsBoundByIndex.filter { (0..<app.frame.width / 2).contains(app.settled($0).minX) }.map(\.label)
+        }
+        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), Array(groups.dropLast()), "the hidden group is still a page")
+        XCTAssertEqual(inColumn(), [previous], "the card does not show the page before the hidden group")
+        XCTAssertLessThanOrEqual(app.settled(pager).height, fullHeight, "the card grew when a page was taken away")
+        shot("t8c-group-hidden")
+
+        // Every tracker of the second group hidden while the third page is shown: the card keeps the third page, now the
+        // second, whole. The last group is shown again in the same visit, so the card has three pages.
+        let second = groups[1], third = groups[2]
+        app.showPage(third)
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == last { toggle(app, row.key, "show") }
+        for row in rows.map(\.row) where row.group == second && row.key != hidden.key { toggle(app, row.key, "hide") }
+        app.buttons["settingsDone"].tap()
+        XCTAssertTrue(app.titled("Today").waitForExistence(timeout: 5))
+        app.scroll(app.buttons["periodMenu"], into: 0.04...0.6)
+        let pages = groups.filter { $0 != second }
+        XCTAssertEqual(names.allElementsBoundByIndex.map(\.label), pages, "the hidden group is still a page, or the shown one is not back")
+        XCTAssertEqual(inColumn(), [third], "the card does not show the page it showed before a group before it was hidden")
+        XCTAssertEqual(names.matching(NSPredicate(format: "label == %@", third)).firstMatch.value as? String,
+                       "Page \(pages.firstIndex(of: third)! + 1) of \(pages.count)")
+        XCTAssertLessThanOrEqual(app.settled(pager).height, fullHeight, "the card grew when a page was taken away")
+        shot("t8d-group-before-hidden")
+
+        // Dark, then the largest text, with the hidden tracker still hidden: the rest of its group is shown again first, so
+        // what follows has every other tracker.
+        XCUIDevice.shared.turn(.dark)
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        for row in rows.map(\.row) where row.group == second && row.key != hidden.key { toggle(app, row.key, "show") }
         reveal(app, app.buttons["show-\(hidden.key)"])
-        sleep(2)
         shot("t9-trackers-dark")
-        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.turn(.light)
         app.terminate()
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         app = XCUIApplication()
         app.launchArguments = ["-OatStore", store.path, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment = ["OAT_READER_URL": reader.address, "OAT_KEYCHAIN_SERVICE": "app.oat.Oat.daywalk"]
         app.launch()
-        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 30))
-        app.buttons["settings"].tap()
-        XCTAssertTrue(app.staticTexts["Meal reading"].waitForExistence(timeout: 10))
-        // From the section's heading, so the first row is whole.
-        reveal(app, app.staticTexts["Trackers"], above: 0.3)
+        XCTAssertTrue(app.buttons["periodMenu"].waitForExistence(timeout: 30))
+        app.choose("settings")
+        XCTAssertTrue(app.staticTexts["Key"].waitForExistence(timeout: 10))
+        // The first row whole: up from below until its button, the row's foot, is in sight; its name is then above it.
+        reveal(app, app.buttons["hide-\(changed.key)"], above: 0.9)
         shot("t10-trackers-largest-text")
         XCTAssertGreaterThanOrEqual(app.buttons["hide-\(changed.key)"].frame.height, 44)
         retype(app, field, "0")
@@ -160,11 +210,8 @@ final class TrackersFlowTests: XCTestCase {
         shot("t11-refused-largest-text")
         // What was hidden before the relaunch is still hidden: the choice was kept on the phone.
         XCTAssertTrue(app.buttons["show-\(hidden.key)"].exists, "the hidden tracker is shown again after a relaunch")
-        reveal(app, app.buttons["show-\(hidden.key)"], above: 0.75)
-        // A little back down, so the row's name is whole under the sheet's top edge.
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 100)))
-        sleep(1)
+        // The whole row, so its name is whole under the sheet's top edge.
+        reveal(app, app.descendants(matching: .any)["targetRow-\(hidden.key)"], above: 0.75)
         XCTAssertEqual(label(app, "targetRow-\(hidden.key)"), "\(hidden.name), hidden from the day and the overview")
         shot("t12-hidden-after-relaunch")
         app.terminate()
@@ -185,6 +232,16 @@ final class TrackersFlowTests: XCTestCase {
         return done
     }
 
+    /// Taps a tracker's `action` button in settings, "hide" or "show", and waits for the other one in its place.
+    @MainActor private func toggle(_ app: XCUIApplication, _ key: String, _ action: String,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons["\(action)-\(key)"]
+        // The last rows cannot come as high as the keyboard's place: no field is typed in here.
+        reveal(app, button, above: 0.9, file: file, line: line)
+        button.tap()
+        XCTAssertTrue(app.buttons["\(action == "hide" ? "show" : "hide")-\(key)"].waitForExistence(timeout: 5), file: file, line: line)
+    }
+
     /// One tap on "Done" above the number pad.
     @MainActor private func tapDone(_ app: XCUIApplication) { doneAbovePad(app).tap() }
 
@@ -202,15 +259,11 @@ final class TrackersFlowTests: XCTestCase {
         app.descendants(matching: .any)[id].label
     }
 
-    /// Drags the settings sheet up, without a fling, until `element` is above that part of the screen's height: by
+    /// Scrolls the settings sheet until `element` is under its top edge and above that part of the screen's height: by
     /// default well above the keyboard's place.
-    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)")
-        for _ in 0..<30 where !element.isHittable || element.frame.maxY > app.frame.height * part {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
-        }
-        sleep(1)
+    @MainActor private func reveal(_ app: XCUIApplication, _ element: XCUIElement, above part: CGFloat = 0.45,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        app.scroll(element, into: 0.12...part, file: file, line: line)
     }
 
     /// Replaces what `field` holds with `text`: a tap selects the whole number, so typing replaces it. The tap is at
@@ -228,7 +281,14 @@ final class TrackersFlowTests: XCTestCase {
             spot.tap()
         }
         XCTAssertTrue(typedIn(), "two taps on \(field.identifier) at \(point) did not make it the field typed in")
-        field.typeText(text)
+        // One key at a time, each waited for: on a slow machine a key sent while the field was still taking the one
+        // before it was lost ("50000" for "500000" on CI). The first key replaces the selected number.
+        var typed = ""
+        for key in text {
+            typed.append(key)
+            field.typeText(String(key))
+            for _ in 0..<50 where field.value as? String != typed { usleep(100_000) }
+        }
         XCTAssertEqual(field.value as? String, text, "the field does not hold what was typed")
     }
 
@@ -244,7 +304,7 @@ final class TrackersFlowTests: XCTestCase {
         let header = lines[0]
         func cell(_ line: [String], _ name: String) -> String { line[header.firstIndex(of: name)!] }
         return lines.dropFirst().map { line in
-            (cell(line, "kind"), Row(key: cell(line, "key"), name: cell(line, "name"), unit: cell(line, "unit"), target: Double(cell(line, "target"))!))
+            (cell(line, "kind"), Row(key: cell(line, "key"), name: cell(line, "name"), unit: cell(line, "unit"), group: cell(line, "group"), target: Double(cell(line, "target"))!))
         }
     }
 

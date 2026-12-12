@@ -1,0 +1,31 @@
+{
+  "id": "gen-recorded-lookup-skim",
+  "object": "chat.completion",
+  "created": 1765324800,
+  "model": "some/model",
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "native_finish_reason": "tool_use",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_skim",
+            "type": "function",
+            "function": {
+              "name": "find_foods",
+              "arguments": "{\"words\": \"milk nonfat\"}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 900,
+    "completion_tokens": 20,
+    "total_tokens": 920
+  }
+}

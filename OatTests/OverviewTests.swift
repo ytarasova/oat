@@ -46,10 +46,12 @@ private let someMeals = [meal(date(2026, 12, 7), grams: 600), meal(date(2026, 12
 private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both", food: both, grams: 100, amountIsGuess: false)], mostGrams: 5000)
 
 @MainActor private func screen(_ clock: Clock = Clock(wednesday), meals: [LoggedMeal] = someMeals, in calendar: Calendar = gregorian) throws -> DayScreen {
-    let store = mealStore(try emptyPersonStore())
+    let container = try emptyPersonStore()
+    let store = mealStore(container)
     for meal in meals { try store.log(meal) }
-    return DayScreen(meals: store, trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
-                     now: { clock.now }, calendar: { calendar }, read: { _ in .meal(proposed) })
+    return DayScreen(meals: store, learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
+                     trackers: { [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300)] }, foodUnit: "g",
+                     now: { clock.now }, calendar: { calendar }, listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
 }
 
 @MainActor private func marks(_ screen: DayScreen) -> [StripMark] { screen.strip.flatMap(\.marks).compactMap { $0 } }
@@ -185,32 +187,44 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     let overview = try screen(meals: [])
     overview.pick(.week)
     #expect(overview.summary?.isEmpty == true)
-    #expect(overview.daysLine == nil && overview.metLine == nil && overview.averageHeading == nil)
-    #expect(overview.emptyText == "Nothing logged this week yet. Type what you ate below.")
+    #expect(overview.averageHeading == nil)
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that week. Use the arrows or the calendar to find another, or go back to today.")
     overview.pick(.year)
-    #expect(overview.emptyText == "Nothing logged this year yet. Type what you ate below.")
+    #expect(overview.emptyText == "Nothing logged this year yet. Type or say what you ate below.")
     overview.showBefore()
     #expect(overview.emptyText == "Nothing logged that year. Use the arrows or the calendar to find another, or go back to today.")
     #expect(marks(overview).allSatisfy { !$0.caption.contains(" of ") && !$0.logged }, "an empty week shows a count")
 }
 
-@MainActor @Test func theLinesSayHowManyDaysWereLoggedOfHowManyAndSoFarForThePeriodThatHoldsToday() throws {
+/// With a meal waiting, a week holding today has "Back to today" in place of the field and the microphone, so its empty
+/// line points at neither.
+@MainActor @Test func anEmptyWeekWithAMealWaitingPointsAtNoField() async throws {
+    let overview = try screen(meals: [])
+    overview.draft = "both"
+    await overview.send()
+    #expect(overview.mealWaiting)
+    overview.pick(.week)
+    #expect(!overview.canType)
+    #expect(overview.emptyText == "Nothing logged this week yet.")
+    overview.showToday()
+    overview.cancel()
+    overview.pick(.week)
+    #expect(overview.canType)
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
+}
+
+@MainActor @Test func theHeadingOverTheCardsSaysTheyAreTheAverageOfTheDaysLogged() throws {
     let overview = try screen()
     overview.pick(.week)
-    // Monday 7 to today, Wednesday 9: three days so far, two of them logged. 7 December (a 60, b 1200) and today so far
-    // (a 40, b 800): a 50 and b 1000 on an average day, both met.
-    #expect(overview.daysLine == "2 of 3 days logged so far")
+    // Monday 7 to today, Wednesday 9: two days logged. 7 December (a 60, b 1200) and today so far (a 40, b 800): a 50
+    // on an average day.
     #expect(overview.averageHeading == "Daily average of those 2 days")
-    #expect(overview.metLine == "2 of 2 targets met on an average day")
     #expect(overview.summary?.average?.amount("a") == 50)
     overview.pick(.month)
-    #expect(overview.daysLine == "2 of 9 days logged so far")
     overview.showBefore()
-    #expect(overview.daysLine == "1 of 30 days logged")
     #expect(overview.averageHeading == "The one day you logged")
-    #expect(overview.metLine == "2 of 2 targets met on an average day")
 }
 
 @MainActor @Test func eachMarkOfTheStripSaysItsDayAndTargetsMetInWords() throws {
@@ -277,17 +291,26 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.draft = "both"
     await overview.send()
     #expect(overview.kind == .day && overview.isToday, "the meal is read away from today's day")
-    overview.log(try #require(overview.proposal))
+    #expect(overview.pending != nil, "the meal read is not waiting on today's day")
+    overview.log()
     #expect(overview.dayMeals.count == 2)
     #expect(overview.logged != nil)
 }
 
-@MainActor @Test func aMealLoggedAfterTheScreenMovedToAWeekStillLandsInToday() async throws {
+/// The switch works while a meal waits, but the meal is not logged out of sight behind a week: it waits on today's Day,
+/// "Back to today" says so, and logged from there it lands in today.
+@MainActor @Test func aMealWaitingWhenTheScreenMovesToAWeekIsLoggedOnlyBackOnToday() async throws {
     let overview = try screen()
     overview.draft = "both"
     await overview.send()
-    overview.pick(.week)  // the switch works while the meal is read
-    overview.log(try #require(overview.proposal))
+    overview.pick(.week)
+    #expect(overview.conversation.isEmpty && !overview.canLog, "the meal waiting can be logged behind the week")
+    #expect(!overview.canType && overview.backToToday == "Back to today, a meal is waiting")
+    overview.log()
+    #expect(overview.logged == nil, "a meal out of sight was logged")
+    overview.showToday()
+    #expect(overview.canLog && overview.canType)
+    overview.log()
     #expect(overview.kind == .day && overview.isToday)
     #expect(overview.dayMeals.count == 2)
 }
@@ -301,7 +324,7 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.checkToday()
     #expect(overview.title == "This week")
     #expect(overview.period.start == date(2026, 12, 14, hour: 0))
-    #expect(overview.emptyText == "Nothing logged this week yet. Type what you ate below.")
+    #expect(overview.emptyText == "Nothing logged this week yet. Type or say what you ate below.")
 
     overview.showBefore()
     #expect(overview.title == "Last week")
@@ -334,6 +357,53 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
     overview.checkToday()
     #expect(overview.title == "This week")
     #expect(overview.period.start == date(2026, 12, 14, hour: 0))
+}
+
+/// The title opens the menu of views: Day, Week, Month, Year, the one shown ticked, and Settings. VoiceOver hears the
+/// title and what tapping it does.
+@MainActor @Test func theTitleIsTheMenuOfViewsAndSaysWhatItDoes() throws {
+    let overview = try screen()
+    #expect(PeriodKind.allCases.map(\.name) == ["Day", "Week", "Month", "Year"])
+    #expect(overview.kind == .day)
+    #expect(overview.titleLabel == "Today, change the view")
+    overview.pick(.week)
+    #expect(overview.kind == .week)
+    #expect(overview.titleLabel == "This week, change the view")
+    overview.showBefore()
+    #expect(overview.titleLabel == "Last week, change the view")
+    overview.openSettings()
+    #expect(overview.settingsOpen)
+    #expect(overview.kind == .week, "Settings changed the view")
+}
+
+/// The card's pages are the tracker groups in the data's order; a group whose trackers are all hidden is not a page.
+@MainActor @Test func thePagesAreTheGroupsShownInTheirOrder() throws {
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reach, defaultTarget: 5, colour: "", perRow: 2)
+    var hidden: Set<String> = []
+    let all = [Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), Tracker(nutrient: other, target: 5)]
+    let container = try emptyPersonStore()
+    let overview = DayScreen(meals: mealStore(container), learning: Learning(memory: MemoryStore(container), foods: try fixtureFoods()),
+                             trackers: { all.filter { !hidden.contains($0.nutrient.key) } }, foodUnit: "g",
+                             listener: Phone().listener(), read: { _, _, _, _ in .meal(proposed) })
+    #expect(overview.pages.map(\.name) == ["One", "Two", "Three"])
+    hidden = ["b"]
+    overview.load()
+    #expect(overview.pages.map(\.name) == ["One", "Three"])
+    #expect(overview.pages.map(\.perRow) == [1, 2])
+}
+
+/// The page shown is always one of the pages: when its group goes, the page after it takes its place, or the one
+/// before when it was the last; a group gone before it leaves it shown. Nil is the first page.
+@Test func thePageShownStaysAPageWhenGroupsGo() {
+    let other = Nutrient(key: "c", name: "C", unit: "g", group: "Three", kind: .reach, defaultTarget: 5, colour: "", perRow: 2)
+    let all = TrackerGroup.of([Tracker(nutrient: reach, target: 50), Tracker(nutrient: limit, target: 2300), Tracker(nutrient: other, target: 5)])
+    func without(_ names: String...) -> [TrackerGroup] { all.filter { !names.contains($0.name) } }
+    #expect(TrackerGroup.shown("Three", before: all, after: without("Three")) == "Two")
+    #expect(TrackerGroup.shown("Two", before: all, after: without("Two")) == "Three")
+    #expect(TrackerGroup.shown("One", before: all, after: without("One", "Two")) == "Three")
+    #expect(TrackerGroup.shown("Three", before: all, after: without("One")) == "Three")
+    #expect(TrackerGroup.shown(nil, before: all, after: without("One")) == nil)
+    #expect(TrackerGroup.shown("Two", before: all, after: []) == nil)
 }
 
 @MainActor @Test func theSwitchKeepsTheDayLookedAt() throws {

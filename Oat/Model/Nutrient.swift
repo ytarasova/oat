@@ -13,23 +13,23 @@ struct Nutrient: Equatable, Sendable {
     let defaultTarget: Double
     /// The name of a `Theme` bar colour; any other name gets the plain bar.
     let colour: String
-    /// How many of its group's nutrients sit side by side on the group's card.
+    /// How many of its group's nutrients sit side by side on the group's page.
     let perRow: Int
 }
 
-/// The trackers of one group, one card on the day, in the order the rows give.
+/// The trackers of one group, one page of the nutrition card, in the order the rows give.
 struct TrackerGroup: Equatable, Sendable {
     let trackers: [Tracker]
     var name: String { trackers[0].nutrient.group }
-    /// A group is listed once in `groups.tsv` and the nutrients come grouped, so its name tells one card from another.
+    /// A group is listed once in `groups.tsv` and the nutrients come grouped, so its name tells one page from another.
     var id: String { name }
-    /// How many trackers sit side by side on the card.
+    /// How many trackers sit side by side on the page.
     var perRow: Int { trackers[0].nutrient.perRow }
 
-    /// Whether any amount on the card is "at least", which the card then explains.
+    /// Whether any amount on the page is "at least", which the page then explains.
     func hasAtLeast(in nutrition: Nutrition) -> Bool { trackers.contains { nutrition.isAtLeast($0.nutrient.key) } }
 
-    /// Neighbouring trackers of the same group, one card each.
+    /// Neighbouring trackers of the same group, one page each.
     static func of(_ trackers: [Tracker]) -> [TrackerGroup] {
         trackers.reduce(into: []) { groups, tracker in
             if groups.last?.name == tracker.nutrient.group {
@@ -38,6 +38,14 @@ struct TrackerGroup: Equatable, Sendable {
                 groups.append(TrackerGroup(trackers: [tracker]))
             }
         }
+    }
+
+    /// The page to show, by name, once the pages change from `before` to `after`: the one shown while it is still a
+    /// page; when its group went, the first after it that is still a page, else the last. Nil is the first page.
+    static func shown(_ name: String?, before: [TrackerGroup], after: [TrackerGroup]) -> String? {
+        guard let name, !after.contains(where: { $0.id == name }) else { return name }
+        let following = before.drop { $0.id != name }.first { page in after.contains { $0.id == page.id } }
+        return (following ?? after.last)?.id
     }
 }
 

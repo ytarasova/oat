@@ -45,15 +45,27 @@ func brokenSearch<T>(_ use: (FoodStore) throws -> T) throws -> T {
 
 /// A copy of the test database with one setting changed, removed when `use` returns.
 func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) throws -> T) throws -> T {
+    let copy = try copyWithSetting(key, value)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    return try use(FoodStore(path: copy.path))
+}
+
+/// The same, for a test that waits while it uses the store.
+@MainActor func withSetting<T>(_ key: String, _ value: String, _ use: (FoodStore) async throws -> T) async throws -> T {
+    let copy = try copyWithSetting(key, value)
+    defer { try? FileManager.default.removeItem(at: copy) }
+    return try await use(FoodStore(path: copy.path))
+}
+
+private func copyWithSetting(_ key: String, _ value: String) throws -> URL {
     _ = try fixtureFoods()
     let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).sqlite")
     try FileManager.default.copyItem(at: fixture("food.sqlite"), to: copy)
-    defer { try? FileManager.default.removeItem(at: copy) }
     var db: OpaquePointer?
     sqlite3_open(copy.path, &db)
     #expect(sqlite3_exec(db, "update setting set value = '\(value)' where key = '\(key)'", nil, nil, nil) == SQLITE_OK)
     sqlite3_close(db)
-    return try use(FoodStore(path: copy.path))
+    return copy
 }
 
 @Test func theNutrientsAreTheDataFolderRowsInOrder() throws {
@@ -174,6 +186,13 @@ private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofTy
         #expect(byId.name == row["name"])
         #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
     }
+    // Each food carries the short name of its row in short_names.tsv, by search and by id alike.
+    let short = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/short_names.tsv")).map { (Int($0["id"]!)!, $0["short_name"]!) })
+    #expect(testFoods.shortNames == short)
+    #expect(try testFoods.food(id: 2)?.shortName == "Skim milk")
+    // The search reads the table's names: a word only the short name holds finds nothing.
+    #expect(try testFoods.find("hot", limit: 5).isEmpty)
+    #expect(try testFoods.find("bran", limit: 5).map(\.shortName) == ["Hot oat bran"])
     #expect(try testFoods.food(id: 999_999) == nil)
 }
 

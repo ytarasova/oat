@@ -1,12 +1,12 @@
 key	usda_nutrient_id	name	unit	group	kind	target	colour
-protein	1003	Protein	g	Macros	reach	50	green
-carbohydrate	1005	Carbs	g	Macros	reference	275	amber
-fat	1004	Fat	g	Macros	reference	75	blue
-fibre	1079	Fibre	g	Macros	reach	28	lilac
-calories	1008	Calories	kcal	Macros	reference	2000
-sodium	1093	Sodium	mg	Stay under	limit	2300
-saturatedFat	1258	Saturated fat	g	Stay under	limit	20
-sugars	2000	Sugars	g	Stay under	limit	100
+protein	1003	Protein	g	Main	reach	50	green
+carbohydrate	1005	Carbs	g	Main	reference	275	amber
+fat	1004	Fat	g	Main	reference	75	blue
+fibre	1079	Fibre	g	Main	reach	28	lilac
+calories	1008	Calories	kcal	Main	reference	2000
+sodium	1093	Sodium	mg	Limits	limit	2300
+saturatedFat	1258	Saturated fat	g	Limits	limit	20
+sugars	2000	Sugars	g	Limits	limit	100
 vitaminA	1106	Vitamin A	µg	Vitamins	reach	900
 vitaminC	1162	Vitamin C	mg	Vitamins	reach	90
 vitaminD	1114	Vitamin D	µg	Vitamins	reach	20

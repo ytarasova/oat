@@ -2,9 +2,11 @@ import Foundation
 
 /// Reads what a person said into foods and amounts by asking a hosted model through OpenRouter. The model does all the
 /// understanding: this code carries the words to it, answers its food lookups from the food store, and checks what it
-/// says before anything is shown. Only the sentence, the meal waiting for approval and what the person taught Oat leave
-/// the phone, to providers that keep none of it. Every name and number shown comes from the food store, never from
-/// the model's text.
+/// says before anything is shown. Only the sentence, the meal waiting for approval or the logged meal being changed,
+/// and what the person taught Oat leave the phone, to providers that keep none of it. Every food's name and every amount and nutrition number shown comes
+/// from the food store, never from the model's text. The one exception is the model's own line to the person and its
+/// title for the meal, each shown as it wrote it when it holds no digit and is short enough: the instructions forbid
+/// any amount or figure in them, and no check can tell a number written in words.
 struct HostedReader: Sendable {
     /// Sends one request and gives the body with its HTTP status, or throws when no answer came.
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
@@ -61,8 +63,10 @@ struct HostedReader: Sendable {
     }
 
     /// The meal in `text`, or why there is none. `waiting` is the meal not yet approved, which the text may change;
-    /// `taught` is what the person taught Oat, most useful first. Throws when the food store fails, never for the model.
-    func read(_ text: String, waiting: ProposedMeal?, taught: [Taught]) async throws -> Reading {
+    /// `taught` is what the person taught Oat, most useful first. `progress` is told each step after the first as it
+    /// begins. Throws when the food store fails, never for the model.
+    func read(_ text: String, waiting: ProposedMeal?, taught: [Taught],
+              progress: @escaping @Sendable (ReadStep) async -> Void = { _ in }) async throws -> Reading {
         // A pasted page would be sent whole and paid for; no meal is that long.
         guard text.count <= settings.mostCharacters else { return .failed(.tooLong) }
         // OpenRouter needs the key; any other server, such as a model on the Mac for testing, is never sent it.
@@ -75,15 +79,27 @@ struct HostedReader: Sendable {
         }
         do {
             var messages = [Message(role: "system", content: instructions), Message(role: "user", content: try input(text, waiting, taught))]
+            // The real model was seen asking for the same lookups over and over until the cap refused the meal. After a
+            // round that asked nothing new it is told to answer with what it has. A model still asking for new foods at
+            // the cap is stopped, not made to answer: it would leave a food out or guess one.
+            var asked = Set<String>(), answerNow = false
+            // One whole read is bounded, not only each request: eight slow requests of thirty seconds held the bar for
+            // minutes (owner, 2026-12-11). No request starts past the deadline, and one still running at it is stopped
+            // there. The clock is one that never jumps when the phone's time is set.
+            let deadline = ContinuousClock.now + .seconds(settings.mealTimeout)
             for _ in 0..<settings.requests {
-                let reply = try await ask(messages, key: key)
+                guard ContinuousClock.now < deadline else { return .failed(.timedOut) }
+                let reply = try await ask(messages, key: key, answerNow: answerNow, by: deadline)
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
+                answerNow = calls.allSatisfy { asked.contains($0.function.arguments) }
+                asked.formUnion(calls.map(\.function.arguments))
                 messages.append(reply)
                 for call in calls {
                     messages.append(Message(role: "tool", content: try lookup(call), toolCallId: call.id))
                 }
+                await progress(.workingOut)
             }
             return .failed(.tooManyRequests)
         } catch let failure as ReadFailure {
@@ -138,16 +154,30 @@ struct HostedReader: Sendable {
         return decoder
     }()
 
-    /// One request with the conversation so far; the model's message, or the failure it comes to.
-    private func ask(_ messages: [Message], key: String?) async throws -> Message {
-        var request = URLRequest(url: endpoint, timeoutInterval: settings.timeout)
+    /// One request with the conversation so far; the model's message, or the failure it comes to. With `answerNow` the
+    /// model may not look anything up in this one. It is stopped at `deadline`, the whole read's, as taking too long.
+    private func ask(_ messages: [Message], key: String?, answerNow: Bool, by deadline: ContinuousClock.Instant) async throws -> Message {
+        let left: Double = (deadline - ContinuousClock.now) / .seconds(1)
+        var request = URLRequest(url: endpoint, timeoutInterval: min(settings.timeout, left))
         request.httpMethod = "POST"
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try body(messages)
+        request.httpBody = try body(messages, answerNow: answerNow)
         let data: Data, status: Int
         do {
-            (data, status) = try await send(request)
+            // The request's own timeout counts only the time between bytes, and the session's is for one request: an
+            // answer that keeps coming slowly would pass the deadline. So the request runs against a sleep until the
+            // deadline; the first to end wins and the other is cancelled.
+            let sent = request, send = send
+            (data, status) = try await withThrowingTaskGroup(of: (Data, Int).self) { group in
+                group.addTask { try await send(sent) }
+                group.addTask {
+                    try await Task.sleep(until: deadline, clock: .continuous)
+                    throw ReadFailure.timedOut
+                }
+                defer { group.cancelAll() }
+                return try await group.next()!
+            }
         } catch {
             throw Self.failure(error)
         }
@@ -168,7 +198,8 @@ struct HostedReader: Sendable {
     /// What a transport that gave no answer comes to. Only a failure to connect is called no connection; a cancelled
     /// reading stays cancelled; anything else, a failed secure connection among them, is the service's.
     private static func failure(_ error: any Error) -> any Error {
-        if error is CancellationError { return error }
+        // A read past its deadline is already named.
+        if error is CancellationError || error is ReadFailure { return error }
         guard let error = error as? URLError else { return ReadFailure.serviceFailed }
         switch error.code {
         case .cancelled: return CancellationError()
@@ -198,11 +229,12 @@ struct HostedReader: Sendable {
     }
 
     /// The fixed parts of the request with the model, the answer's length and the conversation added.
-    private func body(_ messages: [Message]) throws -> Data {
+    private func body(_ messages: [Message], answerNow: Bool) throws -> Data {
         // The app's own file, read by a test: one that is not a JSON object is a broken build.
         var body = try JSONSerialization.jsonObject(with: requestParts) as! [String: Any]
         body["model"] = settings.model
         body["max_tokens"] = settings.answerTokens
+        if answerNow { body["tool_choice"] = "none" }
         body["messages"] = try JSONSerialization.jsonObject(with: Self.encoder.encode(messages))
         return try JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
     }
@@ -213,8 +245,11 @@ struct HostedReader: Sendable {
         let id: Int
         let name: String
         let grams: Double?
-        /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish.
+        /// A waiting food's words as the person first said them, so a kept food can keep them; absent in a dish, and for a
+        /// food whose words are not known (never its name in their place).
         var words: String? = nil
+        /// Whether a waiting food's amount was said, by the person or by typing it in, so a kept food stays said; absent in a dish.
+        var amountStated: Bool? = nil
     }
 
     private struct SentChoice: Encodable {
@@ -236,15 +271,17 @@ struct HostedReader: Sendable {
         let taughtDishes: [SentDish]
     }
 
-    /// The person's message: the sentence, the waiting meal and what they taught, up to the setting's count, and nothing else.
+    /// The person's message: the sentence, the waiting meal and what they taught, and nothing else. What is taught comes
+    /// already cut to the setting's count, by the learning that chose it.
     private func input(_ text: String, _ waiting: ProposedMeal?, _ taught: [Taught]) throws -> String {
-        let sent = taught.prefix(settings.taughtSent)
-        let input = Input(sentence: text, waitingMeal: waiting?.items.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase) },
-                          taughtFoodChoices: sent.compactMap {
+        let input = Input(sentence: text, waitingMeal: waiting?.items.map {
+                              SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams, words: $0.phrase, amountStated: !$0.amountIsGuess && $0.grams != nil)  // a cleared amount was not said
+                          },
+                          taughtFoodChoices: taught.compactMap {
                               guard case .choice(let words, let food) = $0 else { return nil }
                               return SentChoice(words: words, id: food.id, name: food.name)
                           },
-                          taughtDishes: sent.compactMap {
+                          taughtDishes: taught.compactMap {
                               guard case .dish(let words, let foods) = $0 else { return nil }
                               return SentDish(words: words, foods: foods.map { SentFood(id: $0.food.id, name: $0.food.name, grams: $0.grams) })
                           })
@@ -282,26 +319,67 @@ struct HostedReader: Sendable {
         }
         let foods: [Item]
         let reply: String
+        /// The model's word that the sentence began another meal rather than changing the waiting one.
+        let newMeal: Bool
+        /// The request's shape requires it; an answer without one still reads, and the person's words name the meal.
+        let title: String?
+    }
+
+    /// The model's own words as the screen may show them: on one line, its line breaks become spaces, and whole or not
+    /// at all. A figure in them would be the model's, not the database's, so words holding a digit are not shown, nor
+    /// words longer than `most`. Words with no letter say nothing, and a character that is not seen (a control or a
+    /// format one, which can hide or reorder text) or a pile of marks on one letter (more than twice `most` unicode
+    /// scalars) is not the model's plain words, so none of those is shown either.
+    private static func shown(_ words: String, most: Int) -> String? {
+        let line: String = words.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let unseen: Bool = line.unicodeScalars.contains { [.control, .format].contains($0.properties.generalCategory) }
+        let fits: Bool = line.count <= most && line.unicodeScalars.count <= 2 * most
+        return line.contains(where: \.isLetter) && !line.contains(where: \.isNumber) && !unseen && fits ? line : nil
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
-    /// setting allows, each food's words are the person's own, every food is in the database and every amount is one a
-    /// person could eat. Any miss refuses the whole answer. Its one line is shown only when it holds no digit.
+    /// setting allows, each food's words are the person's own or, for a food kept from the waiting meal, replaced by that
+    /// food's own, every food is in the database and every amount is one a person could eat. A food given no words
+    /// claims none of the person's and is read without any. Any miss refuses the whole
+    /// answer. Its one line and its title are each shown only when they pass `shown`; one that
+    /// does not is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
-        // Empty words are found in nothing, so they are refused too.
-        let said = [text] + (waiting?.items.map(\.phrase) ?? [])
-        guard answer.foods.allSatisfy({ item in
-            said.contains { $0.range(of: item.words, options: .caseInsensitive) != nil }
-        }) else { throw ReadFailure.malformed }
-        // A figure in the line would be the model's, not the database's, so a line holding a digit is not shown.
-        let reply = answer.reply.contains(where: \.isNumber) ? nil : answer.reply
-        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, reply: reply)
-        meal.items = try answer.foods.map { item in
-            guard let food = try foods.food(id: item.id) else { throw ReadFailure.unknownFood }
-            return ProposedItem(phrase: item.words, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
+        // Other words are the model's: for a food kept from the waiting meal they are dropped and the waiting food's own
+        // words stand, or none if it had none (seen with the real model, which gave the food's name for a food that
+        // had no words). Each waiting food lends its words once, so a copy the change added cannot borrow them. For
+        // any other food such words refuse the answer. Empty words claim nothing of the person's, so they refuse
+        // nothing: the food takes a waiting food's words the same way, or has none (seen with the real model, which
+        // gave none for a food a change put in place of another).
+        let said = [text] + (waiting?.items.compactMap(\.phrase) ?? [])
+        var kept = Dictionary(grouping: waiting?.items ?? [], by: \.food.id).mapValues { $0.map(\.phrase) }
+        var phrases: [String?] = []
+        for item in answer.foods {
+            let claimsWords: Bool = !item.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if claimsWords, said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
+                phrases.append(item.words)
+                // A waiting food kept with words of the person's has been kept: its words are not lent to a copy.
+                if kept[item.id]?.isEmpty == false { kept[item.id]?.removeFirst() }
+            } else if let waitingWords = kept[item.id]?.first {
+                kept[item.id]?.removeFirst()
+                phrases.append(waitingWords)
+            } else if claimsWords {
+                throw ReadFailure.malformed
+            } else {
+                phrases.append(nil)
+            }
+        }
+        let reply: String? = Self.shown(answer.reply, most: settings.mostReplyCharacters)
+        // An empty title has no letter and is not shown: the person's words stand, as for one missing.
+        let title: String? = answer.title.flatMap { Self.shown($0, most: settings.mostTitleCharacters) }
+        // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
+        var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, title: title, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
+        meal.items = try zip(answer.foods, phrases).map { item, phrase in
+            // The words named to the person are theirs, never the model's for a kept food.
+            guard let food = try foods.food(id: item.id) else { throw phrase.map { ReadFailure.unknownFood(words: $0) } ?? .malformed }
+            return ProposedItem(phrase: phrase, food: food, grams: item.grams, amountIsGuess: !item.amountStated)
         }
         guard meal.items.allSatisfy(meal.isPlausible) else { throw ReadFailure.impossibleAmount }
         return meal.items.isEmpty ? .nothingFound : .meal(meal)

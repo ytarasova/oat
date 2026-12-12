@@ -26,8 +26,18 @@ enum Theme {
     static let inputBarHeight: CGFloat = 48
     /// The most lines the meal field grows to before it scrolls.
     static let inputBarLines = 4
+    /// The lines of the empty field's prompt while a meal waits, at accessibility sizes, so it is whole; one otherwise.
+    static let waitingPromptLinesLarge = 2
     static let buttonHeight: CGFloat = 44
+    /// The largest text size the bar's icon buttons grow to: past it the two icons took the room the field needs.
+    static let largestBarIcon = DynamicTypeSize.accessibility1
+    /// The ink outline around the field while Oat listens.
+    static let outlineWidth: CGFloat = 1
+    /// The line an open meal's details hang from.
+    static let threadLine: CGFloat = 2
     static let barHeight: CGFloat = 6
+    /// One dot under the nutrition card's rows, per page.
+    static let pageDot: CGFloat = 6
     /// How strongly a bar's empty track shows against the card.
     static let trackOpacity = 0.18
     /// The day picker's calendar at the default text sizes: seven columns of 44-point days plus its own margins.

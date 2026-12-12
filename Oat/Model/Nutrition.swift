@@ -35,7 +35,10 @@ struct Nutrition: Equatable, Sendable {
 
 struct Food: Identifiable, Equatable, Sendable {
     let id: Int
+    /// The food table's own name, which the model reads and searches: it tells one food from the next.
     let name: String
+    /// The name a person reads, from the database's short names.
+    let shortName: String
     /// By nutrient key. A nutrient USDA has no value for has no entry.
     let values: [String: Double]
     /// The grams of food `values` are for, from the database's settings.

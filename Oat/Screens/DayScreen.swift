@@ -1,9 +1,19 @@
 import Foundation
 import Observation
+import os
 
-/// The day screen's state and actions: which day is open, its meals, the meal being read and the undo offers; and the
-/// overview of the week, month or year that holds that day. One date says what is shown, whatever the kind, so
-/// switching between Day, Week, Month and Year keeps the day looked at.
+/// One exchange of the chat about a meal: what the person said, and the meal Oat read from it as its reply.
+struct Exchange: Identifiable, Equatable {
+    let id = UUID()
+    let said: String
+    /// When its `startsNewMeal` is true, a meal was waiting and the model said these words began another, so the one
+    /// waiting was dropped: the reader says so only when a meal was waiting.
+    var reply: ProposedMeal
+}
+
+/// The day screen's state and actions: which day is open, its meals, the chat about the meal waiting to be logged and
+/// the undo offers; and the overview of the week, month or year that holds that day. One date says what is shown,
+/// whatever the kind, so switching between Day, Week, Month and Year keeps the day looked at.
 @MainActor @Observable final class DayScreen {
     /// The trackers shown, as the person's settings leave them; read again with the day or period.
     private(set) var trackers: [Tracker] = []
@@ -11,7 +21,12 @@ import Observation
     /// The label shown beside a food's amount, from the database's settings.
     let foodUnit: String
     private let meals: MealStore
-    private let read: @Sendable (String) async throws -> Reading
+    /// What the logged meals taught, given back to the reader and for a sentence said again.
+    private let learning: Learning
+    /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change,
+    /// and what the person taught Oat. It tells its last argument each step of the reading as it begins.
+    typealias Read = @Sendable (String, ProposedMeal?, [Taught], @escaping @Sendable (ReadStep) async -> Void) async throws -> Reading
+    private let read: Read
     /// The clock; a test sets it to cross midnight.
     private let now: () -> Date
     /// The person's calendar and time zone, asked each time: either can change while the app is open.
@@ -28,21 +43,91 @@ import Observation
     private(set) var dayMeals: [LoggedMeal] = []
     /// The week, month or year shown, added up; nil on Day, and while its meals could not be read.
     private(set) var summary: PeriodSummary?
-    /// The marks under the cards of a week, month or year, in rows; a nil is an empty place. Empty on Day.
+    /// The marks over the cards of a week, month or year, in rows; a nil is an empty place. Empty on Day.
     private(set) var strip: [StripRow] = []
-    var draft = "" { didSet { notice = nil } }
-    private(set) var reading = false
-    /// What Oat could not do. Cleared when the person types again.
-    private(set) var notice: String?
-    var proposal: ProposedMeal?
+    /// The meal field: what was typed, with the words heard after it while the field follows the listener. A change
+    /// is typing: it ends listening at once and the field holds what it showed, heard words and all. The return key
+    /// while Oat listens or awaits the last words, wherever the cursor is, does nothing: send is off until they are in.
+    /// Heard words never hold a line break, so any line break then is the person's: the return key, or a paste the field
+    /// would take for it; either is refused whole. While a meal is read the field is empty and takes no change: the
+    /// words sent show as the person's turn, and come back here only when they are refused.
+    var draft: String {
+        get { heardAfter.map { Self.joined($0, heard: listener.words) } ?? typed }
+        set {
+            if reading { return }
+            if isHearing, newValue == draft || newValue.contains(where: \.isNewline) { return }
+            if newValue != draft { endListening() }
+            typed = newValue
+            problem = nil
+        }
+    }
+    var reading: Bool { sending != nil }
+    /// The words just sent, while they are read: they have left the field and show as the person's turn.
+    private var sending: String?
+    /// The open meal those words change; nil when they went to the chat.
+    private var sendingTo: LoggedMeal.ID?
+    /// How far the reading has got, for the line under the words sent.
+    private(set) var step = ReadStep.reading
+    /// The words being read for a new meal or for a change to the one waiting: the newest turn of the chat, on today's
+    /// Day as the chat is.
+    var sendingInChat: String? { onTodaysDay && sendingTo == nil ? sending : nil }
+    /// The words being read as a change to `meal`, shown in its card while it is still the one open.
+    func sendingChange(to meal: LoggedMeal) -> String? { openMeal == meal.id && sendingTo == meal.id ? sending : nil }
+    /// The read that is running, so leaving can cancel it.
+    private var readTask: Task<Reading, any Error>?
+    /// Counts the reads begun or given up: an answer that comes for an earlier count is for a read given up, and is dropped.
+    private var reads = 0
+    /// The words being read as the field held them, which a read given up puts back, as a refusal does.
+    private var heldWhileRead = ""
+
+    /// Gives up the read that is running, when the person closes the meal it changes or moves to another day or view:
+    /// its turn is no longer in sight, and the bar held until the answer looked stuck (owner, 2026-12-11: "I navigated
+    /// away and the input box was locked"). The bar is free at once. A new meal's words go back to the field, as after a
+    /// refusal; a change's words go with its meal, as Done drops words not sent.
+    private func endRead() {
+        guard sending != nil else { return }
+        readTask?.cancel()
+        reads += 1
+        if sendingTo == nil { typed = heldWhileRead }
+        sending = nil
+    }
+    /// What Oat could not do, or why it could not listen. Cleared when the person types again.
+    var notice: String? { problem ?? (heardAfter == nil ? nil : listener.message) }
+    private var problem: String?
+    /// The message shown is a refusal the person can change in the Settings app, so the screen offers to open it.
+    var canOpenSettings: Bool { problem == nil && heardAfter != nil && listener.message != nil && listener.settingsCanAllow }
+    /// The chat about the meal waiting to be logged, oldest first, whatever day is shown. Never stored: a relaunch
+    /// starts with none.
+    private var chat: [Exchange] = []
     /// A meal just removed, kept so it can be brought back.
     private(set) var removed: LoggedMeal?
     /// The meal just logged, while its confirmation shows.
     private(set) var logged: LoggedMeal?
+    /// What logging that meal replaced in what Oat learned, so its undo takes the lesson back too; nil when it taught nothing.
+    private var lesson: MemoryStore.Before?
+    /// Set when Cancel dropped a waiting meal, new each time, while "Not logged." shows.
+    private(set) var cancelled: UUID?
+    /// The logged meal whose card is open, one at a time, on the day shown: the bar then changes it.
+    private(set) var openMeal: LoggedMeal.ID?
+    /// A change to the open meal, read and shown in its card, saved only when the person says so; the said words are
+    /// every change sent since the meal last changed.
+    private(set) var revision: Exchange?
+    private var opened: LoggedMeal? { openMeal.flatMap { id in dayMeals.first { $0.id == id } } }
 
-    init(meals: MealStore, trackers: @escaping () -> [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
-         calendar: @escaping () -> Calendar = { .current }, read: @escaping @Sendable (String) async throws -> Reading) {
+    /// Turns what the person says into words for the field, on the phone.
+    private let listener: Listener
+    /// What the person typed, or what the field held when listening last began.
+    private var typed = ""
+    /// Set while the field follows the listener: the text the heard words come after. The listener keeps its words
+    /// after it stops, so the field keeps them too until the person types or listens again.
+    private var heardAfter: String?
+
+    init(meals: MealStore, learning: Learning, trackers: @escaping () -> [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
+         calendar: @escaping () -> Calendar = { .current }, listener: Listener,
+         read: @escaping Read) {
+        self.listener = listener
         self.meals = meals
+        self.learning = learning
         trackersNow = trackers
         self.foodUnit = foodUnit
         self.now = now
@@ -64,7 +149,76 @@ import Observation
     /// True when the period shown holds today: there is nothing after it, and a meal can be typed.
     var holdsToday: Bool { period.holds(today) }
     var nutrition: Nutrition { dayMeals.map(\.nutrition).reduce(Nutrition(), +) }
-    var canSend: Bool { !reading && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// Off while Oat listens and while the last words are awaited after a stop: the person stops first, and a send
+    /// never goes without the last words.
+    var canSend: Bool { !reading && !isHearing && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var isListening: Bool { listener.isListening }
+    /// After a stop, while the last words are awaited.
+    var isFinishing: Bool { listener.isFinishing }
+    /// From the start of listening until the last words are in.
+    var isHearing: Bool { listener.isListening || listener.isFinishing }
+    /// The microphone is in the field's bar, so it is there only where a meal can be typed; never while a meal is read,
+    /// and not while the last words are awaited. While listening it is the way to stop.
+    var canListen: Bool { canType && !reading && !listener.isFinishing }
+
+    /// Listens, the heard words following what the field holds. Never sends: the words are the person's to send.
+    func listen() async {
+        guard canListen, !listener.isListening else { return }
+        heardAfter = draft
+        problem = nil
+        await listener.start()
+    }
+
+    /// Stops the microphone and waits, as long as the listener's own wait, for the last words to land in the field.
+    func stopListening() async { await listener.stop() }
+
+    /// Ends listening at once, without waiting for last words, and keeps what the field shows as typed text. Typing,
+    /// sending, another day and opening settings each call this.
+    func endListening() {
+        listener.cancel()
+        if heardAfter != nil {
+            typed = draft
+            heardAfter = nil
+        }
+    }
+
+    /// The field's text with the heard words after it, one space between unless the text ends in one. A line break heard
+    /// is a space: only the return key sends, so heard words never send by themselves.
+    static func joined(_ kept: String, heard: String) -> String {
+        let heard = heard.split(whereSeparator: \.isNewline).joined(separator: " ")
+        guard !kept.isEmpty, !heard.isEmpty, kept.last?.isWhitespace == false else { return kept + heard }
+        return kept + " " + heard
+    }
+
+    /// The chat the screen shows. It belongs to today's Day: a past day, and a week, month or year (even one holding
+    /// today), shows none of it, so a waiting meal is never logged or cancelled out of sight; it is there again, as it
+    /// was, back on today's Day, and on the new today after midnight.
+    var conversation: [Exchange] { onTodaysDay ? chat : [] }
+    /// Today's Day is shown: not a past day, not a week, month or year.
+    private var onTodaysDay: Bool { kind == .day && isToday }
+    /// Whether a meal is waiting on today, whichever day is shown.
+    var mealWaiting: Bool { !chat.isEmpty }
+    /// The field to type a meal shows where one can be typed, today's Day or a week, month or year holding today; but a
+    /// meal waiting is seen before anything more is typed, so away from today's Day "Back to today" shows instead.
+    /// An open meal's card has the field too, on any day, to change that meal.
+    var canType: Bool { openMeal != nil || holdsToday && (onTodaysDay || !mealWaiting) }
+    /// The meal waiting for approval: the newest reply, with the person's corrections.
+    var pending: ProposedMeal? { conversation.last?.reply }
+    /// While a change is read, the meal it changes is neither logged nor dropped: its answer replaces it.
+    var canLog: Bool { !reading && pending?.canLog == true }
+    /// The meal waiting, or a change to an open meal, can have an amount or a food changed by hand, except while a
+    /// change is read: its answer replaces the meal sent with it, so an edit made then would be lost.
+    var canEdit: Bool { !reading && (pending != nil || revision != nil) }
+    /// The change shown in the open meal's card can be saved: not while another is read, and not with an amount missing.
+    var canSaveChange: Bool { !reading && revision?.reply.canLog == true }
+    /// The bar means one thing at a time: no logged meal opens while a meal waits in the chat, nor while a meal is read,
+    /// nor on today while the field holds words or hears them for a new meal: they stay a new meal's until sent or
+    /// cleared. A past day's meals open: those words wait aside for today's bar. With a meal open, its header still
+    /// closes it.
+    var canOpenMeals: Bool {
+        !mealWaiting && !reading && (openMeal != nil || !holdsToday || !isHearing && draft.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
 
     /// Whether the meal field's change from `before` to `now` was the return key, which sends: a field that grows takes
     /// return as a line break, not a submit. The change can bring the keys typed just before return, when they come
@@ -113,17 +267,36 @@ import Observation
         Date.FormatStyle(locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone)
     }
 
+    /// A changed meal's earlier versions, oldest first: for each change, when the version before it was made and its
+    /// foods and grams, then when the change came and the words that made it.
+    func history(of meal: LoggedMeal) -> [HistoryLine] {
+        let style = formats.day().month(.abbreviated).hour().minute()
+        var made = meal.eatenAt
+        return meal.changes.flatMap { change in
+            defer { made = change.at }
+            return [HistoryLine(when: made.formatted(style), what: change.before.map { $0.line(unit: foodUnit) }.joined(separator: "; ")),
+                    HistoryLine(when: change.at.formatted(style), what: "“\(change.words)”")]
+        }
+    }
+
+    /// What VoiceOver says of the title, which opens the menu of views: "Today, change the view".
+    var titleLabel: String { "\(title), change the view" }
+
+    /// The pages of the nutrition card: the groups of the trackers shown, in the data's order. A group with every
+    /// tracker hidden has none shown, so it is no page.
+    var pages: [TrackerGroup] { TrackerGroup.of(trackers) }
+
+    /// Settings is open. Opening it ends listening: the sheet covers the field the words go to.
+    var settingsOpen = false
+    func openSettings() {
+        endListening()
+        closeMeal()
+        settingsOpen = true
+    }
+
     /// What the arrows say to VoiceOver: "Week before", "Week after".
     var beforeLabel: String { "\(kind.name) before" }
     var afterLabel: String { "\(kind.name) after" }
-
-    /// Under the switch of a week, month or year: how many of its days have meals, out of the days it has had.
-    /// Nil on Day and when nothing is logged.
-    var daysLine: String? {
-        guard kind != .day, let summary, !summary.isEmpty else { return nil }
-        let period = period, had = calendar.dateComponents([.day], from: period.start, to: period.countedEnd(in: calendar, today: today)).day!
-        return "\(summary.daysWithMeals) of \(had) \(had == 1 ? "day" : "days") logged" + (summary.holdsToday ? " so far" : "")
-    }
 
     /// Over the cards of a week, month or year: they are the average of the days logged, not a day's total.
     var averageHeading: String? {
@@ -131,17 +304,12 @@ import Observation
         return summary.daysWithMeals == 1 ? "The one day you logged" : "Daily average of those \(summary.daysWithMeals) days"
     }
 
-    /// What "targets met" means for a period: the targets the average day meets.
-    var metLine: String? {
-        guard kind != .day, let summary, let met = summary.averageMet else { return nil }
-        return "\(met) of \(summary.targetsShown) targets met on an average day"
-    }
-
-    /// What a week, month or year with nothing logged says, and what to do.
+    /// What a week, month or year with nothing logged says, and what to do. It points at the field only where the field
+    /// is: with a meal waiting, the bar below offers the way back to it instead.
     var emptyText: String {
         let name = kind.name.lowercased()
-        return holdsToday ? "Nothing logged this \(name) yet. Type what you ate below."
-            : "Nothing logged that \(name). Use the arrows or the calendar to find another, or go back to today."
+        guard holdsToday else { return "Nothing logged that \(name). Use the arrows or the calendar to find another, or go back to today." }
+        return "Nothing logged this \(name) yet." + (canType ? " Type or say what you ate below." : "")
     }
 
     /// Over the strip: what each mark counts.
@@ -170,8 +338,9 @@ import Observation
         show(today)
     }
 
-    /// Shows `kind` of period around the same day.
+    /// Shows `kind` of period around the same day. The view already shown is no move: it gives no read up.
     func pick(_ kind: PeriodKind) {
+        guard kind != self.kind else { return }
         self.kind = kind
         go(to: shownDate)
         load()
@@ -204,44 +373,226 @@ import Observation
         load()
     }
 
+    /// Sends what the person typed, with the meal waiting when there is one and what they taught Oat: the reader decides
+    /// whether the words change it or are a new meal, and answers with the whole meal either way. Its answer becomes the
+    /// newest reply. A first sentence in the same words as a dish logged before is that dish at once, with no reader, so
+    /// it needs no key and no connection, and nothing is read. Any other words leave the field at once and show as the
+    /// person's turn while they are read, with how far the reading has got under them. A refusal leaves the chat as it
+    /// was and puts the words back in the field.
+    /// With a meal open, the words change that meal: it goes to the reader as the meal waiting, as it stands or as the
+    /// change shown changed it, and the answer is shown in its card to be saved.
     func send() async {
         guard canSend else { return }
-        let text = draft.trimmingCharacters(in: .whitespaces)
+        // Send is off while listening, but a permission question may still be open: that start must not begin
+        // listening while the meal is read.
+        endListening()
+        // As the field held them, for a refusal to put back.
+        let held = draft
+        let text = held.trimmingCharacters(in: .whitespaces)
+        let changing = opened
         // A meal is eaten today: sent from a week, month or year, it is read and checked on today's Day, where it goes.
-        if kind != .day {
+        if changing == nil, kind != .day {
             kind = .day
             go(to: todayDate)
             load()
         }
-        reading = true
-        notice = nil
-        defer { reading = false }
-        do {
-            switch try await read(text) {
-            case .meal(let meal): proposal = meal
-            case .nothingFound: notice = "Oat found no food in that. Try naming what you ate. Your text is still here."
-            case .failed(let failure): notice = failure.message
+        problem = nil
+        cancelled = nil
+        var waiting = pending
+        if let changing {
+            waiting = revision?.reply ?? changing.waiting(mostGrams: learning.foods.mostGrams)
+            guard waiting != nil else {
+                problem = "This meal cannot be changed. Remove it and log it again."
+                return
             }
-        } catch {
-            // The text stays in the field, so nothing typed is lost.
-            notice = "Oat could not read that just now. Try again. Your text is still here."
+        }
+        // A refusal puts the words back in the field, so nothing typed is lost. A read given up never reaches here.
+        func refuse(_ message: String) {
+            typed = held
+            problem = message
+        }
+        let answer: Reading
+        if changing == nil, let recalled = recall(text) {
+            var meal = recalled.meal
+            // The line stays short so the first amount stays in sight at the largest text; the note follows the foods.
+            meal.reply = fromMemory
+            meal.note = recalled.lostFood ? lostFood : nil
+            typed = ""
+            answer = .meal(meal)
+        } else {
+            typed = ""
+            sendingTo = changing?.id
+            step = .reading
+            sending = text
+            heldWhileRead = held
+            reads += 1
+            let mine = reads, reader = read, sent = waiting, known = taught()
+            let task = Task {
+                try await reader(text, sent, known) { @MainActor [weak self] step in
+                    if self?.reads == mine { self?.step = step }
+                }
+            }
+            readTask = task
+            let result = await task.result
+            // Given up since (the meal closed, or another day or view opened): the bar is another read's or free, and
+            // this answer, or its failure, is shown nowhere.
+            guard reads == mine else { return }
+            sending = nil
+            switch result {
+            case .success(let given): answer = given
+            case .failure:
+                refuse("Oat could not read that. Try again.")
+                return
+            }
+        }
+        switch answer {
+        case .meal(var meal):
+            if let changing {
+                // The meal keeps the words that began it; learning keeps its dish under them. Whether the model took
+                // the words for a new meal does not matter here: the person sees the answer before it is saved.
+                meal.text = changing.text
+                revision = Exchange(said: revision.map { "\($0.said); \(text)" } ?? text, reply: meal)
+            } else {
+                // The model said these words began another meal: the one waiting goes, as Cancel would drop it. The
+                // reader says so only when a meal was waiting.
+                if meal.startsNewMeal { droppedChat = chat; chat = [] }
+                // The words that began the meal: its changes ("skim, not whole") read as things eaten on the day's card.
+                meal.text = chat.first?.said ?? text
+                chat.append(Exchange(said: text, reply: meal))
+            }
+        case .nothingFound: refuse("Oat found no food in that. Try naming what you ate.")
+        case .failed(let failure): refuse(failure.message)
         }
     }
 
-    /// Logs the open proposal, as the person corrected it. A second tap finds no proposal open and logs nothing;
-    /// a failed save keeps the proposal open with the person's corrections, and the screen where it was.
-    func log(_ meal: ProposedMeal) {
-        guard proposal?.id == meal.id, let entry = meal.logged(at: now()) else { return }
+    // What Oat learned is a help, not a need: a store that cannot be read is no dish and nothing taught, and the words
+    // go to the model as if new. The failure is logged by its kind only, never a meal's words.
+    private static let log = Logger(subsystem: "app.oat.Oat", category: "learning")
+
+    /// The dish logged before under these words, for a first sentence only; nil when there is none or it cannot be read.
+    private func recall(_ text: String) -> (meal: ProposedMeal, lostFood: Bool)? {
+        guard pending == nil else { return nil }
+        do { return try learning.recall(text) } catch {
+            Self.log.error("What Oat learned could not be read for recall: \((error as NSError).domain) \((error as NSError).code)")
+            return nil
+        }
+    }
+
+    /// What the person taught, for the reader; nothing when it cannot be read.
+    private func taught() -> [Taught] {
+        do { return try learning.taught() } catch {
+            Self.log.error("What Oat learned could not be read for the reader: \((error as NSError).domain) \((error as NSError).code)")
+            return []
+        }
+    }
+
+    /// Logs the waiting meal, as the person corrected it, and ends the chat. A second tap finds no meal waiting and logs
+    /// nothing; a failed save keeps the chat with the person's corrections, and the screen where it was.
+    func log() {
+        guard canLog, let meal = pending, let entry = meal.logged(at: now()) else { return }
         change({ try meals.log(entry) }) {
-            // The meal is eaten now: after midnight, or with a past day opened while it was read, the screen moves
-            // to today so the meal is in sight under its "Meal logged".
+            // The meal is eaten now: after midnight the screen moves to the new today, so the meal is in sight under
+            // its "Meal logged".
             todayDate = dateOf(entry.eatenAt)
             kind = .day
             go(to: todayDate)
-            proposal = nil
-            // The field stays editable while a meal is read: text changed since then is the person's next words, kept.
-            if draft.trimmingCharacters(in: .whitespaces) == meal.text { draft = "" }
+            chat = []
+            droppedChat = nil
             logged = entry
+            // Learned once the meal is in, so nothing is learned from a meal that was not logged. A lesson that fails
+            // leaves the meal logged: the next time, those words go to the model as if new.
+            do { lesson = try learning.learn(from: meal, at: entry.eatenAt) } catch {
+                lesson = nil
+                problem = "Your meal is logged, but Oat could not learn from it."
+            }
+        }
+    }
+
+    /// Drops the waiting meal and its chat; nothing is logged, and "Not logged." says so for a while. The newest action
+    /// owns the capsule: an earlier "Meal logged" or "Meal removed" and its Undo go, so that meal stays as it is.
+    func cancel() {
+        guard !reading, pending != nil else { return }
+        chat = []
+        droppedChat = nil
+        problem = nil
+        logged = nil
+        removed = nil
+        cancelled = UUID()
+    }
+
+    /// The amount of one food of the waiting meal or of the change shown, as the person typed it. A typed number needs
+    /// no reading.
+    func setAmount(_ text: String, of item: ProposedItem.ID) {
+        editShown { meal in
+            guard let index = meal.items.firstIndex(where: { $0.id == item }) else { return }
+            meal.items[index].amountText = text
+            if meal.items[index].grams != nil { meal.items[index].amountIsGuess = false }  // a cleared amount is no amount
+        }
+    }
+
+    /// Takes one food out of the waiting meal or of the change shown.
+    func removeFood(_ item: ProposedItem.ID) { editShown { $0.remove(item) } }
+
+    /// Edits the meal waiting for approval: the change shown in the open meal's card, or the chat's newest reply.
+    private func editShown(_ edit: (inout ProposedMeal) -> Void) {
+        guard canEdit else { return }
+        if revision != nil { edit(&revision!.reply) } else if let newest = chat.indices.last { edit(&chat[newest].reply) }
+    }
+
+    /// Opens a logged meal's card, closing any other, or closes it when it is the one open. Not while a meal waits in
+    /// the chat or one is read: the bar would mean two things.
+    func toggle(_ meal: LoggedMeal) {
+        guard canOpenMeals else { return }
+        let opening = openMeal != meal.id
+        closeMeal()
+        guard opening else { return }
+        // The field is the change's while the meal is open: what it held for a new meal waits aside until it closes.
+        endListening()
+        newMealWords = typed
+        typed = ""
+        openMeal = meal.id
+    }
+
+    /// Closes the open meal's card; a change shown and not saved goes with it, and the meal stays as it was. Every close
+    /// comes here, and it ends listening: on a past day the field goes with the meal, and nothing hears behind it. The
+    /// words typed or heard for the change and not sent go too; the field gets back what it held for a new meal.
+    func closeMeal() {
+        // A change being read is for this card: closed, its answer has nowhere to show, so the read ends here.
+        if sendingTo != nil { endRead() }
+        if openMeal != nil {
+            endListening()
+            typed = newMealWords
+            newMealWords = ""
+        }
+        openMeal = nil
+        revision = nil
+    }
+
+    /// What the field held for a new meal when a meal opened, kept for when it closes.
+    private var newMealWords = ""
+
+    /// Drops the change shown in the open meal's card; the meal stays as it was, and open.
+    func cancelChange() {
+        guard !reading else { return }
+        revision = nil
+    }
+
+    /// Saves the change shown in place of the open meal's foods, grams and title, the meal as it was kept in its changes; the
+    /// day's numbers follow. Oat learns the changed meal for the meal's own words, as logging it would: the last meal
+    /// logged or changed with those words wins. The newest action owns the capsule, as with Cancel: an earlier "Meal
+    /// logged" and its Undo go, so Undo cannot take the changed meal away.
+    func saveChange() {
+        let moment = now()
+        guard canSaveChange, let meal = opened, let revision, let items = revision.reply.logged(at: moment)?.items else { return }
+        change({ try meals.replace(meal.changed(to: items, title: revision.reply.title, by: revision.said, at: moment)) }) {
+            self.revision = nil
+            logged = nil
+            removed = nil
+            cancelled = nil
+            // The reply carries the meal's own words, set when the change was read.
+            do { _ = try learning.learn(from: revision.reply, at: moment) } catch {
+                problem = "Your change is saved, but Oat could not learn from it."
+            }
         }
     }
 
@@ -256,36 +607,65 @@ import Observation
         if let removed {
             change({ try meals.log(removed) }) { self.removed = nil }
         } else if let logged {
-            change({ try meals.remove(logged) }) { self.logged = nil }
+            // A meal taken back teaches nothing: what its log taught goes back to what it was.
+            change({ try meals.remove(logged) }) {
+                self.logged = nil
+                guard let lesson else { return }
+                self.lesson = nil
+                do { try learning.memory.restore(lesson) } catch {
+                    problem = "Meal removed, but Oat still remembers it. \(SettingsScreen.title) can forget what Oat learned."
+                }
+            }
         }
     }
 
-    /// The undo offer has shown for its time.
+    /// Forgets every dish and food choice. Undo of the meal just logged then takes the meal back and puts nothing
+    /// learned back, and a meal from memory still waiting no longer says it is from what Oat learned.
+    func forgetLearned() throws {
+        try learning.memory.forget()
+        lesson = nil
+        // In the chat waiting and in one a new meal just dropped, which "Bring it back" may restore.
+        let line = fromMemory
+        func dropLine(_ exchanges: inout [Exchange]) {
+            for index in exchanges.indices where exchanges[index].reply.reply == line { exchanges[index].reply.reply = nil }
+        }
+        dropLine(&chat)
+        if droppedChat != nil { dropLine(&droppedChat!) }
+    }
+
+    /// The undo offer, or "Not logged." after Cancel, has shown for its time.
     func dismissUndo() {
         removed = nil
         logged = nil
+        cancelled = nil
     }
 
     /// Saves, then updates the screen; the day is read again last, so an error reading it is the one that shows.
     private func change(_ save: () throws -> Void, then done: () -> Void) {
         do {
             try save()
-            notice = nil
+            problem = nil
             done()
         } catch {
             // The store rolled the change back and the day is read again, so the screen shows what is kept.
-            notice = "Oat could not save that. Try again."
+            problem = "Oat could not save that. Try again."
         }
         load()
     }
 
     private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }
 
+    /// Every move to a day, today's own included, ends listening: a past day has no field to hear into.
+    /// It closes the open meal too, so the bar asks for a new meal again, and gives up a read that is running.
     private func go(to date: DateComponents) {
+        endRead()
+        endListening()
+        closeMeal()
         shownDate = date
-        notice = nil
+        problem = nil
         removed = nil
         logged = nil
+        cancelled = nil
     }
 
     /// Reads the day or period shown again, with the trackers as they are now. Settings calls it when it closes, so the
@@ -301,8 +681,10 @@ import Observation
             catch {
                 // Nothing from the day before may stay under this day's title.
                 dayMeals = []
-                notice = "Oat could not read your meals for this day."
+                problem = "Oat could not read your meals for this day."
             }
+            // A meal removed, or gone with the day, is no longer open.
+            if opened == nil { closeMeal() }
             return
         }
         dayMeals = []
@@ -313,7 +695,7 @@ import Observation
             summary = PeriodSummary(period, meals: meals, trackers: trackers, today: today, in: calendar)
             strip = rows(of: parts.map { mark($0, meals: meals) })
         } catch {
-            notice = "Oat could not read your meals for this \(kind.name.lowercased())."
+            problem = "Oat could not read your meals for this \(kind.name.lowercased())."
         }
     }
 
@@ -357,6 +739,20 @@ import Observation
                      marks: marks + Array(repeating: nil, count: longest - marks.count))
         }
     }
+
+    /// The chat a new meal dropped, kept so the person can bring it back when the model took an addition for a new meal.
+    private var droppedChat: [Exchange]?
+
+    /// Whether the chat just dropped can come back: only while the new meal's first reply is the whole chat. The next
+    /// send that is read, Log meal and Cancel each end it.
+    var canBringBack: Bool { !reading && onTodaysDay && droppedChat != nil && chat.count == 1 && chat.first?.reply.startsNewMeal == true }
+
+    /// Restores the dropped meal as the waiting one, with its chat and the amounts typed into it, and discards the new one.
+    func bringBack() {
+        guard canBringBack, let earlier = droppedChat else { return }
+        chat = earlier
+        droppedChat = nil
+    }
 }
 
 /// One mark of the overview's strip: a day of a week or month, or a week of a year.
@@ -384,6 +780,12 @@ private extension Date.FormatStyle {
     func withYear(_ named: Bool) -> Self { named ? year() : self }
 }
 
+/// One line of a changed meal's history: when, and the foods it held or the words that changed it.
+struct HistoryLine: Equatable {
+    let when: String
+    let what: String
+}
+
 /// One row of the strip: a week of days, or the weeks of one month of a year under the month's short name.
 struct StripRow {
     let label: String?
@@ -391,7 +793,7 @@ struct StripRow {
 }
 
 extension PeriodKind {
-    /// What the switch says.
+    /// What the title's menu says.
     var name: String {
         switch self {
         case .day: "Day"

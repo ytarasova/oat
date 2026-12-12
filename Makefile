@@ -49,7 +49,7 @@ test: data
 # OAT_READER_URL and OAT_READER_MODEL, in .env or the environment, point it at another server and model (data/README.md).
 match: data
 	mkdir -p build
-	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/*.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
+	swiftc -O Oat/Model/*.swift Oat/Persistence/FoodStore.swift Oat/Services/HostedReader.swift Oat/Screens/ReadingText.swift Oat/Screens/SettingsScreen.swift tools/match-check/main.swift -o build/match-check
 	@set -a; if [ -f .env ]; then . ./.env; fi; set +a; ./build/match-check Oat/oat.sqlite data/match.tsv > build/match-answers
 	python3 tools/match.py data/match.tsv Oat/oat.sqlite < build/match-answers
 
@@ -69,6 +69,7 @@ foods:
 # The app is removed first so the walk starts from an empty day. The walk reads meals from recorded answers that the
 # test runner serves on 127.0.0.1 (OatUITests/RecordedReader.swift), so it needs no key and no network, here and on CI.
 # The overview's walk opens a store of past meals it writes first, since it cannot type a meal for a past day.
+# No one walk runs over 25 minutes: one on CI went 45, each tap waiting a minute for an app that never came to rest.
 shots: data
 	xcodegen
 	mkdir -p shots
@@ -76,5 +77,5 @@ shots: data
 	xcrun simctl bootstatus $(DEVICE) -b
 	xcrun simctl uninstall $(DEVICE) app.oat.Oat
 	xcrun simctl ui $(DEVICE) appearance light
-	TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests test $(AD_HOC)
+	TEST_RUNNER_SHOTS_DIR=$(CURDIR)/shots xcodebuild -project Oat.xcodeproj -scheme Oat -destination 'platform=iOS Simulator,id=$(DEVICE)' -only-testing:OatUITests -test-timeouts-enabled YES -default-test-execution-time-allowance 1500 -maximum-test-execution-time-allowance 1500 test $(AD_HOC)
 	ls shots/*.png
