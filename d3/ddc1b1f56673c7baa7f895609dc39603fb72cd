@@ -1,0 +1,23 @@
+data/README.md
+  s_1d0e3180d3c93b::t_1f5840b6c67a88 35
+tools/build_db.py
+  s_1d0e3180d3c93b::t_a975a946d8523e 20-21,160-165
+tools/test_build_db.py
+  s_1d0e3180d3c93b::t_d82f5a68ebd5da 57,70-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3ddc1b1f56673c7baa7f895609dc39603fb72cd",
+  "prompts": {},
+  "sessions": {
+    "s_1d0e3180d3c93b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_1d0e3180d3c93b",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
