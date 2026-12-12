@@ -278,10 +278,10 @@ private struct FoodRow: View {
                     .padding(.vertical, -Theme.unit * 1.5)
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Remove \(item.phrase ?? item.food.name)")
+                    .accessibilityLabel("Remove \(item.phrase ?? item.food.shortName)")
                     .accessibilityIdentifier("removeFood")
             }
-            Text(item.food.name).font(.subheadline).foregroundStyle(Theme.onSurface)
+            Text(item.food.shortName).font(.subheadline).foregroundStyle(Theme.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
@@ -301,7 +301,7 @@ private struct FoodRow: View {
                     .background(Theme.onSurfaceMuted.opacity(Theme.trackOpacity), in: .rect(cornerRadius: Theme.unit))
                     .disabled(!editable)
                     .opacity(editable ? 1 : Theme.disabledOpacity)
-                    .accessibilityLabel("Amount of \(item.phrase ?? item.food.name)")
+                    .accessibilityLabel("Amount of \(item.phrase ?? item.food.shortName)")
                     .accessibilityIdentifier("amount")
                 Text(unit).font(.subheadline)
             }

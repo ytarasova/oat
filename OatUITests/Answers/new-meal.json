@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":173944,\"grams\":118,\"amount_stated\":false,\"words\":\"a banana\"}],\"reply\":\"A banana, as a meal of its own.\",\"new_meal\":true}"
+        "content": "{\"foods\":[{\"id\":173944,\"grams\":118,\"amount_stated\":false,\"words\":\"a banana\"}],\"reply\":\"A banana, as a meal of its own.\",\"new_meal\":true,\"title\":\"Banana\"}"
       }
     }
   ],

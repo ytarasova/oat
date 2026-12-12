@@ -3,7 +3,7 @@
 usage: build_db.py <data folder> <out.sqlite>
 
 Tables: nutrient_group (a card on the day: its name, its order and how many nutrients sit side by side on it),
-nutrient (what Oat can track, with its default daily target), food, food_nutrient (per 100 g;
+nutrient (what Oat can track, with its default daily target), food (its table name and the short name a person reads), food_nutrient (per 100 g;
 no row means USDA has no value, which is unknown, not zero), portion (a named amount of one food in grams),
 setting (the limits, the food amount label, the model's name and the limits on asking it), and food_search, a full-text index of food names. The app opens the file read-only.
 """
@@ -28,7 +28,10 @@ SETTINGS = {"most_grams_of_one_food_in_a_meal": (float, APP), "foods_returned_pe
             "most_requests_to_the_model_for_one_meal": (int, READER), "seconds_to_wait_for_the_model": (float, READER),
             "seconds_to_wait_for_one_meal": (float, READER),
             "most_tokens_the_model_may_answer_with": (int, READER), "most_foods_in_one_answer": (int, READER),
-            "most_characters_in_one_meal": (int, READER), "most_characters_in_one_reply": (int, READER)}
+            "most_characters_in_one_meal": (int, READER), "most_characters_in_one_reply": (int, READER),
+            "most_characters_in_one_title": (int, READER)}
+# A short name is one line of a meal's card; `tools/short_names.py`, which writes them, holds the model to the same length.
+MOST_CHARACTERS_IN_A_SHORT_NAME = 40
 
 
 def positive(text, kind):
@@ -110,7 +113,7 @@ def fill(src, db):
         create table nutrient (key text primary key, name text not null, unit text not null, grp text not null references nutrient_group,
             position integer not null, kind text not null check (kind in ('reach', 'limit', 'reference')),
             target real not null, colour text not null);
-        create table food (id integer primary key, name text not null);
+        create table food (id integer primary key, name text not null, short_name text not null);
         create table food_nutrient (food integer not null references food, nutrient text not null references nutrient,
             amount real not null, primary key (food, nutrient)) without rowid;
         create table portion (food integer not null references food, name text not null, grams real not null);
@@ -145,6 +148,7 @@ def fill(src, db):
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "") for i, n in enumerate(nutrients)])
     keys = [n["key"] for n in nutrients]
     ids = set()
+    names, amounts = {}, []
     for line, food in rows(f"{src}/foods.tsv", ["id", "name"] + keys, optional=keys, filled=("name",)):
         if not re.fullmatch(r"[0-9]+", food["id"] or ""):
             sys.exit(f"foods.tsv line {line}: id '{food['id']}' is not a whole number")
@@ -152,15 +156,36 @@ def fill(src, db):
         if food_id in ids:
             sys.exit(f"foods.tsv line {line}: id {food_id} is already used on an earlier line")
         ids.add(food_id)
-        amounts = []
+        names[food_id] = food["name"]
         for key in keys:
             if food[key]:
                 # Zero is a real amount; a sign, a comma or text is a typing mistake.
                 if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", food[key]):
                     sys.exit(f"foods.tsv line {line}: {key} is '{food[key]}', not a number of zero or more")
                 amounts.append((food_id, key, float(food[key])))
-        db.execute("insert into food values (?, ?)", (food_id, food["name"]))
-        db.executemany("insert into food_nutrient values (?, ?, ?)", amounts)
+    # The name a person reads for each food. Every food has one and every row is a food's, so no food is shown by its
+    # table name by accident and no row outlives its food.
+    short = {}
+    lines = {}  # the line of each short name, without regard to case: two foods under one name could not be told apart
+    for line, s in rows(f"{src}/short_names.tsv", ("id", "short_name"), filled=("short_name",)):
+        if not re.fullmatch(r"[0-9]+", s["id"] or "") or int(s["id"]) not in ids:
+            sys.exit(f"short_names.tsv line {line}: food '{s['id']}' is not in foods.tsv")
+        if int(s["id"]) in short:
+            sys.exit(f"short_names.tsv line {line}: food {s['id']} already has a short name on an earlier line")
+        name = s["short_name"].strip()
+        if not name or len(name) > MOST_CHARACTERS_IN_A_SHORT_NAME:
+            sys.exit(f"short_names.tsv line {line}: the short name of food {s['id']} is '{s['short_name']}', "
+                     f"not 1 to {MOST_CHARACTERS_IN_A_SHORT_NAME} characters")
+        if name.casefold() in lines:
+            sys.exit(f"short_names.tsv line {line}: the short name '{name}' of food {s['id']} is already "
+                     f"another food's on line {lines[name.casefold()]}")
+        lines[name.casefold()] = line
+        short[int(s["id"])] = name
+    for food_id, name in names.items():
+        if food_id not in short:
+            sys.exit(f"short_names.tsv: no row for food {food_id} ({name}); add its short name")
+    db.executemany("insert into food values (?, ?, ?)", [(food_id, name, short[food_id]) for food_id, name in names.items()])
+    db.executemany("insert into food_nutrient values (?, ?, ?)", amounts)
     for line, p in rows(f"{src}/portions.tsv", ("food", "name", "grams"), filled=("name",)):
         if not re.fullmatch(r"[0-9]+", p["food"] or "") or int(p["food"]) not in ids:
             sys.exit(f"portions.tsv line {line}: food '{p['food']}' is not in foods.tsv")

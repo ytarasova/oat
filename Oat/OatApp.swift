@@ -78,7 +78,7 @@ struct OatApp: App {
             let container = try ModelContainer.person(ModelConfiguration(url: store))
             let memory = MemoryStore(container)
             let targets = TargetsScreen(nutrients: foods.nutrients, store: TargetStore(container), mostTimesTheDefault: foods.mostTimesTheDefault)
-            let day = DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals), learning: Learning(memory: memory, foods: foods),
+            let day = DayScreen(meals: MealStore(container, valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames, names: foods.names), learning: Learning(memory: memory, foods: foods),
                                 trackers: { targets.trackers }, foodUnit: foods.foodUnit, listener: listener,
                                 read: { [reader] in try await reader.read($0, waiting: $1, taught: $2, progress: $3) })
             let keys = KeyStore.openRouter

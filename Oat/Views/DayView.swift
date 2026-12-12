@@ -608,7 +608,7 @@ private struct MealCard: View {
                 }
                 .foregroundStyle(Theme.onSurfaceMuted)
                 .frame(minHeight: Theme.buttonHeight)
-                Text(meal.text).font(.subheadline).foregroundStyle(Theme.onSurface)
+                Text(meal.shownTitle).font(.subheadline).foregroundStyle(Theme.onSurface)
                 Text(meal.lines(unit: screen.foodUnit)).font(.caption).foregroundStyle(Theme.onSurfaceMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -617,7 +617,7 @@ private struct MealCard: View {
         // Not faded when off: the meal stays readable while another waits in the chat; only the chevron fades.
         .buttonStyle(Bare())
         .disabled(!screen.canOpenMeals)
-        .accessibilityLabel("\(meal.eatenAt.formatted(date: .omitted, time: .shortened)), \(meal.text), \(meal.lines(unit: screen.foodUnit))")
+        .accessibilityLabel("\(meal.eatenAt.formatted(date: .omitted, time: .shortened)), \(meal.shownTitle), \(meal.lines(unit: screen.foodUnit))")
         .accessibilityValue(isOpen ? "expanded" : "collapsed")
         .accessibilityIdentifier("mealHeader")
         .overlay(alignment: .topTrailing) {

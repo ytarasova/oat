@@ -186,6 +186,13 @@ private let appFoods = FoodStore(path: Bundle.main.path(forResource: "oat", ofTy
         #expect(byId.name == row["name"])
         #expect(try testFoods.find(row["name"]!, limit: 20).first { $0.id == byId.id } == byId)
     }
+    // Each food carries the short name of its row in short_names.tsv, by search and by id alike.
+    let short = Dictionary(uniqueKeysWithValues: try dataRows(fixture("data/short_names.tsv")).map { (Int($0["id"]!)!, $0["short_name"]!) })
+    #expect(testFoods.shortNames == short)
+    #expect(try testFoods.food(id: 2)?.shortName == "Skim milk")
+    // The search reads the table's names: a word only the short name holds finds nothing.
+    #expect(try testFoods.find("hot", limit: 5).isEmpty)
+    #expect(try testFoods.find("bran", limit: 5).map(\.shortName) == ["Hot oat bran"])
     #expect(try testFoods.food(id: 999_999) == nil)
 }
 

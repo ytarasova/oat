@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[],\"reply\":\"I found no food in that.\",\"new_meal\":false}"
+        "content": "{\"foods\":[],\"reply\":\"I found no food in that.\",\"new_meal\":false,\"title\":\"\"}"
       }
     }
   ],

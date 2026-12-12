@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":172187,\"grams\":100,\"amount_stated\":false,\"words\":\"scrambled eggs\"},{\"id\":174925,\"grams\":30,\"amount_stated\":false,\"words\":\"toast\"},{\"id\":173410,\"grams\":5,\"amount_stated\":false,\"words\":\"butter\"},{\"id\":169098,\"grams\":250,\"amount_stated\":false,\"words\":\"orange juice\"},{\"id\":171881,\"grams\":240,\"amount_stated\":false,\"words\":\"coffee\"},{\"id\":173944,\"grams\":118,\"amount_stated\":false,\"words\":\"a banana\"},{\"id\":167762,\"grams\":80,\"amount_stated\":false,\"words\":\"strawberries\"},{\"id\":170886,\"grams\":150,\"amount_stated\":false,\"words\":\"yogurt\"}],\"reply\":\"Breakfast: eggs, toast and butter, juice, coffee, fruit and yogurt.\",\"new_meal\":false}"
+        "content": "{\"foods\":[{\"id\":172187,\"grams\":100,\"amount_stated\":false,\"words\":\"scrambled eggs\"},{\"id\":174925,\"grams\":30,\"amount_stated\":false,\"words\":\"toast\"},{\"id\":173410,\"grams\":5,\"amount_stated\":false,\"words\":\"butter\"},{\"id\":169098,\"grams\":250,\"amount_stated\":false,\"words\":\"orange juice\"},{\"id\":171881,\"grams\":240,\"amount_stated\":false,\"words\":\"coffee\"},{\"id\":173944,\"grams\":118,\"amount_stated\":false,\"words\":\"a banana\"},{\"id\":167762,\"grams\":80,\"amount_stated\":false,\"words\":\"strawberries\"},{\"id\":170886,\"grams\":150,\"amount_stated\":false,\"words\":\"yogurt\"}],\"reply\":\"Breakfast: eggs, toast and butter, juice, coffee, fruit and yogurt.\",\"new_meal\":false,\"title\":\"Breakfast with eggs, toast and fruit\"}"
       }
     }
   ],

@@ -233,7 +233,7 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
 }
 
 @Test func metAndTheTextOfACardAreJudgedFromTheSameRounding() {
-    func eaten(_ key: String, _ amount: Double) -> Nutrition { Food(id: 9, name: "x", values: [key: amount], valuesPer: 100).nutrition(grams: 100) }
+    func eaten(_ key: String, _ amount: Double) -> Nutrition { Food(id: 9, name: "x", shortName: "x", values: [key: amount], valuesPer: 100).nutrition(grams: 100) }
     let reachTen = Tracker(nutrient: reach, target: 50)
     // Shown "50 of 50": reached. 49.6 shows as 50, 49.4 as 49.
     #expect(reachTen.text(for: eaten("a", 49.6)) == "50 of 50 g" && reachTen.isMet(by: eaten("a", 49.6)) == true)

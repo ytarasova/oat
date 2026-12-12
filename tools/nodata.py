@@ -218,6 +218,9 @@ def main(root):
         food_names |= {tidy(r["name"]), tidy(r["name"].split(",")[0])}
     food_names.discard("")
     food_words = {f for f in food_names if f.isalpha()}  # one-word names and first parts, the ones an identifier can be
+    # The names a person reads are food names too, as text; they are everyday words, so not as identifiers.
+    short_names = os.path.join(root, "data", "short_names.tsv")
+    food_names |= {tidy(r["short_name"]) for r in (table(short_names) if os.path.exists(short_names) else [])} - {""}
     measures = collections.Counter()
     portions = os.path.join(root, "data", "portions.tsv")
     for r in table(portions) if os.path.exists(portions) else []:
