@@ -1,0 +1,27 @@
+Oat/Oat.entitlements
+  s_6e485ab1b667a3::t_96980a2563d158 1-8
+Oat/Views/ConversationView.swift
+  s_6e485ab1b667a3::t_dd281cb54a2e47 5-6,14-16,38-72
+Oat/Views/DayView.swift
+  s_6e485ab1b667a3::t_7dfb66a24351fc 74-77
+Oat/Views/SettingsView.swift
+  s_6e485ab1b667a3::t_4605b9aaa25fd8 3-5,88,102-134
+project.yml
+  s_6e485ab1b667a3::t_30da946b2abf85 52-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5173f7c71d8ee5306c6b910d854592fc4a8f3141",
+  "prompts": {},
+  "sessions": {
+    "s_6e485ab1b667a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_6e485ab1b667a3",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
