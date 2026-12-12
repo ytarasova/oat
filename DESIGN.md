@@ -270,7 +270,9 @@ nutrient, so the true amount may be higher."
   once the foods are found. Under Reduce Motion the
   dots go and the words say it alone. The turn and the line scroll into
   sight above the bar (animated, not under Reduce Motion); VoiceOver hears
-  "Reading your meal" once. While a
+  "Reading your meal" once. The line stays above the bar whenever the room
+  above the bar changes while the meal is read: the keyboard coming up or
+  going, or the bar growing. While a
   meal is read the field is empty and faded and takes no change, the
   keyboard stays up, and send and the microphone are faded and off; the
   field's prompt is the same line ("Reading your meal…"), so the bar

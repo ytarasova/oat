@@ -80,6 +80,14 @@ struct DayView: View {
             withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
             AccessibilityNotification.Announcement("Reading your meal").post()
         }
+        // While a meal is read, the line stays above the bar whenever the room above the bar changes: the keyboard
+        // coming up after a send made with it down, the keyboard going and coming back, or the bar growing. Waiting
+        // for the keyboard's own notice was not enough: on iOS 26.2 the line stayed under the bar after a key typed.
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.containerSize.height - geometry.contentInsets.bottom
+        } action: { _, _ in
+            if screen.reading { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
+        }
         // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
         .onChange(of: screen.notice) {
             guard let notice = screen.notice else { return }
@@ -102,11 +110,7 @@ struct DayView: View {
         // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
         // stays in sight above the bar instead: the header at the top pushed it out.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-            // Measured on the test simulator, not seen on a device: while a meal is read, the keyboard hides about 0.1 s
-            // after a key typed and returns 1.1 to 1.5 s later. When it hid, the day went to its top, and when it
-            // returned the reading line was under it: the line comes back above the bar.
-            if screen.reading { return withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) } }
-            guard let open = screen.openMeal else { return }
+            guard !screen.reading, let open = screen.openMeal else { return }
             withAnimation(reduceMotion ? nil : .default) {
                 if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
             }

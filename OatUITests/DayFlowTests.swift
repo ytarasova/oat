@@ -74,8 +74,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "the field lost the keyboard while the meal is read")
         // Within five seconds, not at once: the simulator's keyboard may go and come back at a key typed for it, and the
         // line is back above the bar once the keyboard is.
-        XCTAssertTrue(waitUntil { reading.isHittable && reading.frame.maxY <= field(app).frame.minY },
-                      "a key typed while the meal is read took the reading line out of sight: the line \(reading.exists ? "\(reading.frame)" : "gone"), the field \(field(app).frame), the keyboard \(app.keyboards.element.frame)")
+        XCTAssertNil(readingLineLost(app), "a key typed while the meal is read took the reading line out of sight")
         // The line follows the reading: once the foods are found, the model is asked again.
         let workingOut = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", "reading", "Working out amounts…")).firstMatch
         XCTAssertTrue(workingOut.waitForExistence(timeout: 30), "the reading line does not follow the reading: \(reading.exists ? reading.label : "gone")")
@@ -535,6 +534,16 @@ final class DayFlowTests: XCTestCase {
         listen.tap()
         expectField(app, "a bowl of oats with mild")
         XCUIDevice.shared.turn(.light)
+        // A meal said aloud is sent with the keyboard down. The send brings the keyboard up as the reading starts, and
+        // the reading line stays in sight above the bar.
+        XCTAssertFalse(app.keyboards.element.exists, "the keyboard is up after a meal said aloud")
+        // The answer is a refusal: the misheard "mild" is no food's words, so no recorded meal fits this sentence.
+        reader.queue(.file("no-food", delay: 10))
+        app.buttons["sendMeal"].tap()
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "the send brought no keyboard")
+        XCTAssertNil(readingLineLost(app), "the keyboard coming up at the send covered the reading line")
+        shot("9l2-sent-with-keyboard-down")
+        expectMessage(app, noFood)
 
         // Opening settings while listening ends it and keeps the words heard so far.
         app.terminate()
@@ -609,7 +618,7 @@ final class DayFlowTests: XCTestCase {
         expectOpenSettings(app)
         XCTAssertLessThanOrEqual(app.buttons["openSettings"].frame.maxY, field(app).frame.minY, "Open Settings is under the field")
         shot("9n-refused-largest-text")
-        XCTAssertEqual(reader.requests.count, 2, "one lookup and one answer, for the one meal sent")
+        XCTAssertEqual(reader.requests.count, 3, "one lookup and one answer for the meal sent, and one for the words refused")
     }
 
     /// Waits for the meal field to hold `text`.
@@ -1247,10 +1256,32 @@ final class DayFlowTests: XCTestCase {
         app.terminate()
     }
 
-    /// Whether `condition` holds within five seconds, read every tenth of a second.
+    /// Whether `condition` holds within five seconds, read every tenth of a second. Never more than thirty seconds in
+    /// all: a look for an element that has gone takes seconds, and fifty of them took over two minutes (seen in CI).
     @MainActor private func waitUntil(_ condition: () -> Bool) -> Bool {
-        for _ in 0..<50 where !condition() { usleep(100_000) }
+        let end = Date().addingTimeInterval(30)
+        for _ in 0..<50 where !condition() && Date() < end { usleep(100_000) }
         return condition()
+    }
+
+    /// Nil once the reading line is in sight above the field, within five seconds; otherwise where the line, the field
+    /// and the keyboard were at each look, so a failure says what happened and not only how it ended.
+    @MainActor private func readingLineLost(_ app: XCUIApplication) -> String? {
+        let reading = app.staticTexts["reading"], keyboard = app.keyboards.element
+        var looks: [String] = []
+        let start = Date()
+        while Date().timeIntervalSince(start) < 5 {
+            let at = String(format: "%.1f s", Date().timeIntervalSince(start))
+            if reading.exists {
+                let line = reading.frame, bar = field(app).frame, hittable = reading.isHittable
+                if hittable && line.maxY <= bar.minY { return nil }
+                looks.append("\(at): line \(line), hittable \(hittable), field \(bar), keyboard \(keyboard.exists ? "\(keyboard.frame)" : "none")")
+            } else {
+                looks.append("\(at): no line")
+            }
+            usleep(100_000)
+        }
+        return looks.joined(separator: "; ")
     }
 
     /// Scrolls the day toward its end, where `last` (its last line, or a control to show whole) rests: clear of the bar's
