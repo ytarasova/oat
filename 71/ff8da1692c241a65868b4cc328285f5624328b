@@ -1,0 +1,27 @@
+Makefile
+  s_85e0900aebc04f::t_dc7c2d8554b9ec 52
+Oat/OatApp.swift
+  s_85e0900aebc04f::t_dc100f5fecbc0d 81-83,87
+Oat/Screens/DayScreen.swift
+  s_85e0900aebc04f::t_9e90cd6ac7765b 26-37,137,143,518-519,605-607,621,629-632,636
+Oat/Screens/SettingsScreen.swift
+  s_85e0900aebc04f::t_3f9b734fa9f2e8 4-6,20-38,55-56
+Oat/Services/Health.swift
+  s_85e0900aebc04f::t_2bf6aba4f60cca 1-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "71ff8da1692c241a65868b4cc328285f5624328b",
+  "prompts": {},
+  "sessions": {
+    "s_85e0900aebc04f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_85e0900aebc04f",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
