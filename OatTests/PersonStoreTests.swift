@@ -241,20 +241,16 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(named.changes.first?.before.map(\.shortName) == ["Short both", "Short a"])
     #expect(named.items.map(\.name) == [opened.items[0].name])
     // A meal logged into it keeps its title, and a dish learned in it too.
-    var titled = meal("both", at: noon + 120)
+    // Timed from the stored meal, not from this machine's noon: the store holds a moment, and in another time zone
+    // noon falls before it (CI runs in UTC), which put the two meals in the other order.
+    var titled = meal("both", at: opened.eatenAt + 120)
     titled.title = "Both"
     try mealStore(reopened).log(titled)
-    // Read through the store it was written to: its keeping across a reopening is shown above, and a third opening
-    // of the same file beside two live ones did not always see the write (seen on CI).
-    let after: [LoggedMeal] = try mealStore(reopened).meals(on: noon)
+    let after: [LoggedMeal] = try mealStore(try .person(ModelConfiguration(url: copy))).meals(on: noon)
     #expect(after.map(\.shownTitle) == ["Both", "Both alone"])
-    #expect(after.first?.id == titled.id)
-    #expect(after.first?.eatenAt == titled.eatenAt)
-    #expect(after.first?.items == titled.items)
-    #expect(after.first?.changes == titled.changes)
     #expect(after.first == titled)
     _ = try MemoryStore(reopened).learn(dish: "both", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: "Both", choices: [:], at: noon + 120)
-    #expect(try MemoryStore(reopened).dish("both")?.title == "Both")
+    #expect(try MemoryStore(try .person(ModelConfiguration(url: copy))).dish("both")?.title == "Both")
 }
 
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
