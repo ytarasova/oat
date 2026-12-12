@@ -1,0 +1,103 @@
+DESIGN.md
+  s_73f68c2e482a30::t_63583e905e8e7f 351,390,392-399,401
+Oat/Model/Meals.swift
+  s_73f68c2e482a30::t_7cfa3e8860a6ae 46-47,70,92-95,108-109,122-126,132-137,147
+Oat/Model/Nutrition.swift
+  s_73f68c2e482a30::t_bf4d93a0471511 38,40-41
+Oat/Model/Reader.swift
+  s_73f68c2e482a30::t_a1a43cc1476e7f 54-55
+Oat/OatApp.swift
+  s_73f68c2e482a30::t_a1e3235c0e99fe 81
+Oat/Persistence/FoodStore.swift
+  s_73f68c2e482a30::t_6fe8f06a4ad9cd 33-36,57-63,78-79,101,131-136
+Oat/Persistence/MealStore.swift
+  s_73f68c2e482a30::t_455be68bf582f5 17-18,20,26,37-40,46,49-60,70-72,92,103,109
+Oat/Persistence/MemoryStore.swift
+  s_73f68c2e482a30::t_31e31ba5503007 11-12,14,18,48,75-77,85,88,110,148
+Oat/Screens/DayScreen.swift
+  s_73f68c2e482a30::t_051f68fd2710dd 581,588
+Oat/Screens/ReplyText.swift
+  s_73f68c2e482a30::t_2bdd7a5117f90a 6-7
+Oat/Services/HostedReader.swift
+  s_73f68c2e482a30::t_3456a475fa9519 7-9,310-323,328-331,336-341,346-347,354,356-357,360-362,364
+Oat/Services/Learning.swift
+  s_73f68c2e482a30::t_98eb242950544d 22,26,33
+Oat/Services/reader-instructions.txt
+  s_73f68c2e482a30::t_59bc1313f6e6bb 1,40-41
+Oat/Services/reader-request.json
+  s_73f68c2e482a30::t_7cb5182f4ea0b7 70-73,76
+Oat/Views/ConversationView.swift
+  s_73f68c2e482a30::t_3b447bb1b522ae 281,284,304
+Oat/Views/DayView.swift
+  s_73f68c2e482a30::t_e31b9fbea22193 611,620
+OatTests/DayScreenTests.swift
+  s_73f68c2e482a30::t_a615a8c1172315 1231-1241,1400,1415,1464,1481,1489-1490,1513,1524-1525,1568-1619
+OatTests/Fixtures/data/settings.tsv
+  s_73f68c2e482a30::t_5f69ac2c9949e7 17
+OatTests/Fixtures/data/short_names.tsv
+  s_73f68c2e482a30::t_d26f9beb1494c3 1-12
+OatTests/FoodStoreTests.swift
+  s_73f68c2e482a30::t_99729044cba72b 189-195
+OatTests/HostedReaderTests.swift
+  s_73f68c2e482a30::t_c231127b27e534 51,53-56,128,268-287,289-292,313-315,670-671,682-716,814,1108-1109
+OatTests/ModelTests.swift
+  s_73f68c2e482a30::t_e935ad30932908 8-9,16,30,53-67,82-83
+OatTests/PeriodTests.swift
+  s_73f68c2e482a30::t_5776779628653a 236
+OatTests/PersonStoreTests.swift
+  s_73f68c2e482a30::t_3cf9b76e3221e2 10-14,111-112,126-128,149,171,178,193,197,218-221,224,226-253,265
+OatTests/SettingsScreenTests.swift
+  s_73f68c2e482a30::t_c40d3e7f28b7c9 122,125
+OatUITests/Answers/change-logged-skim.json
+  s_73f68c2e482a30::t_42dab8c7d8a024 12
+OatUITests/Answers/change-skim.json
+  s_73f68c2e482a30::t_6bcc40ea79ad39 12
+OatUITests/Answers/long-meal.json
+  s_73f68c2e482a30::t_5a745a3590ddc4 12
+OatUITests/Answers/new-meal.json
+  s_73f68c2e482a30::t_4838e42a0f61f8 12
+OatUITests/Answers/no-food.json
+  s_73f68c2e482a30::t_162ab8dcafccfe 12
+OatUITests/Answers/oats-and-milk.json
+  s_73f68c2e482a30::t_97bb7089dbee2f 12
+OatUITests/Answers/taught-milk.json
+  s_73f68c2e482a30::t_d94d4b49e1edf0 12
+OatUITests/Answers/unknown-food.json
+  s_73f68c2e482a30::t_aced29c8671df9 12
+OatUITests/DayFlowTests.swift
+  s_73f68c2e482a30::t_1bea21b86bc0ca 8,208-209,933,951,953,955,977-978,982,985-986,1105,1464
+README.md
+  s_73f68c2e482a30::t_f97b94ae6b6111 59-60,81-83,100-101,177,248-251
+data/README.md
+  s_73f68c2e482a30::t_2968a2b17a8da1 3,13-18,61,72
+data/settings.tsv
+  s_73f68c2e482a30::t_4ca742b60b115e 17
+data/short_names.tsv
+  s_73f68c2e482a30::t_ac8f25203f198a 1-7794
+tools/build_db.py
+  s_73f68c2e482a30::t_cc1ffb905bd303 6,31-34,116,151,159,166-188
+tools/nodata.py
+  s_73f68c2e482a30::t_7af77f9a0bab86 221-223
+tools/short_names.py
+  s_73f68c2e482a30::t_694d37ece309e3 1-186
+tools/test_build_db.py
+  s_73f68c2e482a30::t_946115a1084746 19,22,27-28,34-35,62-64,71,98,211-212,217,227-228,268,273-295
+tools/test_nodata.py
+  s_73f68c2e482a30::t_7fbaaa91ddf59f 185-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b81a9f5a42eba64750a339a25bdf071817e5c718",
+  "prompts": {},
+  "sessions": {
+    "s_73f68c2e482a30": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_73f68c2e482a30",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
