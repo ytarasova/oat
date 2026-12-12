@@ -1,0 +1,19 @@
+OatTests/PersonStoreTests.swift
+  s_12f83bd70f2742::t_7bc1b76f637a0a 244-246,249,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "128698d430b98fea41d370bd4a983c61363dc85f",
+  "prompts": {},
+  "sessions": {
+    "s_12f83bd70f2742": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_12f83bd70f2742",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
