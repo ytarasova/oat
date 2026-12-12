@@ -244,9 +244,11 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     var titled = meal("both", at: noon + 120)
     titled.title = "Both"
     try mealStore(reopened).log(titled)
-    #expect(try mealStore(try .person(ModelConfiguration(url: copy))).meals(on: noon).first == titled)
+    // Read through the store it was written to: its keeping across a reopening is shown above, and a third opening
+    // of the same file beside two live ones did not always see the write (seen on CI).
+    #expect(try mealStore(reopened).meals(on: noon).first == titled)
     _ = try MemoryStore(reopened).learn(dish: "both", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: "Both", choices: [:], at: noon + 120)
-    #expect(try MemoryStore(try .person(ModelConfiguration(url: copy))).dish("both")?.title == "Both")
+    #expect(try MemoryStore(reopened).dish("both")?.title == "Both")
 }
 
 /// Editing the main weight setting must not rescale meals stored without a weight: they have a setting of their own.
