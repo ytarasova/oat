@@ -246,7 +246,13 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try mealStore(reopened).log(titled)
     // Read through the store it was written to: its keeping across a reopening is shown above, and a third opening
     // of the same file beside two live ones did not always see the write (seen on CI).
-    #expect(try mealStore(reopened).meals(on: noon).first == titled)
+    let after: [LoggedMeal] = try mealStore(reopened).meals(on: noon)
+    #expect(after.map(\.shownTitle) == ["Both", "Both alone"])
+    #expect(after.first?.id == titled.id)
+    #expect(after.first?.eatenAt == titled.eatenAt)
+    #expect(after.first?.items == titled.items)
+    #expect(after.first?.changes == titled.changes)
+    #expect(after.first == titled)
     _ = try MemoryStore(reopened).learn(dish: "both", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: "Both", choices: [:], at: noon + 120)
     #expect(try MemoryStore(reopened).dish("both")?.title == "Both")
 }
