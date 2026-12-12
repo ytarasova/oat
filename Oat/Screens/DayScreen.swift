@@ -23,6 +23,18 @@ struct Exchange: Identifiable, Equatable {
     private let meals: MealStore
     /// What the logged meals taught, given back to the reader and for a sentence said again.
     private let learning: Learning
+    /// Told of every meal logged, changed or removed, once the store has it; it saves them to Apple Health when the
+    /// person has turned that on. What it cannot do never stops a meal: settings says so.
+    private let health: Health
+    /// A meal was logged since the app opened: the offer to save meals to Health comes after one, never before.
+    private var loggedAMeal = false
+    /// Whether to ask, once, about saving meals to Health: after a meal is logged, on today's Day where the chat is,
+    /// until the person answers either way.
+    var offersHealth: Bool { onTodaysDay && loggedAMeal && health.canOffer }
+    /// "Not now": the offer goes for good. Settings keeps the switch.
+    func declineHealth() { health.endOffer() }
+    /// "Save to Health": the offer goes for good, iOS asks, and every meal logged so far is written.
+    func saveToHealth() async { await health.turnOn() }
     /// Reads what the person said, with the meal waiting for approval when there is one, which the words may change,
     /// and what the person taught Oat. It tells its last argument each step of the reading as it begins.
     typealias Read = @Sendable (String, ProposedMeal?, [Taught], @escaping @Sendable (ReadStep) async -> Void) async throws -> Reading
@@ -122,12 +134,13 @@ struct Exchange: Identifiable, Equatable {
     /// after it stops, so the field keeps them too until the person types or listens again.
     private var heardAfter: String?
 
-    init(meals: MealStore, learning: Learning, trackers: @escaping () -> [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
+    init(meals: MealStore, learning: Learning, health: Health, trackers: @escaping () -> [Tracker], foodUnit: String, now: @escaping () -> Date = { .now },
          calendar: @escaping () -> Calendar = { .current }, listener: Listener,
          read: @escaping Read) {
         self.listener = listener
         self.meals = meals
         self.learning = learning
+        self.health = health
         trackersNow = trackers
         self.foodUnit = foodUnit
         self.now = now
@@ -502,6 +515,8 @@ struct Exchange: Identifiable, Equatable {
             chat = []
             droppedChat = nil
             logged = entry
+            health.save(entry)
+            loggedAMeal = true
             // Learned once the meal is in, so nothing is learned from a meal that was not logged. A lesson that fails
             // leaves the meal logged: the next time, those words go to the model as if new.
             do { lesson = try learning.learn(from: meal, at: entry.eatenAt) } catch {
@@ -587,7 +602,9 @@ struct Exchange: Identifiable, Equatable {
     func saveChange() {
         let moment = now()
         guard canSaveChange, let meal = opened, let revision, let items = revision.reply.logged(at: moment)?.items else { return }
-        change({ try meals.replace(meal.changed(to: items, title: revision.reply.title, by: revision.said, at: moment)) }) {
+        let changed = meal.changed(to: items, title: revision.reply.title, by: revision.said, at: moment)
+        change({ try meals.replace(changed) }) {
+            health.save(changed)
             self.revision = nil
             logged = nil
             removed = nil
@@ -601,6 +618,7 @@ struct Exchange: Identifiable, Equatable {
 
     func remove(_ meal: LoggedMeal) {
         change({ try meals.remove(meal) }) {
+            health.remove(meal.id)
             logged = nil
             removed = meal
         }
@@ -608,10 +626,14 @@ struct Exchange: Identifiable, Equatable {
 
     func undo() {
         if let removed {
-            change({ try meals.log(removed) }) { self.removed = nil }
+            change({ try meals.log(removed) }) {
+                health.save(removed)
+                self.removed = nil
+            }
         } else if let logged {
             // A meal taken back teaches nothing: what its log taught goes back to what it was.
             change({ try meals.remove(logged) }) {
+                health.remove(logged.id)
                 self.logged = nil
                 guard let lesson else { return }
                 self.lesson = nil
