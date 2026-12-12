@@ -41,3 +41,28 @@ simulator the owner was using.
 Given 2026-12-09, of a calendar squeezed to a sliver in a screenshot that had been attached unread: "!!!"
 
 - Every screenshot taken as evidence is opened and read before its step is called done.
+
+## One code read per behaviour change
+
+Given 2026-12-10, after steps had gone through four and five rounds of review, fix and re-review, each with a
+full test and walk run on one simulator: "why so long?" and "can you speed it up?"
+
+- A change that alters behaviour gets one code read by a fresh context and one fix round. Its fixes are read
+  again only when the first read found a must-fix. This caps repeat rounds; the two stages constitution §VI.3
+  asks of a risky path, correctness then quality, stay.
+- No read rounds by a fresh context on the evidence files, the per-step write-ups of what ran and what the
+  screenshots show. The PR lists by hash the commits no fresh context read.
+- Tests, the walk, the reading of every screenshot, check-pr and CI stay.
+- Plans that change the same screens are built one after the other, not side by side: the merge and its reruns
+  cost more than building in parallel saves.
+
+## A screen says what a person must do, not how the app works
+
+Given 2026-12-10, of settings and refusal messages that named the model service and explained where a key is
+kept and what is sent where: "please remove all the stupid wording around openrouter, etc." and "nobody needs
+to know the implementation details there."
+
+- Words a person reads in the app name no service, model or provider, and explain no storage or data flow.
+- A refusal says what to do next in one short sentence.
+- What leaves the phone is the owner's decision, recorded in the constitution and the PR, not explained on a
+  screen unless the owner asks for it there.
