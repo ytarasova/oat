@@ -1082,6 +1082,17 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     #expect(reader.asked[1].taught.isEmpty)
 }
 
+/// Undoing a lesson that gave a dish another title puts the earlier title back with the earlier dish.
+@MainActor @Test func undoingALessonGivesBackTheEarlierDishsTitle() throws {
+    let memory = MemoryStore(try emptyPersonStore())
+    let items = [DishItem(words: "oats", foodID: 3, grams: 40)]
+    _ = try memory.learn(dish: "oats", items: items, title: "Oats", choices: [:], at: noon)
+    let before = try memory.learn(dish: "oats", items: items, title: "Porridge", choices: [:], at: noon + 60)
+    #expect(try memory.dish("oats")?.title == "Porridge")
+    try memory.restore(before)
+    #expect(try memory.dish("oats")?.title == "Oats", "undo did not put the dish's earlier title back")
+}
+
 @MainActor @Test func undoTakesBackWhatTheLogTaught() async throws {
     let store = try emptyPersonStore(), memory = MemoryStore(store), clock = Clock()
     let oats = try readMeal("oats with milk", [("oats", 3, 40), ("milk", 1, 200)])
@@ -1240,7 +1251,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
 /// Forgetting while a meal from memory waits: its line no longer says it comes from what Oat learned; the meal stays.
 @MainActor @Test func forgettingDropsTheLineOfAMealFromMemory() async throws {
     let store = try emptyPersonStore(), memory = MemoryStore(store)
-    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], title: nil, choices: [:], at: noon)
     let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
     day.draft = "oats"
     await day.send()
@@ -1255,7 +1266,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
 /// from what Oat learned.
 @MainActor @Test func forgettingDropsTheLineOfAMealFromMemoryInADroppedChat() async throws {
     let store = try emptyPersonStore(), memory = MemoryStore(store)
-    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], choices: [:], at: noon)
+    _ = try memory.learn(dish: "oats", items: [DishItem(words: "oats", foodID: 3, grams: 40)], title: nil, choices: [:], at: noon)
     let reader = Reader(.meal(another))
     let day = try screen(store: store) { reader.read($0, $1, $2) }
     day.draft = "oats"
@@ -1304,7 +1315,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
     defer { for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
     let memory = try ModelContainer.person(ModelConfiguration(url: url))
-    _ = try MemoryStore(memory).learn(dish: "both", items: [DishItem(words: "both", foodID: 3, grams: 40)], choices: ["both": 3], at: noon)
+    _ = try MemoryStore(memory).learn(dish: "both", items: [DishItem(words: "both", foodID: 3, grams: 40)], title: nil, choices: ["both": 3], at: noon)
     for suffix in ["", "-shm", "-wal"] where FileManager.default.fileExists(atPath: url.path + suffix) {
         try Data(repeating: 0xFF, count: 65536).write(to: URL(fileURLWithPath: url.path + suffix))
     }
@@ -1321,7 +1332,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
 @MainActor @Test func aRecalledDishMissingAFoodSaysSo() async throws {
     let store = try emptyPersonStore()
     _ = try MemoryStore(store).learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
-                                     choices: [:], at: noon)
+                                     title: nil, choices: [:], at: noon)
     let day = try screen(store: store) { _, _, _ in Issue.record("a dish said again went to the reader"); return .nothingFound }
     day.draft = "oats and a gone food"
     await day.send()
@@ -1353,7 +1364,7 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
 @MainActor @Test func tiesPastTheSettingAreCutInTheOrderOfTheirWords() async throws {
     let memory = MemoryStore(try emptyPersonStore())
     for words in ["c", "b", "a"] {
-        _ = try memory.learn(dish: "dish \(words)", items: [], choices: [words: 3], at: noon)
+        _ = try memory.learn(dish: "dish \(words)", items: [], title: nil, choices: [words: 3], at: noon)
     }
     let oats = try fixtureFood(3)
     let sent = try await withSetting("learned_items_sent_to_the_model", "2") { try Learning(memory: memory, foods: $0).taught() }
@@ -1364,8 +1375,8 @@ private func readMeal(_ text: String, _ foods: [(words: String, id: Int, grams: 
     let memory = MemoryStore(try emptyPersonStore())
     let learning = Learning(memory: memory, foods: try fixtureFoods())
     _ = try memory.learn(dish: "oats and a gone food", items: [DishItem(words: "oats", foodID: 3, grams: 40), DishItem(words: "gone", foodID: 999_999, grams: 10)],
-                         choices: ["oats": 3, "gone": 999_999], at: noon)
-    _ = try memory.learn(dish: "only gone", items: [DishItem(words: "gone", foodID: 999_999, grams: 10)], choices: [:], at: noon + 60)
+                         title: nil, choices: ["oats": 3, "gone": 999_999], at: noon)
+    _ = try memory.learn(dish: "only gone", items: [DishItem(words: "gone", foodID: 999_999, grams: 10)], title: nil, choices: [:], at: noon + 60)
     #expect(try learning.recall("oats and a gone food")?.meal.items.map(\.food.id) == [3])
     #expect(try learning.recall("oats and a gone food")?.lostFood == true)
     #expect(try learning.recall("only gone") == nil)

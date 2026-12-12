@@ -1313,7 +1313,7 @@ final class DayFlowTests: XCTestCase {
         let dinner = [try item(175168, 150)]
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).store")
-        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames)
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames, names: foods.names)
         let calendar = Calendar.current, now = Date.now, today = calendar.startOfDay(for: now)
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: calendar.dateInterval(of: .weekOfYear, for: now)!.start)!
         func at(_ days: Int, _ hour: Int) -> Date {

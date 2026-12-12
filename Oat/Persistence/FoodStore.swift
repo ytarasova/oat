@@ -32,6 +32,8 @@ final class FoodStore: @unchecked Sendable {
     let reader: ReaderSettings
     /// The name a person reads for each food, by its id. Read once: the meal store names every food of every meal by it.
     let shortNames: [Int: String]
+    /// The table's name of each food, by its id: the meal store tells by it whether a stored food is still that food.
+    let names: [Int: String]
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -52,9 +54,13 @@ final class FoodStore: @unchecked Sendable {
                                      defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
             }
             nutrients = read
-            var short: [Int: String] = [:]
-            try Self.query(db, "select id, short_name from food", []) { short[Int($0.number(0))] = $0.text(1) }
+            var short: [Int: String] = [:], table: [Int: String] = [:]
+            try Self.query(db, "select id, short_name, name from food", []) {
+                short[Int($0.number(0))] = $0.text(1)
+                table[Int($0.number(0))] = $0.text(2)
+            }
             shortNames = short
+            names = table
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
@@ -124,9 +130,9 @@ final class FoodStore: @unchecked Sendable {
         return try name.map { try food(id, $0) }
     }
 
-    /// The build gives every food a short name, so the table's name stands in for one only in a database built without.
+    /// A food just read from the food table. Its short name is that table's column, which is never null, read at init.
     private func food(_ id: Int, _ name: String) throws -> Food {
-        Food(id: id, name: name, shortName: shortNames[id] ?? name, values: try values(id), valuesPer: valuesPer)
+        Food(id: id, name: name, shortName: shortNames[id]!, values: try values(id), valuesPer: valuesPer)
     }
 
     private func portions(_ food: Int) throws -> [Portion] {

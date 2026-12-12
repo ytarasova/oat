@@ -74,7 +74,7 @@ struct LearnedChoice: Equatable, Sendable {
 
     /// Keeps the dish under `words` with these foods and this title, replacing the ones it had, and each food choice,
     /// replacing any earlier choice for the same words; all used `at` this moment.
-    func learn(dish words: String, items: [DishItem], title: String? = nil, choices: [String: Int], at moment: Date) throws -> Before {
+    func learn(dish words: String, items: [DishItem], title: String?, choices: [String: Int], at moment: Date) throws -> Before {
         let change = ModelContext(container)
         let choiceWords = Array(choices.keys)
         let dish = try change.fetch(FetchDescriptor<Dish>(predicate: #Predicate { $0.words == words })).first

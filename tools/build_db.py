@@ -44,10 +44,11 @@ def positive(text, kind):
     return number if number > 0 else None
 
 
-def rows(path, columns, optional=(), filled=()):
+def rows(path, columns, optional=(), filled=(), quoted=False):
     """The (line number, row) pairs of a data file, after checking its shape: the header has every one of `columns`,
     and every row has a cell for each of them except `optional` ones (a short row leaves those unknown). A cell
-    in `filled` may not be empty either. Anything else stops the build with the file and line."""
+    in `filled` may not be empty either. Anything else stops the build with the file and line. A `quoted` file is
+    one a csv writer wrote: a cell holding a quote mark is in quote marks, with each of its own doubled."""
     # Checked before parsing, not on an exception: Python's own message names neither file nor line, and
     # newer Pythons read a NUL byte without complaint.
     with open(path, "rb") as f:
@@ -59,16 +60,16 @@ def rows(path, columns, optional=(), filled=()):
             if b"\0" in raw:
                 sys.exit(f"{os.path.basename(path)} line {line}: a NUL byte, which is not text")
     try:
-        return read_rows(path, columns, optional, filled)
+        return read_rows(path, columns, optional, filled, quoted)
     except csv.Error:
         sys.exit(f"{os.path.basename(path)}: cannot be read as a tab-separated text file")
 
 
-def read_rows(path, columns, optional, filled):
+def read_rows(path, columns, optional, filled, quoted):
     name = os.path.basename(path)
     with open(path, newline="", encoding="utf-8") as f:
-        # Plain tabs, no quoting: food names carry quote marks.
-        reader = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        # Plain tabs, no quoting: food names carry quote marks. Only a file a csv writer wrote is read with quoting.
+        reader = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL if quoted else csv.QUOTE_NONE)
         for column in columns:
             if column not in (reader.fieldnames or []):
                 sys.exit(f"{name} line 1: the header has no column {column}")
@@ -165,7 +166,9 @@ def fill(src, db):
     # The name a person reads for each food. Every food has one and every row is a food's, so no food is shown by its
     # table name by accident and no row outlives its food.
     short = {}
-    for line, s in rows(f"{src}/short_names.tsv", ("id", "short_name"), filled=("short_name",)):
+    lines = {}  # the line of each short name, without regard to case: two foods under one name could not be told apart
+    # `tools/short_names.py` writes the file with a csv writer, which quotes a name holding an inch mark.
+    for line, s in rows(f"{src}/short_names.tsv", ("id", "short_name"), filled=("short_name",), quoted=True):
         if not re.fullmatch(r"[0-9]+", s["id"] or "") or int(s["id"]) not in ids:
             sys.exit(f"short_names.tsv line {line}: food '{s['id']}' is not in foods.tsv")
         if int(s["id"]) in short:
@@ -174,6 +177,10 @@ def fill(src, db):
         if not name or len(name) > MOST_CHARACTERS_IN_A_SHORT_NAME:
             sys.exit(f"short_names.tsv line {line}: the short name of food {s['id']} is '{s['short_name']}', "
                      f"not 1 to {MOST_CHARACTERS_IN_A_SHORT_NAME} characters")
+        if name.casefold() in lines:
+            sys.exit(f"short_names.tsv line {line}: the short name '{name}' of food {s['id']} is already "
+                     f"another food's on line {lines[name.casefold()]}")
+        lines[name.casefold()] = line
         short[int(s["id"])] = name
     for food_id, name in names.items():
         if food_id not in short:

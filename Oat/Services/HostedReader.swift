@@ -305,44 +305,53 @@ struct HostedReader: Sendable {
 
     /// The model's own words as the screen may show them: on one line, its line breaks become spaces, and whole or not
     /// at all. A figure in them would be the model's, not the database's, so words holding a digit are not shown, nor
-    /// words longer than `most`.
+    /// words longer than `most`. Words with no letter say nothing, and a character that is not seen (a control or a
+    /// format one, which can hide or reorder text) or a pile of marks on one letter (more than twice `most` unicode
+    /// scalars) is not the model's plain words, so none of those is shown either.
     private static func shown(_ words: String, most: Int) -> String? {
-        let line = words.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return line.contains(where: \.isNumber) || line.count > most ? nil : line
+        let line: String = words.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let unseen: Bool = line.unicodeScalars.contains { [.control, .format].contains($0.properties.generalCategory) }
+        let fits: Bool = line.count <= most && line.unicodeScalars.count <= 2 * most
+        return line.contains(where: \.isLetter) && !line.contains(where: \.isNumber) && !unseen && fits ? line : nil
     }
 
     /// The model's answer, checked as input from outside: it parses and fits the shape, it holds no more foods than the
     /// setting allows, each food's words are the person's own or, for a food kept from the waiting meal, replaced by that
-    /// food's own, every food is in the database and every amount is one a person could eat. Any miss refuses the whole
-    /// answer. Its one line and its title are each shown only when they hold no digit and are no
-    /// longer than their setting; one that fails either is dropped and the meal kept.
+    /// food's own, every food is in the database and every amount is one a person could eat. A food given no words
+    /// claims none of the person's and is read without any. Any miss refuses the whole
+    /// answer. Its one line and its title are each shown only when they pass `shown`; one that
+    /// does not is dropped and the meal kept.
     private func check(_ content: String?, said text: String, waiting: ProposedMeal?) throws -> Reading {
         guard let content, let answer = try? Self.decoder.decode(Answer.self, from: Data(content.utf8)),
               answer.foods.count <= settings.mostFoods else { throw ReadFailure.malformed }
         // Words the screen shows as the person's must be theirs: part of the sentence or of a waiting food's words.
-        // Other words, and empty ones, are the model's: for a food kept from the waiting meal they are dropped and the
-        // waiting food's own words stand, or none if it had none (seen with the real model, which gave the food's name
-        // for a food that had no words). Each waiting food lends its words once, so a copy the change added cannot
-        // borrow them. For any other food such words refuse the answer.
+        // Other words are the model's: for a food kept from the waiting meal they are dropped and the waiting food's own
+        // words stand, or none if it had none (seen with the real model, which gave the food's name for a food that
+        // had no words). Each waiting food lends its words once, so a copy the change added cannot borrow them. For
+        // any other food such words refuse the answer. Empty words claim nothing of the person's, so they refuse
+        // nothing: the food takes a waiting food's words the same way, or has none (seen with the real model, which
+        // gave none for a food a change put in place of another).
         let said = [text] + (waiting?.items.compactMap(\.phrase) ?? [])
         var kept = Dictionary(grouping: waiting?.items ?? [], by: \.food.id).mapValues { $0.map(\.phrase) }
         var phrases: [String?] = []
         for item in answer.foods {
-            // Empty words are found in nothing.
-            if said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
+            let claimsWords: Bool = !item.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if claimsWords, said.contains(where: { $0.range(of: item.words, options: .caseInsensitive) != nil }) {
                 phrases.append(item.words)
                 // A waiting food kept with words of the person's has been kept: its words are not lent to a copy.
                 if kept[item.id]?.isEmpty == false { kept[item.id]?.removeFirst() }
             } else if let waitingWords = kept[item.id]?.first {
                 kept[item.id]?.removeFirst()
                 phrases.append(waitingWords)
-            } else {
+            } else if claimsWords {
                 throw ReadFailure.malformed
+            } else {
+                phrases.append(nil)
             }
         }
         let reply: String? = Self.shown(answer.reply, most: settings.mostReplyCharacters)
-        // An empty title names nothing: the person's words stand, as for one missing or not shown.
-        let title: String? = answer.title.flatMap { Self.shown($0, most: settings.mostTitleCharacters) }.flatMap { $0.isEmpty ? nil : $0 }
+        // An empty title has no letter and is not shown: the person's words stand, as for one missing.
+        let title: String? = answer.title.flatMap { Self.shown($0, most: settings.mostTitleCharacters) }
         // Whether the words began another meal is the model's to say; with none waiting there is none to drop.
         var meal = ProposedMeal(text: text, items: [], mostGrams: foods.mostGrams, title: title, reply: reply, startsNewMeal: waiting != nil && answer.newMeal)
         meal.items = try zip(answer.foods, phrases).map { item, phrase in

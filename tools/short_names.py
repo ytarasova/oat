@@ -80,7 +80,7 @@ def fault(short):
     return None
 
 
-def ask(batch, model, key):
+def ask(batch, model, key, instructions=INSTRUCTIONS):
     """The short names for one batch, as {id: short}; raises when the answer does not fit."""
     body = {
         "model": model,
@@ -88,7 +88,7 @@ def ask(batch, model, key):
         "provider": {"data_collection": "deny"},
         "response_format": SCHEMA,
         "messages": [
-            {"role": "system", "content": INSTRUCTIONS},
+            {"role": "system", "content": instructions},
             {"role": "user", "content": json.dumps([{"id": i, "name": n} for i, n in batch])},
         ],
     }
@@ -105,6 +105,35 @@ def ask(batch, model, key):
         if why:
             raise ValueError(f"{i}: {why}: {short!r}")
     return got
+
+
+APART = """
+
+These foods were all given the same short name. Write a different short name for each, at most 40 characters, adding only what tells it apart from the others in this list: lean only or lean and fat, the trim, the grade, salted, canned or frozen, for babies, the brand. Two foods in the list must never get the same name."""
+
+
+def apart(foods, done, model, key):
+    """Asks again for every group of foods that share a short name, until no two share one or the rounds run out."""
+    names = dict(foods)
+    for _ in range(TRIES):
+        groups = {}
+        for i, short in done.items():
+            groups.setdefault(short.lower(), []).append(i)
+        shared = [ids for ids in groups.values() if len(ids) > 1]
+        if not shared:
+            break
+        print(f"{len(shared)} short names are shared", file=sys.stderr)
+
+        def tell(ids):
+            try:
+                got = ask([(i, names[i]) for i in ids], model, key, INSTRUCTIONS + APART)
+            except Exception:  # asked again on the next round
+                return {}
+            return got if len({short.lower() for short in got.values()}) == len(ids) else {}
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for got in pool.map(tell, [ids[:BATCH] for ids in shared]):
+                done.update(got)
 
 
 def one(batch, model, key):
@@ -139,6 +168,7 @@ def main(argv):
         for got in pool.map(lambda batch: one(batch, model, key), batches):
             done.update(got)
             print(f"{len(done)} of {len(foods)}", file=sys.stderr)
+    apart(foods, done, model, key)
     # In the foods file's order, so the file reads beside it and a rerun changes no line it need not.
     with open(out_path, "w", newline="") as file:
         writer = csv.writer(file, delimiter="\t", lineterminator="\n")

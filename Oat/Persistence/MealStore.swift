@@ -36,22 +36,27 @@ import os
     private let valuesPerOfEarlierMeals: Double
     /// The name a person reads for each food, by its id, from the food database.
     private let shortNames: [Int: String]
+    /// The food database's own name for each food, by its id.
+    private let names: [Int: String]
     private static let log = Logger(subsystem: "app.oat.Oat", category: "store")
 
     /// A meal to remove that the store does not hold.
     struct NoSuchMeal: Error {}
 
-    init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double, shortNames: [Int: String]) {
+    init(_ container: ModelContainer, valuesPerOfEarlierMeals: Double, shortNames: [Int: String], names: [Int: String]) {
         self.container = container
         self.valuesPerOfEarlierMeals = valuesPerOfEarlierMeals
         self.shortNames = shortNames
+        self.names = names
     }
 
-    /// A stored food as the screen shows it: with the weight its values are for, and its short name by its id.
+    /// A stored food as the screen shows it: with the weight its values are for, and its short name by its id. The
+    /// short name is given only while the database still calls that id by the name stored with the meal: an id that
+    /// now names another food would put that food's name on numbers that are not its own, so the stored name shows.
     private func shown(_ item: LoggedItem) -> LoggedItem {
         var item = item
         item.valuesPer = item.valuesPer ?? valuesPerOfEarlierMeals
-        item.shortName = item.foodID.flatMap { shortNames[$0] }
+        item.shortName = item.foodID.flatMap { names[$0] == item.name ? shortNames[$0] : nil }
         return item
     }
 

@@ -9,8 +9,8 @@ import Testing
 
 /// A meal store whose earlier meals' values are for 100 g, the USDA weight the app used before it was a setting. With
 /// no short names unless a test gives some, so a meal reads back as it was logged: its foods by the table's names.
-@MainActor func mealStore(_ container: ModelContainer, shortNames: [Int: String] = [:]) -> MealStore {
-    MealStore(container, valuesPerOfEarlierMeals: 100, shortNames: shortNames)
+@MainActor func mealStore(_ container: ModelContainer, shortNames: [Int: String] = [:], names: [Int: String] = [:]) -> MealStore {
+    MealStore(container, valuesPerOfEarlierMeals: 100, shortNames: shortNames, names: names)
 }
 
 extension MealStore {
@@ -146,7 +146,7 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     let opened = try ModelContainer.person(ModelConfiguration(url: url))
     #expect(try mealStore(opened).meals(on: noon) == [before], "the meals of the earlier store are gone")
     let memory = MemoryStore(opened)
-    _ = try memory.learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: ["both": both.id], at: noon)
+    _ = try memory.learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: nil, choices: ["both": both.id], at: noon)
     #expect(try memory.count() == (1, 1))
 }
 
@@ -168,14 +168,14 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
             } else {
                 let old = try ModelContainer(for: Meal.self, Dish.self, FoodChoice.self, configurations: ModelConfiguration(url: url))
                 try mealStore(old).log(before)
-                _ = try MemoryStore(old).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: ["both": both.id], at: noon)
+                _ = try MemoryStore(old).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: nil, choices: ["both": both.id], at: noon)
             }
         }
         let opened = try ModelContainer.person(ModelConfiguration(url: url))
         #expect(try mealStore(opened).meals(on: noon) == [before], "\(written): the meals of the earlier store are gone")
         if written == "targets" {
             #expect(try TargetStore(opened).all() == [target], "targets: the target set before is gone")
-            _ = try MemoryStore(opened).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], choices: [:], at: noon)
+            _ = try MemoryStore(opened).learn(dish: "before", items: [DishItem(words: "both", foodID: both.id, grams: 100)], title: nil, choices: [:], at: noon)
             #expect(try MemoryStore(opened).count() == (1, 0))
         } else {
             #expect(try MemoryStore(opened).count() == (1, 1), "learned: what Oat learned before is gone")
@@ -228,7 +228,14 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     #expect(try mealStore(reopened).meals(on: noon).first?.shownTitle == "Both alone", "a title was not kept in the earlier store")
     // Its foods were stored by the table's names with their ids: read with the database's short names, each is shown
     // by its short name, in the meal and in its history, and the table's name stays stored beside it.
-    let named = try #require(try mealStore(reopened, shortNames: [both.id: "Short both", onlyA.id: "Short a"]).meals(on: noon).first)
+    let stored: [Int: String] = [both.id: opened.items[0].name, onlyA.id: opened.items[1].name]
+    let short: [Int: String] = [both.id: "Short both", onlyA.id: "Short a"]
+    let named = try #require(try mealStore(reopened, shortNames: short, names: stored).meals(on: noon).first)
+    // An id the database now gives another name is another food: the stored name shows, not that food's short name.
+    let renamed = try #require(try mealStore(reopened, shortNames: short, names: [both.id: "Another food", onlyA.id: stored[onlyA.id]!]).meals(on: noon).first)
+    #expect(renamed.items.map(\.shortName) == [nil])
+    #expect(renamed.lines(unit: "g").hasPrefix(opened.items[0].name + ", "))
+    #expect(renamed.changes.first?.before.map(\.shortName) == [nil, "Short a"])
     #expect(named.items.map(\.shortName) == ["Short both"])
     #expect(named.lines(unit: "g").hasPrefix("Short both, "))
     #expect(named.changes.first?.before.map(\.shortName) == ["Short both", "Short a"])
@@ -251,7 +258,7 @@ private func meal(_ text: String, at moment: Date, valuesPer: Double = 100) -> L
     try FileManager.default.copyItem(at: fixture("meal-days.store"), to: copy)
 
     func calories(_ foods: FoodStore) throws -> Double {
-        let meals = MealStore(try .person(ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames)
+        let meals = MealStore(try .person(ModelConfiguration(url: copy)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames, names: foods.names)
         return try meals.meals(on: Date(timeIntervalSince1970: 1_796_000_000)).first!.nutrition.amount("calories")
     }
     let before = try calories(try fixtureFoods())

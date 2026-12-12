@@ -238,11 +238,31 @@ private func show(_ meal: ProposedMeal) throws {
         let kept = try meal(try await reader(named).read("sixty of the first", waiting: waiting, taught: []))
         #expect(kept.items.map(\.phrase) == [nil, "milk"], "the model's words for a kept food were shown as the person's, or its own were lost")
     }
-    for refused in [[(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")], [(1, 200, true, "milk"), (1, 50, true, milk.name)]]
-        as [[(Int, Double, Bool, String)]] {
-        let replay = Replay([ok(try answer(refused.map { (id: $0.0, grams: $0.1, stated: $0.2, words: $0.3) }))])
-        #expect(try await reader(replay).read("sixty of the first", waiting: waiting, taught: []) == .failed(.malformed), "\(refused)")
+    let refused = Replay([ok(try answer([(1, 200, true, "milk"), (1, 50, true, milk.name)]))])
+    #expect(try await reader(refused).read("sixty of the first", waiting: waiting, taught: []) == .failed(.malformed))
+    // A second copy given no words claims none of the person's: it is read, without any.
+    let copied = Replay([ok(try answer([(3, 40, true, ""), (3, 20, false, ""), (1, 200, true, "milk")]))])
+    #expect(try meal(try await reader(copied).read("sixty of the first", waiting: waiting, taught: [])).items.map(\.phrase) == [nil, nil, "milk"])
+}
+
+/// Seen with the real model: a change put a new food in place of a waiting one that had no words, and gave the new food
+/// empty words. Empty words claim nothing of the person's, so the food is read with no words rather than refused. Words
+/// that are not the person's still refuse the answer, and so does a food the database does not have.
+@Test func aNewFoodGivenNoWordsIsReadWithoutWords() async throws {
+    let oats = try food(3), milk = try food(1), skim = try food(2)
+    let waiting = ProposedMeal(text: "oats with milk", items: [ProposedItem(phrase: nil, food: oats, grams: 40, amountIsGuess: false),
+                                                               ProposedItem(phrase: nil, food: milk, grams: 200, amountIsGuess: false)],
+                               mostGrams: 5000)
+    for words in ["", " \n"] {
+        let replay = Replay([ok(try answer([(oats.id, 40, true, ""), (skim.id, 200, true, words)]))])
+        let read = try meal(try await reader(replay).read("skim, not whole", waiting: waiting, taught: []))
+        #expect(read.items.map(\.food.id) == [oats.id, skim.id])
+        #expect(read.items.map(\.phrase) == [nil, nil], "\(words.debugDescription)")
     }
+    let named = Replay([ok(try answer([(oats.id, 40, true, ""), (skim.id, 200, true, skim.name)]))])
+    #expect(try await reader(named).read("skim, not whole", waiting: waiting, taught: []) == .failed(.malformed))
+    let unknown = Replay([ok(try answer([(oats.id, 40, true, ""), (999_999, 200, true, "")]))])
+    #expect(try await reader(unknown).read("skim, not whole", waiting: waiting, taught: []) == .failed(.malformed))
 }
 
 /// Whether the words changed the waiting meal or began another is the model's to say, never the app's to work out from
@@ -263,9 +283,9 @@ private func show(_ meal: ProposedMeal) throws {
 @Test func wordsThatAreNotThePersonsAreRefused() async throws {
     let oats = try food(3)
     let waiting = ProposedMeal(text: "oats", items: [ProposedItem(phrase: "oats", food: oats, grams: 40, amountIsGuess: true)], mostGrams: 5000)
-    // Words the person never said, words empty, and, for a food the waiting meal does not hold, words from neither the
-    // sentence nor the waiting meal.
-    for (id, words, sentence, meal) in [(3, "golden flakes", "a bowl of oats", nil), (3, "", "a bowl of oats", nil), (1, "granola", "no milk", waiting)]
+    // Words the person never said and, for a food the waiting meal does not hold, words from neither the sentence nor
+    // the waiting meal. Empty words claim none and are not refused: see `aNewFoodGivenNoWordsIsReadWithoutWords`.
+    for (id, words, sentence, meal) in [(3, "golden flakes", "a bowl of oats", nil), (1, "granola", "no milk", waiting)]
         as [(Int, String, String, ProposedMeal?)] {
         let replay = Replay([ok(try answer([(id, 40, false, words)]))])
         let reading = try await reader(replay).read(sentence, waiting: meal, taught: [])
@@ -620,8 +640,8 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 /// break in it becomes a space, so it stays one line of text.
 @Test func aReplyLongerThanTheSettingIsHiddenWholeAndItsLineBreaksBecomeSpaces() async throws {
     let most = try fixtureFoods().reader.mostReplyCharacters
-    let words = String(repeating: "Oats ", count: most / 5 + 1)
-    let atMost: String = String(words.prefix(most)).trimmingCharacters(in: .whitespaces)
+    let atMost: String = String(String(repeating: "Oats ", count: most).prefix(most - 1)) + "s"
+    #expect(atMost.count == most)
     let tooLong: String = atMost + " and milk"
     let cases: [(reply: String, shown: String?)] = [(atMost, atMost), (tooLong, nil), ("Oats\nwith milk.\r\n", "Oats with milk.")]
     for (reply, shown) in cases {
@@ -636,15 +656,18 @@ private func reading(_ cause: String, _ reader: HostedReader, _ text: String = "
 /// person's words then name the meal. An answer with no title at all, as before titles, reads the same way.
 @Test func aTitleIsShownWholeOnOneLineOrDroppedAndTheMealKept() async throws {
     let most = try fixtureFoods().reader.mostTitleCharacters
-    let atMost: String = String(String(repeating: "Oats ", count: most / 5 + 1).prefix(most)).trimmingCharacters(in: .whitespaces)
+    // Exactly the setting's length, ending in a letter, so one character more is one too many.
+    let atMost: String = String(String(repeating: "Oats ", count: most).prefix(most - 1)) + "s"
+    #expect(atMost.count == most)
     let cases: [(title: String?, shown: String?)] = [
-        ("Oats with milk", "Oats with milk"), (atMost, atMost), (atMost + " and milk", nil), ("Oats, 40 g", nil), ("Oats, ½ a cup", nil),
-        ("  Oats\nwith milk\r\n", "Oats with milk"), ("", nil), (" \n", nil), (nil, nil)]
+        ("Oats with milk", "Oats with milk"), (atMost, atMost), (atMost + "s", nil), ("Oats, 40 g", nil), ("Oats, ½ a cup", nil),
+        ("  Oats\nwith milk\r\n", "Oats with milk"), ("", nil), (" \n", nil), (nil, nil),
+        // No letter; a zero-width space; a right-to-left override; a bell; marks piled on one letter.
+        ("...", nil), ("Oats\u{200B}with milk", nil), ("\u{202E}Oats with milk", nil), ("Oats\u{07}", nil),
+        ("O" + String(repeating: "\u{0301}", count: 2 * most), nil)]
     for (title, shown) in cases {
         let replay = Replay([ok(try answer([(3, 40, false, "oats")], reply: "Oats.", title: title))])
         let read = try meal(try await reading("title \(title.map { $0.debugDescription } ?? "missing")", reader(replay)))
-        let heading: String = read.logged(at: noon)?.shownTitle ?? ""
-        print("  title kept: \(read.title ?? "none"); the card is headed: \(heading)")
         #expect(read.title == shown, "\(title.debugDescription)")
         #expect(read.items.map(\.food.id) == [3], "the meal went with its title")
         #expect(read.reply == "Oats.", "the line went with the title")

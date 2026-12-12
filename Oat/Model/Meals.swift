@@ -90,7 +90,8 @@ struct LoggedItem: Codable, Equatable, Sendable {
     /// kept decode without them.
     var words: String? = nil
     /// The name a person reads. Not stored: the meal store looks it up by `foodID` as it reads a meal, so a meal logged
-    /// before foods had short names shows them too. Nil for a food with no id, or one the database no longer has.
+    /// before foods had short names shows them too. Nil for a food with no id, one the database no longer has, or one
+    /// whose id the database now gives another name: `name` then shows.
     var shortName: String? = nil
 
     private enum CodingKeys: String, CodingKey {
