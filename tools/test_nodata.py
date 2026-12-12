@@ -182,6 +182,12 @@ class NoData(unittest.TestCase):
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatmeal"'))
         self.assertPasses(plant("Oat/Views/A.swift", 'let a = "Oatsz"'))  # one letter more is not a plural
 
+    def test_a_short_name_is_a_food_name_as_text_and_not_as_an_identifier(self):
+        short = {"data/short_names.tsv": "id\tshort_name\n1\tSmooth peanut butter\n2\tWater\n"}
+        found = check({**CLEAN, **short, "Oat/Views/A.swift": 'import SwiftUI\nlet a = "Smooth peanut butter"\n'})
+        self.assertIn('"Smooth peanut butter" is a food\'s name', found.stdout)
+        self.assertPasses(check({**CLEAN, **short, "Oat/Views/A.swift": "import SwiftUI\nlet water = 1\n"}))
+
     def test_findings_are_plain_english_with_the_word_and_the_file(self):
         cases = [
             ('let b = "Calories"', '"Calories" is a nutrient\'s name', "data/nutrients.tsv"),

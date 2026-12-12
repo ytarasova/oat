@@ -9,7 +9,7 @@
       "native_finish_reason": "end_turn",
       "message": {
         "role": "assistant",
-        "content": "{\"foods\":[{\"id\":173227,\"grams\":240,\"amount_stated\":false,\"words\":\"tea\"},{\"id\":171269,\"grams\":30,\"amount_stated\":false,\"words\":\"milk\"}],\"reply\":\"Tea with the skim milk you chose before.\",\"new_meal\":false}"
+        "content": "{\"foods\":[{\"id\":173227,\"grams\":240,\"amount_stated\":false,\"words\":\"tea\"},{\"id\":171269,\"grams\":30,\"amount_stated\":false,\"words\":\"milk\"}],\"reply\":\"Tea with the skim milk you chose before.\",\"new_meal\":false,\"title\":\"Tea with milk\"}"
       }
     }
   ],

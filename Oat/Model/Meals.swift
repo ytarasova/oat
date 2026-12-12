@@ -43,6 +43,8 @@ struct ProposedMeal: Equatable, Sendable {
     var items: [ProposedItem]
     /// The most one food of one meal may weigh, from the database's settings.
     let mostGrams: Double
+    /// A few words naming the meal, the reader's; nil when it gave none that can be shown, and the person's words name it.
+    var title: String? = nil
     /// The reader's one line to the person about what it read. It holds no number: every amount shown is the meal's own.
     var reply: String? = nil
     /// The model's word that these words began another meal rather than changing the one waiting, which is then
@@ -65,7 +67,7 @@ struct ProposedMeal: Equatable, Sendable {
         let items = items.compactMap { item in
             item.grams.map { LoggedItem(name: item.food.name, grams: $0, values: item.food.values, valuesPer: item.food.valuesPer, foodID: item.food.id, words: item.phrase) }
         }
-        return LoggedMeal(eatenAt: moment, text: text, items: items)  // a new meal gets its own id
+        return LoggedMeal(eatenAt: moment, text: text, items: items, title: title)  // a new meal gets its own id
     }
 }
 
@@ -87,6 +89,10 @@ struct LoggedItem: Codable, Equatable, Sendable {
     /// The person's own words for this food, so a change to the meal is read with them. Meals logged before they were
     /// kept decode without them.
     var words: String? = nil
+    /// The name a person reads. Not stored: the meal store looks it up by `foodID` as it reads a meal, so a meal logged
+    /// before foods had short names shows them too. Nil for a food with no id, one the database no longer has, or one
+    /// whose id the database now gives another name: `name` then shows.
+    var shortName: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case name, grams, valuesPer, foodID, words
@@ -99,8 +105,8 @@ struct LoggedItem: Codable, Equatable, Sendable {
         valuesPer.map { Nutrition(values: values, per: $0, grams: grams) } ?? Nutrition(values: [:], per: 1, grams: grams)
     }
 
-    /// "Oats, 80" and the unit, as a logged meal lists it.
-    func line(unit: String) -> String { "\(name), \(grams.formatted()) \(unit)" }
+    /// "Oats, 80" and the unit, as a logged meal lists it: by its short name, or the table's name when it has none.
+    func line(unit: String) -> String { "\(shortName ?? name), \(grams.formatted()) \(unit)" }
 }
 
 /// A meal the person confirmed.
@@ -113,15 +119,22 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
     let items: [LoggedItem]
     /// Every change made to it since it was logged, oldest first.
     var changes: [MealChange] = []
+    /// A few words naming the meal as it stands; nil for a meal read with none, and one logged before titles were kept.
+    var title: String? = nil
+
+    /// What the meal's card is headed with: its title, or the person's words when it has none.
+    var shownTitle: String { title ?? text }
 
     var nutrition: Nutrition { items.map(\.nutrition).reduce(Nutrition(), +) }
     /// Each food on its own line, as the meal's card shows them.
     func lines(unit: String) -> String { items.map { $0.line(unit: unit) }.joined(separator: "\n") }
 
-    /// The same meal, eaten at the same time under the same words, with `items` in place of its foods; the foods it had
-    /// are kept in its changes with the words that changed them.
-    func changed(to items: [LoggedItem], by words: String, at moment: Date) -> LoggedMeal {
-        LoggedMeal(id: id, eatenAt: eatenAt, text: text, items: items, changes: changes + [MealChange(at: moment, words: words, before: self.items)])
+    /// The same meal, eaten at the same time under the same words, with `items` in place of its foods and `title` in
+    /// place of its title, which named the foods it had; those foods are kept in its changes with the words that
+    /// changed them.
+    func changed(to items: [LoggedItem], title: String?, by words: String, at moment: Date) -> LoggedMeal {
+        LoggedMeal(id: id, eatenAt: eatenAt, text: text, items: items, changes: changes + [MealChange(at: moment, words: words, before: self.items)],
+                   title: title)
     }
 
     /// The meal as it stands, as a meal waiting for a change: each food at its grams, said, since a logged amount is the
@@ -131,7 +144,7 @@ struct LoggedMeal: Identifiable, Equatable, Sendable {
     func waiting(mostGrams: Double) -> ProposedMeal? {
         let waiting = items.compactMap { item -> ProposedItem? in
             guard let id = item.foodID, let per = item.valuesPer else { return nil }
-            return ProposedItem(phrase: item.words, food: Food(id: id, name: item.name, values: item.values, valuesPer: per),
+            return ProposedItem(phrase: item.words, food: Food(id: id, name: item.name, shortName: item.shortName ?? item.name, values: item.values, valuesPer: per),
                                 grams: item.grams, amountIsGuess: false)
         }
         return waiting.count == items.count ? ProposedMeal(text: text, items: waiting, mostGrams: mostGrams) : nil

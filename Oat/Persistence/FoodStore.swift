@@ -30,6 +30,10 @@ final class FoodStore: @unchecked Sendable {
     let valuesPerOfEarlierMeals: Double
     /// How the hosted reader asks its model.
     let reader: ReaderSettings
+    /// The name a person reads for each food, by its id. Read once: the meal store names every food of every meal by it.
+    let shortNames: [Int: String]
+    /// The table's name of each food, by its id: the meal store tells by it whether a stored food is still that food.
+    let names: [Int: String]
     private let db: OpaquePointer
 
     /// A query SQLite refused or could not finish; its message says why.
@@ -50,6 +54,13 @@ final class FoodStore: @unchecked Sendable {
                                      defaultTarget: row.number(5), colour: row.text(6), perRow: Int(row.number(7))))
             }
             nutrients = read
+            var short: [Int: String] = [:], table: [Int: String] = [:]
+            try Self.query(db, "select id, short_name, name from food", []) {
+                short[Int($0.number(0))] = $0.text(1)
+                table[Int($0.number(0))] = $0.text(2)
+            }
+            shortNames = short
+            names = table
             mostGrams = try Self.setting(db, "most_grams_of_one_food_in_a_meal")
             foodsPerSearch = try Self.setting(db, "foods_returned_per_search")
             wordsPerSearch = try Self.setting(db, "most_words_in_one_search")
@@ -63,7 +74,8 @@ final class FoodStore: @unchecked Sendable {
                                     answerTokens: try Self.setting(db, "most_tokens_the_model_may_answer_with"),
                                     mostFoods: try Self.setting(db, "most_foods_in_one_answer"),
                                     mostCharacters: try Self.setting(db, "most_characters_in_one_meal"),
-                                    mostReplyCharacters: try Self.setting(db, "most_characters_in_one_reply"))
+                                    mostReplyCharacters: try Self.setting(db, "most_characters_in_one_reply"),
+                                    mostTitleCharacters: try Self.setting(db, "most_characters_in_one_title"))
         } catch {
             preconditionFailure("\(path): \(error); rebuild it with make data")
         }
@@ -85,7 +97,7 @@ final class FoodStore: @unchecked Sendable {
         // Names holding every word; when none does, names holding any of them, those holding the most first.
         var found = try ranked(terms.joined(separator: " "), terms, limit: limit)
         if found.isEmpty && terms.count > 1 { found = try ranked(terms.joined(separator: " OR "), terms, limit: limit) }
-        return try found.map { Food(id: $0.id, name: $0.name, values: try values($0.id), valuesPer: valuesPer) }
+        return try found.map { try food($0.id, $0.name) }
     }
 
     /// The foods `match` finds, closest first: those holding the most of `terms`, then those whose name begins with the
@@ -115,7 +127,12 @@ final class FoodStore: @unchecked Sendable {
     func food(id: Int) throws -> Food? {
         var name: String?
         try Self.query(db, "select name from food where id = ?", [id]) { name = $0.text(0) }
-        return try name.map { Food(id: id, name: $0, values: try values(id), valuesPer: valuesPer) }
+        return try name.map { try food(id, $0) }
+    }
+
+    /// A food just read from the food table. Its short name is that table's column, which is never null, read at init.
+    private func food(_ id: Int, _ name: String) throws -> Food {
+        Food(id: id, name: name, shortName: shortNames[id]!, values: try values(id), valuesPer: valuesPer)
     }
 
     private func portions(_ food: Int) throws -> [Portion] {

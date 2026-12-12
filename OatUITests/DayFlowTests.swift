@@ -5,7 +5,7 @@ import XCTest
 /// It needs an empty day to start from: `make shots` removes the app first. The app reads each meal with its hosted
 /// reader, pointed by `OAT_READER_URL` at the recorded answers `RecordedReader` serves on this machine, so the walk
 /// needs no key and reaches no network. The answers are written by hand and name foods by their ids in the database;
-/// the walk reads the names from `data/foods.tsv`. Speaking a meal is walked with scripted words, never heard ones.
+/// the walk reads the names a person sees from `data/short_names.tsv`. Speaking a meal is walked with scripted words, never heard ones.
 final class DayFlowTests: XCTestCase {
     private let meal = "a bowl of oats with milk"
     private let noFood = "Oat found no food in that. Try naming what you ate."
@@ -157,7 +157,8 @@ final class DayFlowTests: XCTestCase {
         // The card's header is one button, read as the time, the words, then the foods.
         let card = app.buttons["mealHeader"].label
         XCTAssertTrue(card.contains(", 250 g"), "the meal's card lacks the amount set by hand: \(card)")
-        // The card names the meal by the sentence that began it; the changes are not things eaten.
+        // The last change's recorded answer has no title, as an answer whose title cannot be shown has none: the card
+        // then names the meal by the sentence that began it; the changes are not things eaten.
         XCTAssertTrue(card.contains(", \(meal), "), "the meal's card does not show the sentence that began it: \(card)")
         XCTAssertFalse(card.contains("skim, not whole"), "the card lists a change as eaten")
         shot("3f-logged")  // before the "Meal logged" offer goes, after five seconds
@@ -871,7 +872,7 @@ final class DayFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "meal").firstMatch
     }
 
-    /// The foods and grams the recorded answer `file` gives, each food by its name in `data/foods.tsv`.
+    /// The foods and grams the recorded answer `file` gives, each food by its short name in `data/short_names.tsv`.
     private func recordedFoods(_ file: String) throws -> [(name: String, grams: Double)] {
         let url = try XCTUnwrap(Bundle(for: RecordedReader.self).url(forResource: file, withExtension: "json"))
         let completion = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
@@ -889,11 +890,11 @@ final class DayFlowTests: XCTestCase {
         return try String(contentsOf: data, encoding: .utf8).split(separator: "\n").dropFirst().map { String($0.split(separator: "\t")[0]) }
     }
 
-    /// The food's name in `data/foods.tsv`.
+    /// The name a person reads for the food: its short name in `data/short_names.tsv`.
     private func foodName(_ id: Int) throws -> String {
-        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/foods.tsv")
+        let data = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../data/short_names.tsv")
         let rows = try String(contentsOf: data, encoding: .utf8).split(separator: "\n")
-        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/foods.tsv")
+        let row = try XCTUnwrap(rows.first { $0.hasPrefix("\(id)\t") }, "no food \(id) in data/short_names.tsv")
         return String(row.split(separator: "\t")[1])
     }
 
@@ -915,11 +916,16 @@ final class DayFlowTests: XCTestCase {
         field(app).typeText(meal)
         app.buttons["sendMeal"].tap()
         XCTAssertTrue(app.buttons["log"].waitForExistence(timeout: 30), "no reply")
+        // While the meal waits, the person's turn is their own words, not the meal's title.
+        XCTAssertEqual(said(app).element(boundBy: 0).label, "You said: \(meal)")
         app.buttons["log"].tap()
 
         // Logged: the card as it always was, with a chevron; the whole header is one button that says it is collapsed.
+        // It is headed by the meal's title, not by the sentence typed.
         let header = app.buttons["mealHeader"]
         XCTAssertTrue(header.waitForExistence(timeout: 10), "meal not in the day")
+        XCTAssertTrue(header.label.contains(", Oats with milk, "), "the meal's card is not headed by its title: \(header.label)")
+        XCTAssertFalse(header.label.contains(meal), "the meal's card still shows the sentence typed: \(header.label)")
         XCTAssertTrue(app.staticTexts["undoText"].waitForNonExistence(timeout: 10), "\"Meal logged\" stays")
         XCTAssertEqual(header.value as? String, "collapsed")
         XCTAssertEqual(field(app).label, "What did you eat?")
@@ -995,6 +1001,7 @@ final class DayFlowTests: XCTestCase {
         XCTAssertEqual(changed.label, "Changed 1 time")
         XCTAssertNotEqual(calories.element(boundBy: 0).label, before, "the day's numbers did not follow the change")
         XCTAssertTrue(header.label.contains(try foodName(171269)), "the card does not list the changed food: \(header.label)")
+        XCTAssertTrue(header.label.contains(", Oats with skim milk, "), "the card is not headed by the changed meal's title: \(header.label)")
         XCTAssertEqual(header.value as? String, "expanded", "saving closed the meal")
         toTop(app)
         shot("10g-changed-day")
@@ -1306,7 +1313,7 @@ final class DayFlowTests: XCTestCase {
         let dinner = [try item(175168, 150)]
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("overview-\(UUID().uuidString).store")
-        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals)
+        let meals = MealStore(try ModelContainer(for: Meal.self, configurations: ModelConfiguration(url: url)), valuesPerOfEarlierMeals: foods.valuesPerOfEarlierMeals, shortNames: foods.shortNames, names: foods.names)
         let calendar = Calendar.current, now = Date.now, today = calendar.startOfDay(for: now)
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: calendar.dateInterval(of: .weekOfYear, for: now)!.start)!
         func at(_ days: Int, _ hour: Int) -> Date {

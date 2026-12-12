@@ -67,9 +67,13 @@
           "new_meal": {
             "type": "boolean",
             "description": "True when a meal was waiting and the sentence began another meal instead of changing it; false when it changed the waiting meal or none was waiting."
+          },
+          "title": {
+            "type": "string",
+            "description": "A few words naming the whole meal, as on a menu or in a diary. No amount and no digit."
           }
         },
-        "required": ["foods", "reply", "new_meal"],
+        "required": ["foods", "reply", "new_meal", "title"],
         "additionalProperties": false
       }
     }
