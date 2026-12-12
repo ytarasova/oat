@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 18:52 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 19:09 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-12 09:04 UTC
 
@@ -225,3 +225,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-12 17:10 UTC: Owner answered on 2026-12-12: ring counts the main five; Apple Health writes only, offered after a logged meal with a Settings switch; one phone build with HealthKit in signing allowed. Ring fix on fix/ring-main-five (fb158ec), Apple Health started on feat/apple-health.
 - 2026-12-12 18:12 UTC: Ring fix is PR #23 (5b3f4f8), CI running; a walk step that flipped is issue #22. Apple Health built on feat/apple-health (aff1287): 118 Python and 328 Swift tests pass; real HealthKit in a simulator took the permission, two saves and a removal with no failure. The phone build stopped: no Apple account in Xcode, and the profile lacks HealthKit; waits on the owner.
 - 2026-12-12 18:52 UTC: PR #23 (ring counts the main five) merged as df9aa02 after CI passed, and installed on the phone. Apple Health is PR #24 at 74e4214: 119 Python and 330 Swift tests, walk 7 tests 0 failures, real Health store in a simulator with no failure; held open until the owner signs in to Xcode and the phone build is tried.
+- 2026-12-12 19:09 UTC: Owner signed in to Xcode. The Health branch (622ba8f) built for the phone with HealthKit in signing (** BUILD SUCCEEDED **, the signed app carries com.apple.developer.healthkit), installed and launched: a free Personal Team does sign HealthKit. Saving on the phone itself is the owner's to try.
