@@ -17,6 +17,14 @@ final class AskedOfHealth: @unchecked Sendable {
     }
     struct Refused: Error {}
 
+    /// When given, asking, or writing one meal, waits here before it is recorded, so a test can act meanwhile.
+    private let askGate: Gate?
+    private let writeGate: Gate?
+    init(askWaitsOn askGate: Gate? = nil, writeWaitsOn writeGate: Gate? = nil) {
+        self.askGate = askGate
+        self.writeGate = writeGate
+    }
+
     private let lock = NSLock()
     private var kept: [Call] = []
     private var refusing = false
@@ -34,7 +42,8 @@ final class AskedOfHealth: @unchecked Sendable {
     }
 
     func device(isAvailable: Bool = true) -> Health.Device {
-        Health.Device(isAvailable: isAvailable, ask: { try self.did(.ask) }, write: { try self.did(.write($0)) },
+        Health.Device(isAvailable: isAvailable, ask: { await self.askGate?.passed(); try self.did(.ask) },
+                      write: { await self.writeGate?.passed(); try self.did(.write($0)) },
                       remove: { try self.did(.remove($0)) }, writeAll: { try self.did(.writeAll($0)) })
     }
 }
@@ -49,12 +58,13 @@ private let less = ProposedMeal(text: "both", items: [ProposedItem(phrase: "both
 
 /// One person's phone for a test: their store of meals, their settings kept in a suite of the test's own, and Health.
 private final class Setup {
-    let asked = AskedOfHealth()
+    let asked: AskedOfHealth
     let store: ModelContainer
     private let suite = "health-\(UUID().uuidString)"
     let defaults: UserDefaults
 
-    @MainActor init() throws {
+    @MainActor init(asked: AskedOfHealth = AskedOfHealth()) throws {
+        self.asked = asked
         store = try emptyPersonStore()
         defaults = UserDefaults(suiteName: suite)!
     }
@@ -88,7 +98,7 @@ private final class Setup {
     return try #require(day.logged)
 }
 
-private let problem = "The last save to Health did not go through. Check that Oat may write nutrition in the Health app, under Sharing, then try again."
+private let problem = "The last save to Health did not go through. Check that Oat is allowed to write nutrition to Health, then try again."
 
 // MARK: off until turned on
 
@@ -132,9 +142,11 @@ private let problem = "The last save to Health did not go through. Check that Oa
 @MainActor @Test func sayingYesToTheOfferTurnsHealthOnWritesTheMealsLoggedAndEndsTheOffer() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health)
     let logged = try await log(day)
-    await day.saveToHealth()
+    day.saveToHealth()
+    // At once, before iOS has answered: the offer is gone and the switch is on.
     #expect(!day.offersHealth)
     #expect(phone.settings(health).healthOn)
+    await health.settled()
     #expect(phone.asked.calls == [.ask, .writeAll([logged])])
     // Turned off later, it is not offered again.
     health.turnOff()
@@ -146,7 +158,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
 
 @MainActor @Test func aLoggedMealIsWrittenAndItsUndoRemovesIt() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health)
-    await health.turnOn()
+    health.turnOn()
+    await health.settled()
     let logged = try await log(day)
     day.undo()
     #expect(day.dayMeals.isEmpty)
@@ -155,9 +168,37 @@ private let problem = "The last save to Health did not go through. Check that Oa
     #expect(!day.offersHealth, "offered while Health is on")
 }
 
+@MainActor @Test func aMealUndoneWhileItsWriteIsStillRunningIsRemovedAfterItIsWritten() async throws {
+    let gate = Gate()
+    let phone = try Setup(asked: AskedOfHealth(writeWaitsOn: gate)), health = phone.health(), day = try phone.day(health)
+    health.turnOn()
+    await health.settled()
+    let logged = try await log(day)
+    day.undo()
+    // The write has not finished, and the removal is already asked for: it waits its turn.
+    await gate.open()
+    await health.settled()
+    #expect(phone.asked.calls.dropFirst(2) == [.write(logged), .remove(logged.id)], "the meal was removed from Health before it was written, so it stays there")
+}
+
+@MainActor @Test func turnedOffWhileIOSStillAsksNothingIsWrittenAfterwards() async throws {
+    let gate = Gate()
+    let phone = try Setup(asked: AskedOfHealth(askWaitsOn: gate)), health = phone.health(), day = try phone.day(health), settings = phone.settings(health)
+    settings.turnHealthOn()
+    #expect(settings.healthOn)
+    // Logged while the question is open, so its write waits behind the write of everything.
+    _ = try await log(day)
+    settings.turnHealthOff()
+    await gate.open()
+    await health.settled()
+    #expect(phone.asked.calls == [.ask], "something was written to Health after it was turned off")
+    #expect(!settings.healthOn && settings.healthProblem == nil)
+}
+
 @MainActor @Test func aRemovedMealIsRemovedFromHealthAndItsUndoWritesItAgain() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health)
-    await health.turnOn()
+    health.turnOn()
+    await health.settled()
     let logged = try await log(day)
     day.remove(logged)
     day.undo()
@@ -168,7 +209,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
 
 @MainActor @Test func aChangedMealIsWrittenAgainAsItNowStands() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health)
-    await health.turnOn()
+    health.turnOn()
+    await health.settled()
     let logged = try await log(day)
     day.toggle(logged)
     day.draft = "less"
@@ -183,7 +225,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
 
 @MainActor @Test func aMealTheStoreDidNotKeepIsNotWritten() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health)
-    await health.turnOn()
+    health.turnOn()
+    await health.settled()
     let logged = try await log(day)
     try mealStore(phone.store).remove(logged)
     // The store no longer has it, so removing it fails; Health is told nothing of a change that did not happen.
@@ -202,12 +245,14 @@ private let problem = "The last save to Health did not go through. Check that Oa
     try meals.log(earlier)
     try meals.log(today)
     let health = phone.health(), settings = phone.settings(health)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(settings.healthOn && settings.healthProblem == nil)
     #expect(phone.asked.calls == [.ask, .writeAll([today, earlier])])
     // Again: everything Oat wrote is removed and written once more, which is what writing all means, so each meal
     // is in Health once.
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(phone.asked.calls == [.ask, .writeAll([today, earlier]), .ask, .writeAll([today, earlier])])
     // The app opened again: it is still on, and nothing is asked until a meal changes.
     let again = phone.health()
@@ -218,8 +263,10 @@ private let problem = "The last save to Health did not go through. Check that Oa
 
 @MainActor @Test func turningOffStopsWritingAndRemovesNothing() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health), settings = phone.settings(health)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     let logged = try await log(day)
+    await health.settled()
     settings.turnHealthOff()
     #expect(!settings.healthOn)
     day.remove(logged)
@@ -234,7 +281,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
 @MainActor @Test func aRefusalLeavesTheMealLoggedAndSettingsSaysWhatToDoUntilTryAgainWorks() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health), settings = phone.settings(health)
     phone.asked.refuse(true)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(settings.healthOn, "the switch went back by itself")
     #expect(settings.healthProblem == problem)
     let logged = try await log(day)
@@ -242,17 +290,20 @@ private let problem = "The last save to Health did not go through. Check that Oa
     #expect(day.dayMeals == [logged] && day.notice == nil, "a save to Health that failed stopped or marked the meal")
     #expect(settings.healthProblem == problem)
     // Try again while it still fails: the line stays.
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(settings.healthProblem == problem)
     phone.asked.refuse(false)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(settings.healthProblem == nil, "the problem stayed after a try that worked")
     #expect(phone.asked.calls.suffix(2) == [.ask, .writeAll([logged])], "Try again did not write everything again")
 }
 
 @MainActor @Test func oneFailedSaveIsKeptAsTheProblemThoughLaterSavesWork() async throws {
     let phone = try Setup(), health = phone.health(), day = try phone.day(health), settings = phone.settings(health)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     phone.asked.refuse(true)
     let missed = try await log(day)
     await health.settled()
@@ -265,7 +316,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
     #expect(settings.healthProblem == problem)
     settings.turnHealthOff()
     #expect(settings.healthProblem == nil, "a problem with Health shows while it is off")
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     #expect(settings.healthProblem == nil)
     #expect(phone.asked.calls.last == .writeAll([next, missed]) || phone.asked.calls.last == .writeAll([missed, next]))
 }
@@ -281,7 +333,8 @@ private let problem = "The last save to Health did not go through. Check that Oa
     let logged = try await log(day)
     #expect(!day.offersHealth)
     day.remove(logged)
-    await settings.turnHealthOn()
+    settings.turnHealthOn()
+    await health.settled()
     await health.settled()
     #expect(!settings.healthOn)
     #expect(phone.asked.calls.isEmpty)
@@ -321,6 +374,7 @@ private let problem = "The last save to Health did not go through. Check that Oa
     for sample in samples {
         #expect(sample.startDate == noon && sample.endDate == noon)
         #expect(sample.metadata?[HKMetadataKeyExternalUUID] as? String == eaten.id.uuidString)
-        #expect(sample.metadata?[HKMetadataKeyFoodType] as? String == "Something good")
+        // Nothing but the id goes with an amount: no title, no words of the meal, no food's name.
+        #expect(sample.metadata?.keys.map { $0 } == [HKMetadataKeyExternalUUID], "something besides the meal's id goes to Health with an amount")
     }
 }
