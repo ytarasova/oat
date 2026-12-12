@@ -1,0 +1,37 @@
+Oat/Model/Nutrient.swift
+  s_09d532efd77e90::t_fe51e74884e7a5 21-24
+Oat/Persistence/FoodStore.swift
+  s_09d532efd77e90::t_5ac1304792c853 52,54-55
+OatTests/Fixtures/data/nutrients.tsv
+  s_09d532efd77e90::t_270e9ac05666f1 1-2
+OatTests/FoodStoreTests.swift
+  s_09d532efd77e90::t_f6104591aeaccb 81-83
+data/README.md
+  s_09d532efd77e90::t_72b8ed66269011 34-37
+data/nutrients.tsv
+  s_09d532efd77e90::t_2f5d0446318d23 1-22
+tools/build_db.py
+  s_09d532efd77e90::t_4ce4ac6f271bf5 6,18-19,118,127-128,152-160
+tools/nodata.py
+  s_09d532efd77e90::t_f75079800abf7c 13-15,214-215,266-268
+tools/test_build_db.py
+  s_09d532efd77e90::t_14325eb64cf7cb 10-11,60-69
+tools/test_nodata.py
+  s_09d532efd77e90::t_31592e81ec296d 191-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27cd4e0b4d6eff6e263c8530e2223ba604395f0d",
+  "prompts": {},
+  "sessions": {
+    "s_09d532efd77e90": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_09d532efd77e90",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
