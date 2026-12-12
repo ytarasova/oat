@@ -3,7 +3,7 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 17:10 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 18:12 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
 Watched: 2026-12-12 09:04 UTC
 
@@ -15,6 +15,7 @@ this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the
 
 Human steps hit and open questions, most blocking first. One line each: the step, and what it unblocks.
 
+- Apple Health on your phone waits on you: sign in to your Apple account in Xcode (Xcode, Settings, Accounts, add your Apple ID). The build with HealthKit stopped at "No Accounts: Add a new account in Accounts settings" and "Provisioning profile ... doesn't include the HealthKit capability": the profile must be made again with HealthKit, and only a signed-in Xcode can do that. Then say "install", and the run builds and installs it. Until then the phone keeps main `9fd5d67`, without Health and with the old rings.
 - Answered 2026-12-12, nothing waits here: Apple Health may be built to your phone once with HealthKit switched on in signing ("Yes, go ahead"); it writes nutrition only for now ("Write only for now"); it is offered after a logged meal, with a switch in Settings ("Ask at first meal"). A day's ring counts the main five only ("Main five only"), after your "there is no way to close the rings though" and "it is nearly impossible".
 - The title on the waiting meal, distinct short names at the price of longer ones, a title left as it was when a food is removed by hand (the title PR's three questions), and whether "Working out amounts…" breaks your words ruling. Hold nothing.
 - The real model does not read every test meal (UC11): on the final code, `make match` gave 42 of 51 in its one run, with no refusals; earlier runs gave 46 and 40. The answers differ from run to run: this time "a bowl of oats with milk" came back with 122 g of milk against a range ending at 120, and two sandwiches came back as one ready-made sandwich. Is that good enough to stop here, or should the run work on the misses (the instructions, the ranges, or a stronger model)? Say which. Holds nothing built so far.
@@ -222,3 +223,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-12 09:45 UTC: Closing evidence evidence/goal.md written on 9fd5d67; check-goal ok. make match on final code: 42 of 51, no refusals (UC11 not fully proven; put to the owner). Nothing in flight.
 - 2026-12-12 15:24 UTC: PR #14 merged as 41371a0 on the owner's word (2026-12-12: 'merge it'), after main was merged into it and CI passed. No PR is open.
 - 2026-12-12 17:10 UTC: Owner answered on 2026-12-12: ring counts the main five; Apple Health writes only, offered after a logged meal with a Settings switch; one phone build with HealthKit in signing allowed. Ring fix on fix/ring-main-five (fb158ec), Apple Health started on feat/apple-health.
+- 2026-12-12 18:12 UTC: Ring fix is PR #23 (5b3f4f8), CI running; a walk step that flipped is issue #22. Apple Health built on feat/apple-health (aff1287): 118 Python and 328 Swift tests pass; real HealthKit in a simulator took the permission, two saves and a removal with no failure. The phone build stopped: no Apple account in Xcode, and the profile lacks HealthKit; waits on the owner.
