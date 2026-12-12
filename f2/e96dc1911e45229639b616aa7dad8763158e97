@@ -1,0 +1,27 @@
+Oat/Screens/DayScreen.swift
+  s_30adac20c6e743::t_2e8728c734e06f 37
+Oat/Screens/SettingsScreen.swift
+  s_30adac20c6e743::t_3c33e4ff1c6d8d 29-30,33,35-37
+Oat/Services/Health.swift
+  s_30adac20c6e743::t_696d0da6429605 13,57-58,65-66,72,81-83,89-91,118-119,126,130-134,138-143,145-146,153
+Oat/Views/ConversationView.swift
+  s_30adac20c6e743::t_8d968cd3d5cc66 38,54
+Oat/Views/SettingsView.swift
+  s_30adac20c6e743::t_184fa1d9e9d9f8 108,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2e96dc1911e45229639b616aa7dad8763158e97",
+  "prompts": {},
+  "sessions": {
+    "s_30adac20c6e743": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_30adac20c6e743",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
