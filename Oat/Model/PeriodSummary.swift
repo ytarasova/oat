@@ -1,6 +1,6 @@
 import Foundation
 
-/// One day that has meals: what was eaten and how many of the trackers' targets it met.
+/// One day that has meals: what was eaten and how many of the targets its ring counts it met.
 struct DaySummary: Equatable, Sendable {
     /// The start of the day.
     let day: Date
@@ -15,7 +15,7 @@ struct PeriodSummary: Equatable, Sendable {
     let days: [DaySummary]
     /// The daily average over `days`, or nil when there are none, so an empty period is never shown as zeros.
     let average: Nutrition?
-    /// How many trackers have a target to meet, the same for every day: what each day's `met` is out of.
+    /// How many trackers have a target a ring counts, the same for every day: what each day's `met` is out of.
     let targetsShown: Int
     /// How many targets the average day meets, out of `targetsShown`: what "targets met" means for a period. Nil when no
     /// day has meals.

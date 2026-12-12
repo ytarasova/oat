@@ -155,6 +155,9 @@ def fill(src, db):
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_type '{health_type}' and health_unit '{health_unit}'; give both or neither")
         if health_unit and health_unit not in HEALTH_UNITS:
             sys.exit(f"nutrients.tsv line {line}: {n['key']} has health_unit '{health_unit}', not one of {', '.join(HEALTH_UNITS)}")
+    # A ring with nothing to count is empty on every day.
+    if not any(groups[n["group"]][2] and n["kind"] != "reference" for n in nutrients):
+        sys.exit("groups.tsv: no group with in_ring 1 holds a nutrient to reach or limit, so a day's ring would count nothing")
     db.executemany("insert into nutrient values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    [(n["key"], n["name"], n["unit"], n["group"], i, n["kind"], float(n["target"]), n["colour"] or "",
                      n["health_type"] or "", n["health_unit"] or "") for i, n in enumerate(nutrients)])
