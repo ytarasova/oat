@@ -1,0 +1,27 @@
+data/README.md
+  s_3b2418a86c1f6c::t_4563ab79b009d5 15
+data/short_names.tsv
+  s_3b2418a86c1f6c::t_75c022df7c758e 1161,1163,1188,1193,1202,1219,1922,1930,1978,1984,2010-2011,2698,3101,3133,4233,4293,4308,4969,4971,4975,4978-4979,4982,4987,5035,5037,5039-5040,5042,5044-5045,5051,5148,5620,6502,6540,6802,6805-6806,6812-6817,6863-6865,6868-6869,6871-6873,6908,6910,7249
+tools/build_db.py
+  s_3b2418a86c1f6c::t_e74d8c4c64b37c 47,50,62,67,70-71,169
+tools/short_names.py
+  s_3b2418a86c1f6c::t_097c6d1b0bc371 160,164,174-175
+tools/test_build_db.py
+  s_3b2418a86c1f6c::t_3960aa99a64450 293-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8e3c16db2efec9a6b1748b0ca0d7d127eb2a257b",
+  "prompts": {},
+  "sessions": {
+    "s_3b2418a86c1f6c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3b2418a86c1f6c",
+        "model": "unknown"
+      },
+      "human_author": "ytarasova <111058817+ytarasova@users.noreply.github.com>"
+    }
+  }
+}
