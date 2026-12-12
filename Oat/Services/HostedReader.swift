@@ -83,14 +83,18 @@ struct HostedReader: Sendable {
             // round that asked nothing new it is told to answer with what it has. A model still asking for new foods at
             // the cap is stopped, not made to answer: it would leave a food out or guess one.
             var asked = Set<String>(), answerNow = false
+            // One whole read is bounded, not only each request: eight slow requests of thirty seconds held the bar for
+            // minutes (owner, 2026-12-11). No request starts past the deadline, and none may wait past it.
+            let deadline = Date.now.addingTimeInterval(settings.mealTimeout)
             for _ in 0..<settings.requests {
-                let reply = try await ask(messages, key: key, answerNow: answerNow)
+                let left = deadline.timeIntervalSinceNow
+                guard left > 0 else { return .failed(.timedOut) }
+                let reply = try await ask(messages, key: key, answerNow: answerNow, within: min(settings.timeout, left))
                 guard let calls = reply.toolCalls, !calls.isEmpty else { return try check(reply.content, said: text, waiting: waiting) }
                 // The same cap bounds the lookups one answer may ask for, so no answer makes the reader search without end.
                 guard calls.count <= settings.requests else { return .failed(.tooManyRequests) }
                 answerNow = calls.allSatisfy { asked.contains($0.function.arguments) }
                 asked.formUnion(calls.map(\.function.arguments))
-                await progress(.lookingUp)
                 messages.append(reply)
                 for call in calls {
                     messages.append(Message(role: "tool", content: try lookup(call), toolCallId: call.id))
@@ -151,9 +155,9 @@ struct HostedReader: Sendable {
     }()
 
     /// One request with the conversation so far; the model's message, or the failure it comes to. With `answerNow` the
-    /// model may not look anything up in this one.
-    private func ask(_ messages: [Message], key: String?, answerNow: Bool) async throws -> Message {
-        var request = URLRequest(url: endpoint, timeoutInterval: settings.timeout)
+    /// model may not look anything up in this one. It may go `seconds` without an answer.
+    private func ask(_ messages: [Message], key: String?, answerNow: Bool, within seconds: Double) async throws -> Message {
+        var request = URLRequest(url: endpoint, timeoutInterval: seconds)
         request.httpMethod = "POST"
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

@@ -30,7 +30,7 @@ Photos, suggestions and Apple Health are not built yet.
    the return key. Your words leave the bar at once and show at the foot
    of the day as your turn. Under them, where Oat's reply will come, three
    moving dots and a line say what is happening: "Reading your meal…",
-   then "Looking up foods…", then "Working out amounts…" (with Reduce
+   then "Working out amounts…" (with Reduce
    Motion on, the words alone). A reading can take a few seconds; until the
    answer comes the bar is empty and faded and cannot be typed in, and send
    and the microphone are off. If the meal cannot be read, a message says

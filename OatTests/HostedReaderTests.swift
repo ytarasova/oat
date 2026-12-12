@@ -154,11 +154,11 @@ private final class Told: @unchecked Sendable {
     try show(read)
     #expect(read.items.map(\.food.id) == [3, 1])
     #expect(replay.sent.count == 3)
-    // Each step is told as it begins: the lookups once the model has asked for them, then the asking again.
-    #expect(told.steps == ["lookingUp after 1", "workingOut after 1", "lookingUp after 2", "workingOut after 2"])
+    // The one step is told as it begins: the asking again, once the foods of a round are found.
+    #expect(told.steps == ["workingOut after 1", "workingOut after 2"])
     // An answer with no lookup has no step to tell.
     _ = try await reader(Replay([ok(try openRouter("completion"))])).read("a bowl of oats", waiting: nil, taught: []) { told.steps.append("\($0)") }
-    #expect(told.steps.count == 4, "a step was told for an answer with no lookup")
+    #expect(told.steps.count == 2, "a step was told for an answer with no lookup")
     // Each request carries the conversation so far: the model's call as it came, then the lookup's rows for it.
     let last = try messages(replay.sent[2])
     #expect(last.map { $0["role"] as? String } == ["system", "user", "assistant", "tool", "assistant", "tool"])
@@ -178,6 +178,22 @@ private final class Told: @unchecked Sendable {
         #expect(!found.isEmpty && found.count <= foods.foodsPerSearch)
     }
     #expect(try foods.findWithPortions("milk whole", limit: foods.foodsPerSearch).first?.portions.isEmpty == false, "the fixture's whole milk has portions")
+}
+
+/// One whole read is bounded, not only each request: slow requests that each answer in time are stopped once together
+/// they pass the time one meal may take, with the words for an answer that took too long.
+@Test func aWholeReadIsBoundedNotOnlyEachRequest() async throws {
+    let replay = Replay([ok(try lookup("oats", call: "call_a")), ok(try lookup("milk whole", call: "call_b")), ok(try lookup("banana", call: "call_c"))])
+    let quick = try reader(replay) { $0.mealTimeout = 0.2 }
+    let slow = HostedReader(foods: quick.foods, settings: quick.settings, instructions: quick.instructions, requestParts: quick.requestParts,
+                            endpoint: quick.endpoint, key: quick.key, send: { request in
+        try await Task.sleep(for: .milliseconds(150))
+        return try await replay.send(request)
+    })
+    #expect(try await slow.read("oats with milk and a banana", waiting: nil, taught: []) == .failed(.timedOut))
+    #expect(!replay.sent.isEmpty && replay.sent.count < 3, "a request began after the time one meal may take: \(replay.sent.count)")
+    // No request may wait past the time left for the meal, shorter than the time one request may take.
+    #expect(replay.sent.allSatisfy { $0.timeoutInterval <= 0.2 }, "\(replay.sent.map(\.timeoutInterval))")
 }
 
 @Test func aLookupWhoseWordsAreAJSONListStillFindsTheFood() async throws {
@@ -1026,6 +1042,7 @@ let everyReadFailure: [ReadFailure] = [.tooLong, .noKey, .keyUnreadable, .keyRef
     #expect(try fixtureFoods().reader == ReaderSettings(model: rows["reader_model"]!, taughtSent: Int(rows["learned_items_sent_to_the_model"]!)!,
                                                          requests: Int(rows["most_requests_to_the_model_for_one_meal"]!)!,
                                                          timeout: Double(rows["seconds_to_wait_for_the_model"]!)!,
+                                                         mealTimeout: Double(rows["seconds_to_wait_for_one_meal"]!)!,
                                                          answerTokens: Int(rows["most_tokens_the_model_may_answer_with"]!)!,
                                                          mostFoods: Int(rows["most_foods_in_one_answer"]!)!,
                                                          mostCharacters: Int(rows["most_characters_in_one_meal"]!)!,

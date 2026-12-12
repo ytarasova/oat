@@ -73,6 +73,22 @@ struct Exchange: Identifiable, Equatable {
     var sendingInChat: String? { onTodaysDay && sendingTo == nil ? sending : nil }
     /// The words being read as a change to `meal`, shown in its card while it is still the one open.
     func sendingChange(to meal: LoggedMeal) -> String? { openMeal == meal.id && sendingTo == meal.id ? sending : nil }
+    /// The read that is running, so leaving can cancel it.
+    private var readTask: Task<Reading, any Error>?
+    /// Counts the reads begun or given up: an answer that comes for an earlier count is for a read given up, and is dropped.
+    private var reads = 0
+
+    /// Gives up the read that is running, when the person closes the meal it changes or moves to another day or view:
+    /// its turn is no longer in sight, and the bar held until the answer looked stuck (owner, 2026-12-11: "I navigated
+    /// away and the input box was locked"). The bar is free at once. A new meal's words go back to the field, as after a
+    /// refusal; a change's words go with its meal, as Done drops words not sent.
+    private func endRead() {
+        guard let words = sending else { return }
+        readTask?.cancel()
+        reads += 1
+        if sendingTo == nil { typed = words }
+        sending = nil
+    }
     /// What Oat could not do, or why it could not listen. Cleared when the person types again.
     var notice: String? { problem ?? (heardAfter == nil ? nil : listener.message) }
     private var problem: String?
@@ -408,10 +424,22 @@ struct Exchange: Identifiable, Equatable {
             sendingTo = changing?.id
             step = .reading
             sending = text
-            defer { sending = nil }
-            do {
-                answer = try await read(text, waiting, taught()) { @MainActor [weak self] step in self?.step = step }
-            } catch {
+            reads += 1
+            let mine = reads, reader = read, sent = waiting, known = taught()
+            let task = Task {
+                try await reader(text, sent, known) { @MainActor [weak self] step in
+                    if self?.reads == mine { self?.step = step }
+                }
+            }
+            readTask = task
+            let result = await task.result
+            // Given up since (the meal closed, or another day or view opened): the bar is another read's or free, and
+            // this answer, or its failure, is shown nowhere.
+            guard reads == mine else { return }
+            sending = nil
+            switch result {
+            case .success(let given): answer = given
+            case .failure:
                 refuse("Oat could not read that. Try again.")
                 return
             }
@@ -530,6 +558,8 @@ struct Exchange: Identifiable, Equatable {
     /// comes here, and it ends listening: on a past day the field goes with the meal, and nothing hears behind it. The
     /// words typed or heard for the change and not sent go too; the field gets back what it held for a new meal.
     func closeMeal() {
+        // A change being read is for this card: closed, its answer has nowhere to show, so the read ends here.
+        if sendingTo != nil { endRead() }
         if openMeal != nil {
             endListening()
             typed = newMealWords
@@ -627,8 +657,9 @@ struct Exchange: Identifiable, Equatable {
     private func dateOf(_ moment: Date) -> DateComponents { calendar.dateComponents([.year, .month, .day], from: moment) }
 
     /// Every move to a day, today's own included, ends listening: a past day has no field to hear into.
-    /// It closes the open meal too, so the bar asks for a new meal again.
+    /// It closes the open meal too, so the bar asks for a new meal again, and gives up a read that is running.
     private func go(to date: DateComponents) {
+        endRead()
         endListening()
         closeMeal()
         shownDate = date

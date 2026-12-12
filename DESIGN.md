@@ -265,14 +265,23 @@ nutrient, so the true amount may be higher."
   the person's turn, drawn as Said is. Under them, where Oat's reply will
   come, a glass card holds one line in `body` ink: three dots (`ellipsis`)
   that light in turn, then what is happening, in fixed words of Oat's own,
-  never the model's: "Reading your meal…", then "Looking up foods…" while
-  the foods are found, then "Working out amounts…". Under Reduce Motion the
+  never the model's: "Reading your meal…", then "Working out amounts…"
+  once the foods are found. Under Reduce Motion the
   dots go and the words say it alone. The turn and the line scroll into
-  sight above the bar; VoiceOver hears "Reading your meal" once. While a
+  sight above the bar (animated, not under Reduce Motion); VoiceOver hears
+  "Reading your meal" once. While a
   meal is read the field is empty and faded and takes no change, the
-  keyboard stays up, and send and the microphone are faded and off; there
-  is no spinner and no line above the field. A refusal takes the turn and
-  the line away and puts the words back in the field. A meal that comes
+  keyboard stays up, and send and the microphone are faded and off; the
+  field's prompt is the same line ("Reading your meal…"), so the bar
+  itself says why it takes no typing wherever the day is scrolled, and its
+  VoiceOver hint says so too. There is no spinner. The bar is held only
+  while the read runs and its turn is in sight: Done on the meal a change
+  was sent to, or a move to another day or view, gives the read up and
+  frees the bar at once (a new meal's words go back to the field; a
+  change's words go with its meal). One whole read is bounded by the
+  setting `seconds_to_wait_for_one_meal`. A refusal takes the
+  turn and the line away, puts the words back in the field, and VoiceOver
+  hears the message. A meal that comes
   from what Oat learned is not read, so it shows none of this.
 - **Touch targets**: every button is at least 44 points in both directions,
   whatever the size of its icon.
@@ -401,7 +410,8 @@ nutrient, so the true amount may be higher."
   no dots in the thread; a change being read or waiting to be saved (see
   Change bar); then, once it has changed, "Changed 1
   time" ("Changed 2 times") in `label` muted with a chevron, at least 44
-  points tall, which opens the earlier versions under it: a line each, the
+  points tall (its target and "All nutrients"'s meet and never overlap),
+  which opens the earlier versions under it: a line each, the
   date and time in `label` ink, then in muted ink the foods and grams that
   version held, joined by "; ", or in quotes the words that changed it,
   oldest first. Open on any day; any move (another day, a week, month or

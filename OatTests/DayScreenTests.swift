@@ -263,17 +263,64 @@ actor Gate {
     #expect(day.sendingChange(to: other) == nil, "the words sent show in another meal's card")
     #expect(day.sendingInChat == nil, "a change to a logged meal shows as a turn of the chat")
     #expect(day.draft == "")
+    #expect(day.placeholder == "Reading your meal…", "the bar does not say why it takes no typing")
     day.closeMeal()
     #expect(day.sendingChange(to: meal) == nil && day.sendingInChat == nil, "the words of a closed meal's change still show")
+    // Closing the meal gives the read up: the bar is free at once, not when the answer comes.
+    #expect(!day.reading && day.canSend == false && day.draft == "", "the bar stays held after the meal a change was sent to is closed")
+    day.draft = "an apple"
+    #expect(day.draft == "an apple", "the bar takes no typing after the meal is closed")
+    day.draft = ""
+    // The answer comes late, with the same meal open again: it is for a read given up, and is not shown.
+    day.toggle(meal)
     await gate.open()
     await sending.value
-    #expect(!day.reading)
+    #expect(!day.reading && day.revision == nil && day.notice == nil, "the answer to a read given up was shown")
+}
+
+/// Another day or view while a new meal is read gives the read up: the bar is free at once, the words are back in the
+/// field for today, and the late answer is no meal waiting.
+@MainActor @Test func movingAwayWhileAMealIsReadFreesTheBarAndKeepsTheWords() async throws {
+    for toWeek in [false, true] {
+        let gate = Gate()
+        let day = try screen { _, _, _ in
+            await gate.passed()
+            return .meal(proposed)
+        }
+        let sending = Task { await day.send() }
+        while !day.reading { await Task.yield() }
+        if toWeek { day.pick(.week) } else { day.showBefore() }
+        #expect(!day.reading && day.sendingInChat == nil, "the bar stays held after moving away")
+        await gate.open()
+        await sending.value
+        day.showToday()
+        #expect(day.draft == "both", "the words of a read given up were lost")
+        #expect(day.conversation.isEmpty && !day.mealWaiting && day.notice == nil, "the answer to a read given up was shown")
+        #expect(day.canSend)
+    }
+}
+
+/// Giving a read up cancels it, so no request goes on behind the screen; and a read that fails as cancelled says nothing.
+@MainActor @Test func aReadGivenUpIsCancelled() async throws {
+    let cancelled = Gate()
+    let day = try screen { _, _, _ in
+        do { try await Task.sleep(for: .seconds(60)) } catch {
+            await cancelled.open()
+            throw error
+        }
+        return .meal(proposed)
+    }
+    let sending = Task { await day.send() }
+    while !day.reading { await Task.yield() }
+    day.showBefore()
+    await cancelled.passed()
+    await sending.value
+    #expect(!day.reading && day.notice == nil)
 }
 
 /// The line under the words sent follows the steps the reader reports, and starts again with each send.
 @MainActor @Test func theReadingLineFollowsTheReadersSteps() async throws {
-    let lines: [(steps: [ReadStep], line: String)] = [([], "Reading your meal…"), ([.lookingUp], "Looking up foods…"),
-                                                      ([.lookingUp, .workingOut], "Working out amounts…")]
+    let lines: [(steps: [ReadStep], line: String)] = [([], "Reading your meal…"), ([.workingOut], "Working out amounts…")]
     let steps = Steps(), held = Held()
     let day = try screen(steps: steps) { _, _, _ in
         await held.gate.passed()

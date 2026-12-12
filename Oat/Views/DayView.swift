@@ -77,12 +77,14 @@ struct DayView: View {
         // card, and VoiceOver is told: they appear away from where the person tapped.
         .onChange(of: screen.reading) {
             guard screen.reading else { return }
-            withAnimation { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
+            withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) }
             AccessibilityNotification.Announcement("Reading your meal").post()
         }
         // A refused change keeps the meal waiting; its reply, not wherever the day had scrolled, is what the message is about.
         .onChange(of: screen.notice) {
-            guard screen.notice != nil else { return }
+            guard let notice = screen.notice else { return }
+            // VoiceOver is told: after a refused read the turn went and the words came back to the field without a word.
+            AccessibilityNotification.Announcement(notice).post()
             // A refused change to an open meal: the meal, kept as it was, is what the message is about.
             if let open = screen.openMeal {
                 withAnimation { scroll.scrollTo(open, anchor: .top) }
@@ -100,9 +102,10 @@ struct DayView: View {
         // shows, once the keyboard is up, so the meal the change is about stays in sight. With a change waiting, Save change
         // stays in sight above the bar instead: the header at the top pushed it out.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-            // While a meal is read the keyboard may go and come back (the simulator's does at each key typed for it), and
-            // the day then stood at its top with the reading line under the keyboard (seen in the walk): the line comes back.
-            if screen.reading { return withAnimation { scroll.scrollTo(ReadingRow.id, anchor: .bottom) } }
+            // Measured on the test simulator, not seen on a device: while a meal is read, the keyboard hides about 0.1 s
+            // after a key typed and returns 1.1 to 1.5 s later. When it hid, the day went to its top, and when it
+            // returned the reading line was under it: the line comes back above the bar.
+            if screen.reading { return withAnimation(reduceMotion ? nil : .default) { scroll.scrollTo(ReadingRow.id, anchor: .bottom) } }
             guard let open = screen.openMeal else { return }
             withAnimation {
                 if screen.revision != nil { scroll.scrollTo(MealCard.saveChange, anchor: .bottom) } else { scroll.scrollTo(open, anchor: .top) }
@@ -360,6 +363,8 @@ struct DayView: View {
                         else if screen.draft != edited { fieldRedraws += 1 }
                     }), axis: .vertical)
                         .accessibilityLabel(screen.placeholder)
+                        // The field looks faded while a meal is read; VoiceOver hears why it takes no typing.
+                        .accessibilityHint(screen.reading ? "Oat is reading your meal. You can type again after the reply." : "")
                         .lineLimit(1...Theme.inputBarLines)
                         .foregroundStyle(Theme.onSurface)
                         .submitLabel(.send)
@@ -532,8 +537,8 @@ struct TopStrip: View {
     }
 }
 
-/// A logged meal. Its header (the time, the words, the foods) opens it, one at a time, and closes it again. Open, it has
-/// an ink outline and the other meals fade; its details hang under the header as a thread inside the card: what it alone
+/// A logged meal. Its header (the time, the words, the foods) opens it, one at a time, and closes it again. Open, its
+/// chevron turns and the other meals fade; its details hang under the header as a thread inside the card: what it alone
 /// gives toward the day's targets, a change read from the bar waiting for Save change, and, once changed, its earlier
 /// versions.
 private struct MealCard: View {
@@ -639,8 +644,10 @@ private struct MealCard: View {
                 .frame(minHeight: Theme.buttonHeight)
                 .contentShape(.rect)
             }
-            // One line tall, as "All nutrients" above it: the 44-point target stays, the thread's gaps stay even.
-            .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -Theme.unit * 1.5)
+            // The 44-point target stays and its foot is pulled in, so the history sits close under it. Its top is not:
+            // "All nutrients" above reaches down through the gap between them, and a target pulled in here as well lay
+            // over that reach, so a low tap on "All nutrients" opened the history.
+            .padding(.bottom, typeSize.isAccessibilitySize ? 0 : -Theme.unit * 1.5)
             .accessibilityValue(showsHistory ? "expanded" : "collapsed")
             .accessibilityIdentifier("changed")
             if showsHistory {

@@ -12,9 +12,8 @@ enum Reading: Equatable, Sendable {
 enum ReadStep: Sendable {
     /// The words are sent and no answer has come yet.
     case reading
-    /// The foods the model asked about are being found.
-    case lookingUp
-    /// The model is asked again, with the foods found.
+    /// The model is asked again, with the foods found. Finding them takes milliseconds and has no step of its own: its
+    /// line blinked past, and from the second round the line went backwards.
     case workingOut
 }
 
@@ -42,6 +41,8 @@ struct ReaderSettings: Equatable, Sendable {
     var requests: Int
     /// How long one request may go without an answer.
     var timeout: Double
+    /// How long reading one whole meal may take, all its requests together.
+    var mealTimeout: Double
     /// The most tokens one answer may use.
     var answerTokens: Int
     /// The most foods one answer may hold.
