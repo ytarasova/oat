@@ -3,9 +3,9 @@
 Where the run is. The master plan holds the facts, this file holds the state, and the goal text carries neither. Updated at
 every state change, then committed and pushed.
 
-**Now (2026-12-12 00:32 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
+**Now (2026-12-12 02:03 UTC):** plan 1: gates and whole-branch review; steps 4.1 and 2.1 in review rounds
 
-Watched: 2026-12-12 01:17 UTC
+Watched: 2026-12-12 02:03 UTC
 
 Times in this file come from the clock, never typed: `python3 <write-goal>/scripts/progress.py model-and-data now "<text>"` rewrites
 this line, `log "<text>"` adds a Log line, `approve "<their words>"` records the owner's words on the master plan when they give them (the run does not wait for them), and
@@ -215,3 +215,4 @@ Newest last, one line per state change, each with its UTC time.
 - 2026-12-11 21:44 UTC: PR #19 (meals the real model read no longer refused by Oat's own check) passed CI and is merged into main as f10cfef. Plan 2 step 5 and G4 ticked: 44 of 51 with the real model, no refusals. Owner asked for the meal's title and food lines summarized: title by the model at read time (feat/meal-title), short food names in the database from a one-time model run the owner approved ('1. Short names in the food database').
 - 2026-12-11 23:17 UTC: Title and short names committed locally (990c934, 8bfc7df on feat/meal-title). Code read: one must-fix (777 short names shared by foods with different numbers), fixed in the data by a second model pass, no name shared now. Real model: a change refused about 1 in 5 when the model gives a new food empty words; fix handed to the implementer. UI branch: one walk failure left (a key typed during a read sends the day to its top).
 - 2026-12-12 00:32 UTC: Owner from the phone: select the amount on tap; the bar locked after navigating away until the app was restarted; several meals failed (the run's own heavy jobs on the owner's key were rate-limiting it at the time); Apple Health is next ('yes, apple health next'). All but Health handed to the UI implementer.
+- 2026-12-12 02:03 UTC: PR #20 (a short title for each meal, short names for foods, a change with empty words no longer refused) passed CI on its third build and is merged into main as 40d37fd; the two failed builds were one test that assumed the Mac's time zone. UI branch at b81a9f5 with main merged in: 311 tests pass, walk and planted faults running, build installed on the owner's phone.
