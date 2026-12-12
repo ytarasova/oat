@@ -167,13 +167,28 @@ final class DayFlowTests: XCTestCase {
         let amounts = app.textFields.matching(identifier: "amount")
         let grams = amounts.element(boundBy: amounts.count - 1)
         reveal(app, grams)
-        grams.tap()
+        // One tap selects the whole amount and clears nothing, so the first key typed replaces it.
         let amount = grams.value as? String ?? ""
-        grams.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: amount.count))
+        grams.tap()
+        XCTAssertEqual(grams.value as? String, amount, "a tap on an amount changed it")
+        // The number pad is up and the day has come to rest before the frame, so the selected number is in it.
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no number pad")
+        _ = app.settled(grams)
+        shot("3c2-amount-selected")
+        grams.typeText(XCUIKeyboardKey.delete.rawValue)
+        // An empty field's value is its prompt.
+        XCTAssertEqual(grams.value as? String, "Amount", "one delete did not clear the selected amount")
         XCTAssertFalse(app.buttons["log"].isEnabled, "a meal with a cleared amount can be logged")
         XCTAssertTrue(app.staticTexts["Enter how much it was."].exists)
         shot("3d-cleared-amount")
+        grams.typeText("240")
+        XCTAssertEqual(grams.value as? String, "240")
+        // Left and tapped again with a number in it, then typed over without a delete: exactly the number typed.
+        putKeyboardAway(app)
+        reveal(app, grams)
+        grams.tap()
         grams.typeText("250")
+        XCTAssertEqual(grams.value as? String, "250", "typing after one tap on an amount did not replace it")
         XCTAssertTrue(app.buttons["log"].isEnabled)
         // An amount typed by hand is said, not a guess: neither food reads "This is a guess" now.
         XCTAssertEqual(app.staticTexts.matching(identifier: "hint").count, 0, "an amount typed by hand reads as a guess")

@@ -260,6 +260,8 @@ private struct FoodRow: View {
 
     /// Room for four digits at the default text size; grows with the person's text size.
     @ScaledMetric(relativeTo: .subheadline) private var amountWidth = 56
+    @FocusState private var editing: Bool
+    @State private var selection: TextSelection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.unit) {
@@ -283,7 +285,14 @@ private struct FoodRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("food")
             HStack(alignment: .firstTextBaseline, spacing: Theme.unit / 2) {
-                TextField("Amount", text: Binding(get: { item.amountText }, set: amount))
+                TextField("Amount", text: Binding(get: { item.amountText }, set: amount), selection: $selection)
+                    // A tap selects the whole number, as a target's field in settings does, so the first key replaces
+                    // it: the person had to delete the amount by hand first (owner, 2026-12-11). Nothing is cleared.
+                    .onChange(of: editing) { _, entered in
+                        let text = item.amountText
+                        if entered { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+                    }
+                    .focused($editing)
                     .keyboardType(.decimalPad)
                     .frame(width: amountWidth)
                     .font(.subheadline.weight(.medium))

@@ -247,7 +247,8 @@ nutrient, so the true amount may be higher."
   week, month or year, and "This meal alone" under a waiting meal and under
   an open logged meal.
 - **Amount field**: digits on a faint tinted box, so they read as something
-  to tap and change.
+  to tap and change. A tap selects the whole number, so the first key typed
+  replaces it; a tap with nothing typed leaves the amount as it was.
 - **Coloured bar**: 6-point pill in a bar colour on a faint track, with
   eaten and target in `label` beside the name.
 - **Nutrient bar**: the same pill in muted ink, for a nutrient with no bar
