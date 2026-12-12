@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 NUTRIENTS = "key\tusda_nutrient_id\tname\tunit\tgroup\tkind\ttarget\tcolour\nprotein\t1003\tProtein\tg\tMain\treach\t50\tgreen\nsodium\t1093\tSodium\tmg\tLimits\tlimit\t2300\t\n"
 IRON = "iron\t1089\tIron\tmg\tMinerals\treach\t18\t\n"
-GROUPS = "name\tper_row\nMain\t1\nLimits\t1\nMinerals\t2\n"
+GROUPS = "name\tper_row\tin_ring\nMain\t1\t1\nLimits\t1\t1\nMinerals\t2\t0\n"
 FOODS = "id\tname\tprotein\tsodium\n1\tEgg, whole\t12.5\t\n2\tOats\t\t5\n"
 SETTINGS = ("key\tvalue\nmost_grams_of_one_food_in_a_meal\t5000\nfoods_returned_per_search\t12\nfood_amount_unit\tg\n"
             "grams_the_nutrient_values_are_for\t100\ngrams_the_values_of_earlier_meals_are_for\t100\n"
@@ -77,15 +77,18 @@ class BuildDb(unittest.TestCase):
         self.assertIn("goal", result.stderr)
 
     def test_groups_reach_the_table_in_file_order_with_their_per_row(self):
-        self.assertEqual(query({}, "select name, position, per_row from nutrient_group order by position"),
-                         [("Main", 0, 1), ("Limits", 1, 1), ("Minerals", 2, 2)])
+        self.assertEqual(query({}, "select name, position, per_row, in_ring from nutrient_group order by position"),
+                         [("Main", 0, 1, 1), ("Limits", 1, 1, 1), ("Minerals", 2, 2, 0)])
         self.assertEqual([c[1] for c in query({}, "select * from pragma_table_info('nutrient')")].count("per_row"), 0, "per_row is repeated on nutrient rows")
 
     def test_a_nutrient_in_a_group_that_does_not_exist_names_file_and_line(self):
         self.assert_names({"nutrients.tsv": NUTRIENTS + IRON.replace("Minerals", "Metals")}, "nutrients.tsv line 4", "iron", "Metals", "groups.tsv")
 
     def test_a_bad_group_names_file_and_line(self):
-        self.assert_names({"groups.tsv": GROUPS + "Main\t1\n"}, "groups.tsv line 5", "Main")
+        self.assert_names({"groups.tsv": GROUPS + "Main\t1\t1\n"}, "groups.tsv line 5", "Main")
+        for in_ring in ("2", "yes", ""):
+            with self.subTest(in_ring=in_ring):
+                self.assert_names({"groups.tsv": GROUPS.replace("Minerals\t2\t0", f"Minerals\t2\t{in_ring}")}, "groups.tsv line 4", "Minerals")
         for per_row in ("0", "x", "1.5", ""):
             with self.subTest(per_row=per_row):
                 self.assert_names({"groups.tsv": GROUPS.replace("Minerals\t2", f"Minerals\t{per_row}")}, "groups.tsv line 4", "Minerals")

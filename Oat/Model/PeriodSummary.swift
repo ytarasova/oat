@@ -29,8 +29,10 @@ struct PeriodSummary: Equatable, Sendable {
     init(_ period: Period, meals: [LoggedMeal], trackers: [Tracker], today: Date, in calendar: Calendar) {
         let end = period.countedEnd(in: calendar, today: today)
         let inPeriod = meals.filter { $0.eatenAt >= period.start && $0.eatenAt < end }
-        // A reference has nothing to meet, so it is not shown as a target.
-        targetsShown = trackers.filter { $0.nutrient.kind != .reference }.count
+        // A reference has nothing to meet, so it is not shown as a target. A group outside the ring is not counted
+        // either: its targets are on its card, and a day can fill its ring without them.
+        let trackers = trackers.filter { $0.nutrient.kind != .reference && $0.nutrient.inRing }
+        targetsShown = trackers.count
         days = Dictionary(grouping: inPeriod) { calendar.startOfDay(for: $0.eatenAt) }
             .map { day, meals in
                 let nutrition = meals.map(\.nutrition).reduce(Nutrition(), +)

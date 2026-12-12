@@ -179,6 +179,16 @@ private func meal(_ month: Int, _ day: Int, _ food: Food = both, grams: Double, 
                items: [LoggedItem(name: food.name, grams: grams, values: food.values, valuesPer: food.valuesPer)])
 }
 
+@Test func aTargetOutsideTheRingIsNotCountedMetOrNot() {
+    let c = calendar()
+    // A target far out of reach, in a group the ring leaves out: the day still meets all it counts.
+    let outside = Tracker(nutrient: Nutrient(key: "a", name: "A", unit: "g", group: "Four", kind: .reach, defaultTarget: 5000, colour: "", perRow: 2, inRing: false), target: 5000)
+    let summary = PeriodSummary(meals: [meal(12, 9, grams: 600, in: c)], trackers: trackers + [outside], in: c)
+    #expect(summary.targetsShown == 2)
+    #expect(summary.days.map(\.met) == [2])
+    #expect(summary.averageMet == 2)
+}
+
 @Test func aPeriodWithNoMealsSaysSoWithoutZeros() {
     let summary = PeriodSummary(meals: [], trackers: trackers, in: calendar())
     #expect(summary.isEmpty)

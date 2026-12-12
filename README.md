@@ -134,7 +134,11 @@ Photos, suggestions and Apple Health are not built yet.
    pages as the day's: days with nothing logged are left out.
 10. Under the card, a ring for each day (for a year, each week, named by
    its first day) fills as far as that day's share of targets met, with
-   the count under it; today's says "so far". A dashed ring means nothing
+   the count under it; today's says "so far". A ring counts the targets
+   on the Main and Limits pages of the card (protein, fibre, sodium,
+   saturated fat and sugars), so a good day can fill it; the vitamins and
+   minerals keep their targets on their own pages and do not hold a ring
+   open. A dashed ring means nothing
    was logged; a day still to come has no ring. The ⓘ on the card says the
    same. Tap a day to open it, or a week of the year to open that week.
    Pick Day in the title's menu to go back to a single day; it is the day
@@ -163,7 +167,8 @@ order as the pages of the day's nutrition card.
 - To put a target back, tap "Use default". When a later version changes a
   default, every tracker you have not changed follows it.
 - To hide a tracker, tap "Hide": it leaves the day and the overview, and the
-  counts of targets met no longer include it. "Show" brings it back, with
+  counts of targets met no longer include it (a ring counts only the Main
+  and Limits pages to begin with). "Show" brings it back, with
   its target. Trackers shown for reference, such as calories, have no target
   to change but can be hidden; the row says the daily amount they are
   measured against.

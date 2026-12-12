@@ -269,9 +269,9 @@ private let proposed = ProposedMeal(text: "both", items: [ProposedItem(phrase: "
 @MainActor @Test func theStripExplainsItsMarksInPlainWords() throws {
     let overview = try screen()
     overview.pick(.week)
-    #expect(overview.stripExplanation == "A ring fills as more of the day's targets are met. Dashed: nothing logged. Faint: still to come. Filled centre: today, which is not over yet.")
+    #expect(overview.stripExplanation == "A ring fills as more of the day's One and Two targets are met. Dashed: nothing logged. Faint: still to come. Filled centre: today, which is not over yet.")
     overview.pick(.year)
-    #expect(overview.stripExplanation == "Each ring is a week, named by its first day. It fills as more targets are met on an average day of that week. Dashed: nothing logged. Faint: still to come. Filled centre: this week, which is not over yet.")
+    #expect(overview.stripExplanation == "Each ring is a week, named by its first day. It fills as more One and Two targets are met on an average day of that week. Dashed: nothing logged. Faint: still to come. Filled centre: this week, which is not over yet.")
 }
 
 /// A week from Sunday: the initials start on Sunday, and December 2026 has two empty places before Tuesday 1.

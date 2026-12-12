@@ -15,6 +15,9 @@ struct Nutrient: Equatable, Sendable {
     let colour: String
     /// How many of its group's nutrients sit side by side on the group's page.
     let perRow: Int
+    /// Whether its group's targets count toward a day's ring, as the group's row says. A target outside the ring is
+    /// still shown on its card.
+    var inRing = true
 }
 
 /// The trackers of one group, one page of the nutrition card, in the order the rows give.

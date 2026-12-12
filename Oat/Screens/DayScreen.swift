@@ -317,8 +317,11 @@ struct Exchange: Identifiable, Equatable {
 
     /// What the strip's info button says.
     var stripExplanation: String {
-        let marks = kind == .year ? "Each ring is a week, named by its first day. It fills as more targets are met on an average day of that week."
-            : "A ring fills as more of the day's targets are met."
+        // The groups a ring counts, by the names their cards carry, so a person can tell which targets fill it.
+        let counted = pages.filter { $0.trackers.contains { $0.nutrient.inRing && $0.nutrient.kind != .reference } }.map(\.name)
+        let targets = counted.isEmpty ? "targets" : "\(counted.formatted(.list(type: .and))) targets"
+        let marks = kind == .year ? "Each ring is a week, named by its first day. It fills as more \(targets) are met on an average day of that week."
+            : "A ring fills as more of the day's \(targets) are met."
         return marks + " Dashed: nothing logged. Faint: still to come. Filled centre: \(kind == .year ? "this week" : "today"), which is not over yet."
     }
 
@@ -761,7 +764,7 @@ struct StripMark {
     let id: Date
     /// The day of the month it starts on: "7".
     let name: String
-    /// Its targets met, "9 of 16", or "3 of 16 so far" for today or this week; empty when nothing is logged or it is
+    /// Its targets met, "4 of 5", or "2 of 5 so far" for today or this week; empty when nothing is logged or it is
     /// still to come. A year's first week, starting in the year before, has its month on the line above ("Dec").
     let caption: String
     /// The share of the targets met, from none to all, for the ring.
@@ -771,7 +774,7 @@ struct StripMark {
     let isFuture: Bool
     /// The day or week that holds today.
     let isToday: Bool
-    /// What VoiceOver reads: "Monday 7 December, 9 of 16 targets met", "nothing logged", "still to come".
+    /// What VoiceOver reads: "Monday 7 December, 4 of 5 targets met", "nothing logged", "still to come".
     let sentence: String
 }
 
