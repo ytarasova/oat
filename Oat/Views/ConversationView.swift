@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The chat about the meal waiting to be logged, at the foot of the day above the input bar: each thing the person
 /// said, and Oat's reply under it. Earlier replies stay readable; only the newest can be corrected by hand. Its Log meal
-/// and Cancel are in the bar below, so the keyboard never covers them.
+/// and Cancel are in the bar below, so the keyboard never covers them. Over the chat, once, after a meal is logged: the
+/// offer to save meals to Apple Health.
 struct ConversationView: View {
     let screen: DayScreen
 
@@ -10,6 +11,9 @@ struct ConversationView: View {
     static func replyID(_ exchange: Exchange.ID) -> String { "reply-\(exchange)" }
 
     var body: some View {
+        if screen.offersHealth {
+            HealthOffer(screen: screen)
+        }
         ForEach(screen.conversation.dropLast()) { exchange in
             Said(text: exchange.said).id(exchange.id)
             DroppedNote(screen: screen, exchange: exchange)
@@ -28,6 +32,41 @@ struct ConversationView: View {
                 .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
                 .id(ReadingRow.id)
         }
+    }
+}
+
+/// Asked once, after a meal is logged: whether to save meals to Apple Health. Either answer ends it for good. It names
+/// Apple Health, since a person must know where their meals go, and says nothing more. Both answers are glass, as the
+/// answers in settings are.
+private struct HealthOffer: View {
+    let screen: DayScreen
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.cardGap) {
+            Text("Save your meals to Apple Health?").font(.subheadline).foregroundStyle(Theme.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("healthOffer")
+            // At accessibility sizes side by side cut the words; stacked, each answer has the whole width.
+            let answers = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.cardGap)) : AnyLayout(HStackLayout(spacing: Theme.cardGap))
+            answers {
+                answer("Not now", id: "healthNotNow", action: screen.declineHealth)
+                answer("Save to Health", id: "healthSave") { Task { await screen.saveToHealth() } }
+            }
+        }
+        .padding(Theme.cardPadding)
+        .glassEffect(in: .rect(cornerRadius: Theme.cardRadius))
+    }
+
+    /// The size inside the label, so the whole pill takes the tap, not only its words.
+    private func answer(_ words: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(words).font(.subheadline.weight(.medium)).foregroundStyle(Theme.onSurface)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .contentShape(.capsule)
+        }
+        .glassEffect(in: .capsule)
+        .accessibilityIdentifier(id)
     }
 }
 
